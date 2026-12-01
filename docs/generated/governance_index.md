@@ -22,8 +22,8 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 * Summary code: `OK`
 * Total checks: 67
 * Failed checks: 0
-* Run ID: `verify-20261017T230115Z`
-* Generated at: `2026-10-17T23:01:15Z`
+* Run ID: `verify-20261201T194557Z`
+* Generated at: `2026-12-01T19:45:57Z`
 
 ## Registered validators
 
