@@ -2,7 +2,7 @@
   "artifact_version": "1",
   "task_id": "kozo-terminal-sink-cleanup",
   "task_title": "Terminal sink cleanup parity",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "current_step_id": 105,
   "replan_required": false,
   "halted": false,
@@ -13,7 +13,7 @@
   "execution": {
     "step_attempt": 1,
     "last_step_started_at": "2026-12-01T19:16:27Z",
-    "last_step_completed_at": "2026-10-17T23:00:49Z"
+    "last_step_completed_at": "2026-12-01T20:00:24Z"
   },
-  "updated_at": "2026-12-01T19:16:27Z"
+  "updated_at": "2026-12-01T20:00:24Z"
 }
