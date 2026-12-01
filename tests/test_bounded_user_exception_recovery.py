@@ -85,8 +85,14 @@ class BoundedUserExceptionSourceTests(unittest.TestCase):
                 self.assertIsNotNone(recovery_source_issue(source.replace(
                     'reject_user_exception:', 'reject_user_exception:\n    ' + instruction)))
 
-    def test_generic_page_and_protection_fault_cleanup_gap_is_not_hidden(self):
+    def test_only_gp_and_pf_leave_the_generic_terminal_sink(self):
         assembly = (ROOT / 'kernel/arch/x86_64/privilege_transition.asm').read_text()
+        for vector, entry in ((10, 'privilege_fault_sink'), (11, 'privilege_fault_sink'),
+                              (12, 'privilege_fault_sink'), (13, 'terminal_gp_entry'),
+                              (14, 'terminal_pf_entry'), (8, 'privilege_double_fault_sink')):
+            self.assertIn(f'mov edi, {vector}\n    lea rsi, [rel {entry}]', assembly)
+        df = assembly.split('privilege_double_fault_sink:\n')[1].split('%include')[0]
+        self.assertEqual(df.split(), ['cli', 'jmp', 'boot_terminal_halt'])
         sink = assembly.split('privilege_fault_sink:', 1)[1].split('privilege_double_fault_sink:', 1)[0]
         self.assertIn('jmp boot_terminal_halt', sink)
         self.assertNotIn('clear_fixed_user_execution_context', sink)

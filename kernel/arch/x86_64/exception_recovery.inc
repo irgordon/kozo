@@ -459,6 +459,24 @@ select_user_exception_fixture:
     jne user_exception_invalid
 %endif
 .unselected:
+%ifdef KOZO_TERMINAL_FIXTURE
+user_exception_fixture_terminal_canary:
+    mov rax, USER_PROBE_STACK_VA
+    mov byte [rax], 0x5a
+%endif
+%ifdef KOZO_TERMINAL_READONLY_FIXTURE
+    and qword [rel governed_user_pt + 8], ~PTE_WRITABLE
+    mov rax, USER_PROBE_DATA_VA
+    invlpg [rax]
+%elifdef KOZO_TERMINAL_SUPERVISOR_FIXTURE
+%if KOZO_FAULT_MODE == 19
+    mov ax, 0xfff8
+    mov ds, ax
+%else
+    xor eax, eax
+    mov eax, [rax]
+%endif
+%endif
 %if KOZO_FAULT_MODE == 18
     lea rsp, [rel privilege_return_stack_top]
     ud2
@@ -553,6 +571,7 @@ reject_user_exception:
     and rdi, rdx
     cmp rax, rdi
     jne user_exception_emergency_halt
+.revoke:
     lea rdi, [rel fixed_user_context]
     xor eax, eax
     mov ecx, FIXED_USER_CONTEXT_SIZE / 8
@@ -561,20 +580,20 @@ reject_user_exception:
     mov dword [rel fixed_user_context + 4], FIXED_USER_CONTEXT_SIZE
     mov dword [rel fixed_user_context + FIXED_USER_CONTEXT_LIFECYCLE_OFFSET], FIXED_USER_CONTEXT_CLEARED
     cmp dword [rel fixed_user_context], FIXED_USER_CONTEXT_FORMAT_VERSION
-    jne user_exception_emergency_halt
+    jne .readback_failed
     cmp dword [rel fixed_user_context + 4], FIXED_USER_CONTEXT_SIZE
-    jne user_exception_emergency_halt
+    jne .readback_failed
     cmp dword [rel fixed_user_context + 16], FIXED_USER_CONTEXT_CLEARED
-    jne user_exception_emergency_halt
+    jne .readback_failed
     cmp qword [rel fixed_user_context + 8], 0
-    jne user_exception_emergency_halt
+    jne .readback_failed
     cmp dword [rel fixed_user_context + 20], 0
-    jne user_exception_emergency_halt
+    jne .readback_failed
     lea rdi, [rel fixed_user_context + 24]
     mov ecx, (FIXED_USER_CONTEXT_SIZE - 24) / 8
 .readback:
     cmp qword [rdi], 0
-    jne user_exception_emergency_halt
+    jne .readback_failed
     add rdi, 8
     loop .readback
     xor eax, eax
@@ -594,30 +613,35 @@ reject_user_exception:
     mov ecx, (saved_odin_return_stack + 8 - fixed_user_context_result) / 8
 .verify_result:
     cmp qword [rdi], 0
-    jne user_exception_emergency_halt
+    jne .readback_failed
     add rdi, 8
     loop .verify_result
     mov rdi, USER_PROBE_DATA_VA
+%ifdef KOZO_TERMINAL_READBACK_FIXTURE
+    mov byte [rdi], 1
+%endif
     mov ecx, KOZO_PAGE_SIZE / 8
 .verify_data:
     cmp qword [rdi], 0
-    jne user_exception_emergency_halt
+    jne .readback_failed
     add rdi, 8
     loop .verify_data
     mov rdi, USER_PROBE_STACK_VA
     mov ecx, KOZO_PAGE_SIZE / 8
 .verify_stack:
     cmp qword [rdi], 0
-    jne user_exception_emergency_halt
+    jne .readback_failed
     add rdi, 8
     loop .verify_stack
     lea rdi, [rel privilege_probe_state]
     mov ecx, (fixed_user_context - privilege_probe_state) / 8
 .verify_supervisor:
     cmp qword [rdi], 0
-    jne user_exception_emergency_halt
+    jne .readback_failed
     add rdi, 8
     loop .verify_supervisor
+    cmp ebx, -1
+    je terminal_cleaned_halt
     test ebx, ebx
     jz boot_terminal_halt
     lea rsi, [rel user_exception_reject_text]
@@ -643,6 +667,11 @@ reject_user_exception:
     mov al, 10
     out dx, al
     jmp boot_terminal_halt
+
+.readback_failed:
+    cmp ebx, -1
+    je terminal_readback_failed_halt
+    jmp user_exception_emergency_halt
 
 user_exception_emergency_halt:
     cli

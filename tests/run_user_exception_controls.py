@@ -45,6 +45,10 @@ CONTROLS = {
     'corrupted_failure_result': (1, 36, 'synthetic'),
 }
 
+TERMINAL_NEGATIVES = {f'{name}_{condition}': (name, condition)
+                      for name in ('user_int6', 'user_pf')
+                      for condition in ('readonly', 'supervisor', 'readback')}
+
 
 def main():
     options = parse_options()
@@ -56,7 +60,8 @@ def main():
         return
     if options.baseline_kernel:
         compare_production_page(options.baseline_kernel, options.output)
-    results = [execute_control(options.output, name) for name in options.control or CONTROLS]
+    selected = options.control or (TERMINAL_NEGATIVES if options.terminal_negatives else CONTROLS)
+    results = [execute_control(options.output, name) for name in selected]
     (options.output / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
     first_qmp = next((item['qmp'] for item in results if 'qmp' in item), {})
     qemu_binary = os.environ.get('KOZO_QEMU_BIN') or shutil.which('qemu-system-x86_64')
@@ -64,7 +69,7 @@ def main():
                                 check=True).stdout.splitlines()[0]
     environment = dict(evidence_scope='hosted_ci' if os.environ.get('GITHUB_ACTIONS') else 'local_nonhosted',
                        qmp_version=first_qmp, qemu_binary_version=provenance,
-                       declared_control_count=len(options.control or CONTROLS),
+                       declared_control_count=len(selected),
                        passed_control_count=sum(item['result'] == 'PASS' for item in results))
     (options.output / 'environment.json').write_text(json.dumps(environment, indent=2) + '\n')
     write_fixture_checksums(options.output)
@@ -86,14 +91,16 @@ def replay_hosted_fixture(source, output, name):
 def execute_control(output, name):
     directory = (output / name).resolve()
     directory.mkdir()
-    session, mode, mechanism = CONTROLS[name]
+    base, condition = TERMINAL_NEGATIVES.get(name, (name, ''))
+    session, mode, mechanism = CONTROLS[base]
     environment = os.environ | {'KOZO_RUNTIME_OUTPUT': str(directory),
-                                'KOZO_FAULT_SESSION': str(session), 'KOZO_FAULT_MODE': str(mode)}
+                                'KOZO_FAULT_SESSION': str(session), 'KOZO_FAULT_MODE': str(mode),
+                                'KOZO_TERMINAL_CONTROL': condition.upper()}
     try:
         build_image(directory, environment)
         evidence = boot_image(directory)
-        issue = control_issue(evidence, session, mode)
-        expected_mechanism, expected_code, expected_outcome = CONTRACT['control_expectations'][name]
+        issue = control_issue(evidence, session, mode, condition)
+        expected_mechanism, expected_code, expected_outcome = CONTRACT['control_expectations'][base]
         observed_outcome = observed_primary_outcome(evidence, mode)
         observed_codes = {outcome: code for _, code, outcome in CONTRACT['control_expectations'].values()}
         evidence.update(expected_primary_outcome=expected_outcome,
@@ -103,7 +110,9 @@ def execute_control(output, name):
         if (mechanism != expected_mechanism or evidence['observed_primary_outcome'] != expected_outcome or
                 evidence['observed_primary_code'] != expected_code):
             issue = issue or 'Primary outcome differs from the contract'
-        evidence.update(control=name, mechanism=mechanism, result='FAIL' if issue else 'PASS', issue=issue)
+        evidence.update(control=name, mechanism='synthetic' if condition in ('readonly', 'readback') else mechanism,
+                        fixture_condition=condition,
+                        result='FAIL' if issue else 'PASS', issue=issue)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         evidence = dict(control=name, mechanism=mechanism, result='FAIL', issue=str(error))
     (directory / 'control.json').write_text(json.dumps(evidence, indent=2) + '\n')
@@ -131,6 +140,7 @@ def write_fixture_checksums(directory):
     source = directory / 'source'
     source.mkdir(exist_ok=True)
     for name in ('userspace/fixed_user_program/user.rs', 'kernel/arch/x86_64/exception_recovery.inc',
+                 'kernel/arch/x86_64/terminal_cleanup.inc',
                  'kernel/arch/x86_64/privilege_transition.asm', 'linker/kernel.ld',
                  'linker/exception_fixture.ld', 'linker/exception_fixture_disabled.ld'):
         shutil.copyfile(ROOT / name, source / Path(name).name)
@@ -167,7 +177,7 @@ def boot_image(directory, capture=None):
         try:
             greeting = json.loads(process.stdout.readline())
             qmp_command(process, 'qmp_capabilities')
-            registers = wait_for_terminal(process, capture)
+            registers = wait_for_terminal(process, capture, symbols)
             memory = capture_supervisor_memory(process, symbols)
             (capture / 'memory.json').write_text(json.dumps(memory, indent=2) + '\n')
             (capture / 'registers.txt').write_text(registers)
@@ -188,25 +198,38 @@ def boot_image(directory, capture=None):
         profile.update(rflags_form='not_applicable', profile_match=None,
                        evidence_blocker=profile['evidence_blocker'] if profile['evidence_blocker'] in
                        ('QMP_VERSION_UNAVAILABLE', 'HOSTED_QEMU_VERSION_DRIFT') else None)
-    return dict(qemu_exit=status, qmp=qmp_version, **profile,
+    disposition = terminal_disposition(registers, symbols)
+    if disposition is None and fault_events and 'v=08' in fault_events[-1] and terminal_registers_match(registers, symbols['boot_terminal_halt']):
+        disposition = 'UNSAFE_SKIPPED'
+    return dict(qemu_exit=status, qmp=qmp_version, cleanup_disposition=disposition, **profile,
                 iso_sha256=hashlib.sha256(iso.read_bytes()).hexdigest(),
                 authorized_rip=symbols['__kozo_authorized_ud2_rip'],
                 serial=serial, trace_events=fault_events,
                 post_exception_reset='CPU Reset' in trace[trace.find('v=06'):],
                 stack=json.loads((directory / 'boot_image/work/fixed_user.stack.json').read_text()),
                 elf=json.loads((directory / 'kernel_elf_report.json').read_text()).get('bounded_user_exception_recovery'),
-                memory=memory, terminal_halted=terminal_registers_match(registers, symbols['boot_terminal_halt']))
+                memory=memory, terminal_halted=bool(disposition) or terminal_registers_match(registers, symbols['boot_terminal_halt']))
 
 
-def wait_for_terminal(process, directory):
+def terminal_disposition(registers, symbols):
+    # RIP after HLT points to the instruction following the one-byte HLT.
+    for symbol, disposition in (('terminal_unsafe_halt', 'UNSAFE_SKIPPED'),
+                                ('terminal_readback_failed_halt', 'READBACK_FAILED'),
+                                ('terminal_cleaned_halt', 'CLEANED_VERIFIED')):
+        if symbol in symbols and f"RIP={symbols[symbol] + 2:016x}" in registers and 'HLT=1' in registers:
+            return disposition
+    return None
+
+
+def wait_for_terminal(process, directory, symbols):
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         time.sleep(0.1)
         serial = (directory / 'serial.log').read_text(errors='replace')
-        if not any(line in serial for line in ('USER_EXCEPTION_', 'USER_BOUNDARY_FAILURE=')):
+        if 'KOZO_RUNTIME_LOOP_EXIT_OK' not in serial:
             continue
         registers = qmp_command(process, 'human-monitor-command', {'command-line': 'info registers'})
-        if 'HLT=1' in registers:
+        if terminal_disposition(registers, symbols) or terminal_registers_match(registers, symbols['boot_terminal_halt']):
             return registers
     return qmp_command(process, 'human-monitor-command', {'command-line': 'info registers'})
 
@@ -224,6 +247,9 @@ def capture_supervisor_memory(process, symbols):
                  privilege_probe=('privilege_probe_state', 2),
                  saved_continuation=('saved_odin_return_stack', 2))
     memory = {}
+    text = qmp_command(process, 'human-monitor-command',
+                       {'command-line': f'x /2wx 0x{symbols["governed_user_pt"] + 8:x}'})
+    memory['user_data_pte'] = parse_memory_words(text)
     for name, (symbol, count) in spans.items():
         text = qmp_command(process, 'human-monitor-command',
                            {'command-line': f'x /{count}wx 0x{symbols[symbol]:x}'})
@@ -277,7 +303,7 @@ def fixture_instruction_issue(text):
     return None
 
 
-def control_issue(evidence, session, mode):
+def control_issue(evidence, session, mode, condition=''):
     if not evidence['terminal_halted']:
         return 'Guest did not reach a terminal halt within the unchanged 20-second bound'
     if evidence.get('evidence_blocker') in ('QMP_VERSION_UNAVAILABLE', 'HOSTED_QEMU_VERSION_DRIFT'):
@@ -321,25 +347,58 @@ def control_issue(evidence, session, mode):
     if mode in safe_rejection:
         if memory['context'] != [1, 128, 0, 0, 4] + [0] * 27 or any(memory['result']):
             return 'Safe rejection left context authority or a trusted result'
-        for name, length in (('user_data', 1024), ('user_stack', 1024),
-                             ('request_shadow', 10), ('response_shadow', 24),
-                             ('response_verify', 24), ('consumption_shadow', 12),
-                             ('transaction_phase', 2), ('request_success', 2),
-                             ('privilege_probe', 2), ('saved_continuation', 2)):
-            if memory[name] != [0] * length:
-                return 'Safe rejection retained reusable state: ' + name
+        issue = reusable_state_issue(memory)
+        if issue:
+            return issue
     if mode in (24, 25) and markers.count('KOZO_RING3_ENTER'):
         return 'Invalid selector permitted Ring3 entry'
     if mode in (19, 20, 21):
         vector = {19: '0d', 20: '0e', 21: '08'}[mode]
         if not any('v=' + vector in event for event in evidence['trace_events']):
             return 'Expected real terminal processor event was absent'
-        if memory['context'][4] != 2:
-            return 'Existing generic fault-sink cleanup discrepancy was concealed'
+        cleanup_issue = terminal_state_issue(evidence, vector, condition)
+        if cleanup_issue:
+            return cleanup_issue
         if 'USER_EXCEPTION_REJECT=' in serial or 'USER_EXCEPTION_RECOVERED=' in serial:
             return 'Generic fault was misclassified as bounded recovery'
         if mode == 19 and any('v=06' in event and 'i=0' in event for event in evidence['trace_events']):
             return 'Software int 6 incorrectly produced a recoverable #UD'
+    return None
+
+
+def terminal_state_issue(evidence, vector, condition):
+    memory = evidence['memory']
+    terminal_event = evidence['trace_events'][-1]
+    if f'v={vector} ' not in terminal_event:
+        return 'Unexpected nested terminal vector'
+    if vector != '08' and ('cpl=0' if condition == 'supervisor' else 'cpl=3') not in terminal_event:
+        return 'Wrong fault origin'
+    if memory['record'] != [1, 64] + [0] * 14 or 'USER_EXCEPTION_' in evidence['serial']:
+        return 'Terminal fault entered the recovery path'
+    if vector == '08' or condition in ('readonly', 'supervisor'):
+        if evidence['cleanup_disposition'] != 'UNSAFE_SKIPPED' or memory['context'][4] != 2:
+            return 'Skipped cleanup lost the live context or reached the wrong halt'
+        if memory['user_data'][0x138 // 4] != 1 or (condition and memory['user_stack'][0] != 0x5a):
+            return 'Skipped cleanup altered a canary'
+        if condition == 'readonly' and (len(memory['user_data_pte']) != 2 or memory['user_data_pte'][0] & 3 != 1):
+            return 'Missing present read-only data mapping'
+        return None
+    if condition == 'readback':
+        if evidence['cleanup_disposition'] != 'READBACK_FAILED' or memory['user_data'][0] != 1:
+            return 'Failed readback did not preserve the discrepancy at its terminal PC'
+        return None
+    if evidence['cleanup_disposition'] != 'CLEANED_VERIFIED' or memory['context'] != [1, 128, 0, 0, 4] + [0] * 27:
+        return 'Terminal cleanup did not verify CLEARED'
+    return reusable_state_issue(memory)
+
+
+def reusable_state_issue(memory):
+    for span, words in (('result', 8), ('user_data', 1024), ('user_stack', 1024),
+                        ('request_shadow', 10), ('response_shadow', 24), ('response_verify', 24),
+                        ('consumption_shadow', 12), ('transaction_phase', 2), ('request_success', 2),
+                        ('privilege_probe', 2), ('saved_continuation', 2)):
+        if memory[span] != [0] * words:
+            return 'Terminal cleanup has incomplete or nonzero readback: ' + span
     return None
 
 
@@ -444,7 +503,9 @@ def observed_primary_outcome(evidence, mode):
 def parse_options():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--control', action='append', choices=CONTROLS)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--control', action='append', choices=CONTROLS)
+    selection.add_argument('--terminal-negatives', action='store_true')
     parser.add_argument('--baseline-kernel', type=Path)
     parser.add_argument('--replay', type=Path)
     parser.add_argument('--expected-control', choices=('session_1', 'session_2'))

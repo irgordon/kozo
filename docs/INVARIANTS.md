@@ -681,9 +681,10 @@ session storage, then verify `CLEARED` and zero readback before terminal halt,
 without using a saved user address or Odin continuation, committing a trusted
 lifecycle result, or reporting recovery. A specifically demonstrated unsafe
 supervisor condition permits emergency halt without unsafe memory operations;
-it must not claim `CLEARED` or successful recovery. Existing generic #PF/#GP
-sinks historically halt without clearing; this pre-existing discrepancy is
-not evidence of verified cleanup. The emergency exception is not a default
+it must not claim `CLEARED` or successful recovery. Under [ADR 0023](adr/0023-terminal-sink-cleanup.md),
+only a verified live user #GP/#PF may revoke session state. Failed preflight
+and failed readback have distinct terminal dispositions; #DF always skips
+cleanup. None returns to the caller. The emergency exception is not a default
 rejection policy. The clear representation
 retains only context format version `1`, structure size `128`, and lifecycle
 `CLEARED`; identity, bindings, transition state, and reserved fields must read

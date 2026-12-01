@@ -463,12 +463,12 @@ initialize_governed_idt:
     xor ecx, ecx
     call set_idt_gate
     mov edi, 13
-    lea rsi, [rel privilege_fault_sink]
+    lea rsi, [rel terminal_gp_entry]
     mov edx, INTERRUPT_GATE_DPL0
     xor ecx, ecx
     call set_idt_gate
     mov edi, 14
-    lea rsi, [rel privilege_fault_sink]
+    lea rsi, [rel terminal_pf_entry]
     mov edx, INTERRUPT_GATE_DPL0
     xor ecx, ecx
     call set_idt_gate
@@ -2505,3 +2505,4 @@ privilege_double_fault_sink:
     jmp boot_terminal_halt
 
 %include "kernel/arch/x86_64/exception_recovery.inc"
+%include "kernel/arch/x86_64/terminal_cleanup.inc"

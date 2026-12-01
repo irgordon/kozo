@@ -88,6 +88,14 @@ build_kernel_objects() {
     fi
     rust_options+=(--control "${KOZO_FAULT_MODE:-0}")
     assembly_options=("-DKOZO_FAULT_SESSION=$KOZO_FAULT_SESSION" "-DKOZO_FAULT_MODE=${KOZO_FAULT_MODE:-0}" -p "$WORK_DIR/fixed_user.stack.inc")
+    case "${KOZO_TERMINAL_CONTROL:-}" in
+      "") ;;
+      READONLY|READBACK|SUPERVISOR)
+        [[ "$KOZO_FAULT_MODE" == 19 || "$KOZO_FAULT_MODE" == 20 ]] || fail "Terminal control requires GP or PF"
+        assembly_options+=(-DKOZO_TERMINAL_FIXTURE "-DKOZO_TERMINAL_${KOZO_TERMINAL_CONTROL}_FIXTURE")
+        ;;
+      *) fail "Unknown terminal control" ;;
+    esac
   fi
   python3 "$ROOT/scripts/build_fixed_rust_user.py" "$WORK_DIR/fixed_user.o" "${rust_options[@]}"
   "$ROOT/scripts/build_odin_object.sh" "$WORK_DIR/kernel.o" "$ROOT/kernel" \

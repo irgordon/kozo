@@ -1,9 +1,9 @@
 {
   "artifact_version": "1",
-  "task_id": "kozo-bounded-user-exception-recovery",
-  "task_title": "KOZO Bounded Ring 3 Exception Recovery",
-  "plan_status": "complete",
-  "current_step_id": 104,
+  "task_id": "kozo-terminal-sink-cleanup",
+  "task_title": "Terminal sink cleanup parity",
+  "plan_status": "approved",
+  "current_step_id": 105,
   "replan_required": false,
   "halted": false,
   "failure_state": {
@@ -11,9 +11,9 @@
     "failure_count": 1
   },
   "execution": {
-    "step_attempt": 3,
-    "last_step_started_at": "2026-10-17T19:58:47Z",
+    "step_attempt": 1,
+    "last_step_started_at": "2026-12-01T19:16:27Z",
     "last_step_completed_at": "2026-10-17T23:00:49Z"
   },
-  "updated_at": "2026-10-17T23:00:49Z"
+  "updated_at": "2026-12-01T19:16:27Z"
 }

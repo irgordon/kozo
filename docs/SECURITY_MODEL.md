@@ -326,5 +326,6 @@ clear authority. A fixed-address stack-independent clear/readback of context,
 both fixed user pages and supervisor transaction storage retains
 version 1, size 128 and CLEARED, without committing a trusted lifecycle result.
 An inaccessible context page is an explicit emergency limitation, not cleanup
-success. Existing generic #PF/#GP sinks retain their pre-existing terminal-only
-behavior and cleanup discrepancy; no hostile-code containment is claimed.
+success. [ADR 0023](adr/0023-terminal-sink-cleanup.md) governs terminal #GP/#PF
+revocation; #DF halts without attempting cleanup. None resumes the faulting
+instruction or establishes hostile-code containment.
