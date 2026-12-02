@@ -1,6 +1,6 @@
 {
   "artifact_version": "1",
-  "run_id": "verify-20261201T200040Z",
+  "run_id": "verify-20261202T005512Z",
   "status": "pass",
   "summary_code": "OK",
   "summary_subsystem": "generic",
@@ -493,8 +493,19 @@
   ],
   "failed_checks": [],
   "changed_files": [
+    ".github/workflows/ci.yml",
+    "CHANGELOG.md",
+    "README.md",
+    "docs/ROADMAP.md",
+    "docs/VALIDATION.md",
+    "docs/generated/governance_index.md",
+    "docs/releases/v1.2.0-evidence.md",
+    "docs/releases/v1.2.0.md",
+    "release/release_files.v1.json",
+    "release/version.txt",
     "tasks/runtime.json",
-    "tasks/todo.json"
+    "tasks/todo.json",
+    "tests/test_release_candidate_hardening.py"
   ],
   "evidence_files": [
     "artifacts/logs/odin-check.log",
@@ -511,5 +522,5 @@
     "artifacts/runtime/qemu_smoke.metadata.json",
     "artifacts/runtime/qemu_smoke.summary.txt"
   ],
-  "generated_at": "2026-12-01T20:00:40Z"
+  "generated_at": "2026-12-02T00:55:12Z"
 }

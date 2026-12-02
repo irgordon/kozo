@@ -12,9 +12,9 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 
 ## Current version
 
-* Version: `v1.1.0`
-* Date: `2026-08-16`
-* Status: Final feature release published and independently verified.
+* Version: `v1.2.0`
+* Date: `2026-12-01`
+* Status: Release qualification; not tagged or published.
 
 ## Verification status
 
@@ -22,8 +22,8 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 * Summary code: `OK`
 * Total checks: 67
 * Failed checks: 0
-* Run ID: `verify-20261201T200040Z`
-* Generated at: `2026-12-01T20:00:40Z`
+* Run ID: `verify-20261202T005512Z`
+* Generated at: `2026-12-02T00:55:12Z`
 
 ## Registered validators
 
