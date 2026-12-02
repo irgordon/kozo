@@ -1,0 +1,33 @@
+{
+  "version": 0,
+  "decision": "docs/adr/0024-bounded-ring3-pf-recovery.md",
+  "fault_site": {"symbol":"pf_authorized_probe_rip","probe_va":"0x400000004000","instruction":"488b00","preceded_by":"6a029d","frame_bytes":48,"error_code":4,"cs":35,"ss":27,"rsp":"0x400000002fa0","saved_exception_rflags":["0x2","0x10002"]},
+  "qemu_profiles": {"11.1.2":"0x10002","8.2.2":"0x2","hosted_ubuntu_24_04":"8.2.2"},
+  "stages": ["EMPTY","AUTHORIZED","REVOCATION_VERIFIED","ODIN_OBSERVED"],
+  "result": {"failure_commits":1,"reset_before_return":true,"success_markers":false,"resume_cpl3":false},
+  "terminal_primary": 103,
+  "control_expectations": {
+    "pf_session_1": ["","RECOVERY_COMPLETE",0],
+    "pf_session_2": ["","RECOVERY_COMPLETE",0],
+    "pf_bad_cr2": ["CR2","CLEANED_VERIFIED",7],
+    "pf_write": ["WRITE","CLEANED_VERIFIED",3],
+    "pf_present": ["PRESENT","CLEANED_VERIFIED",3],
+    "pf_fetch": ["FETCH","CLEANED_VERIFIED",3],
+    "pf_rsvd": ["RSVD","UNSAFE_SKIPPED",12],
+    "pf_bad_cs": ["CS","UNSAFE_SKIPPED",11],
+    "pf_bad_ss": ["SS","CLEANED_VERIFIED",2],
+    "pf_bad_rsp": ["RSP","CLEANED_VERIFIED",8],
+    "pf_bad_rip": ["RIP","CLEANED_VERIFIED",5],
+    "pf_bad_bytes": ["BYTES","CLEANED_VERIFIED",6],
+    "pf_site_disabled": ["DISABLED","CLEANED_VERIFIED",1],
+    "pf_bad_flags_zero": ["FLAGS_ZERO","CLEANED_VERIFIED",4],
+    "pf_bad_flags_rf_only": ["FLAGS_RF","CLEANED_VERIFIED",4],
+    "pf_bad_flags_if": ["FLAGS_IF","CLEANED_VERIFIED",4],
+    "pf_bad_flags_zp": ["FLAGS_ZP","CLEANED_VERIFIED",4],
+    "pf_bad_flags_rf_zp": ["FLAGS_RF_ZP","CLEANED_VERIFIED",4],
+    "pf_bad_flags_af": ["FLAGS_AF","CLEANED_VERIFIED",4],
+    "pf_stage_readback": ["STAGE","READBACK_FAILED",0],
+    "pf_cleanup_readback": ["CLEANUP","READBACK_FAILED",0]
+  },
+  "mutual_exclusion": "link_rejects_two_enabled_sites"
+}

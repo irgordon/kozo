@@ -1,5 +1,11 @@
 # Changelog
 
+## Bounded page-fault recovery
+
+* ADR 0024 adds fixture-only supervisor failure return after verified
+  page-fault cleanup. Every other page fault remains terminal under ADR 0023.
+  This branch does not change the published v1.2.0 release.
+
 ## v1.2.0 - 2026-12-01
 
 **Status:** Release qualification; not tagged or published.

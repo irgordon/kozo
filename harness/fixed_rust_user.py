@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import struct
 import subprocess
 import tomllib
@@ -20,9 +21,13 @@ def build_user_object(root: Path, output: Path, fault_fixture=False, response_fa
         command += ['--cfg', 'kozo_fault_fixture']
         controls = {6: 'kozo_fault_bad_rip', 7: 'kozo_fault_bad_bytes', 8: 'kozo_fault_bad_rsp',
                     19: 'kozo_fault_int6', 20: 'kozo_fault_pf', 21: 'kozo_fault_int6',
-                    33: 'kozo_fault_rflags_bit4'}
+                    33: 'kozo_fault_rflags_bit4', 37: 'kozo_fault_clean_pf'}
         if control in controls:
             command += ['--cfg', controls[control]]
+        if control == 37:
+            case = os.environ.get('KOZO_PF_CONTROL', '')
+            if case in ('CR2', 'WRITE', 'PRESENT', 'FETCH', 'FLAGS_AF'):
+                command += ['--cfg', f'pf_case="{case}"']
     subprocess.run(command, check=True, capture_output=True, text=True)
     content = output.read_bytes()
     result = inspect_object(content)

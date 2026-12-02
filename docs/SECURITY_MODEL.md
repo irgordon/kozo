@@ -329,3 +329,9 @@ An inaccessible context page is an explicit emergency limitation, not cleanup
 success. [ADR 0023](adr/0023-terminal-sink-cleanup.md) governs terminal #GP/#PF
 revocation; #DF halts without attempting cleanup. None resumes the faulting
 instruction or establishes hostile-code containment.
+
+ADR 0024 permits a failure-only supervisor return for one explicitly armed
+CPL3 page-fault probe. The hardware frame is evidence, not a source of a
+return PC. The direct continuation consumes a checked supervisor stack slot
+only after revocation. Architectural CR2 is not overwritten; its software
+shadow is cleared and read back. Production retains the terminal-only path.

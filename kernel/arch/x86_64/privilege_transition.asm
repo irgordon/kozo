@@ -129,6 +129,15 @@ extern kozo_rust_user_response_entry
 %define USER_INITIAL_RSP (USER_PROBE_STACK_TOP_VA - 16)
 %define USER_RFLAGS 0x2
 %define USER_EXCEPTION_STATUS 0x106
+%define USER_PAGE_FAULT_STATUS 0x10e
+%define TERMINAL_REVOKE -1
+%define PF_AUTHORIZED_REVOKE -2
+%define PF_FAILED_REVOKE -3
+%ifdef KOZO_FAULT_SESSION
+%if KOZO_FAULT_MODE == 37
+%define BOUNDED_PF_ENABLED 1
+%endif
+%endif
 %define USER_STACK_SENTINEL 0x4b4f5a4f55534552
 %define USER_PROBE_FAILURE_TOKEN 0x4641494c50524956
 %define PRIVILEGE_PROBE_SUCCESS_STATE 0x4b4f5a4f52335230
@@ -710,6 +719,10 @@ execute_fixed_user_runtime_status_transaction:
     jnz .live_context_failure
     call enter_bounded_ring3_probe
 .exception_wrapper_return:
+%ifdef BOUNDED_PF_ENABLED
+    cmp eax, USER_PAGE_FAULT_STATUS
+    je .done
+%endif
     cmp eax, USER_EXCEPTION_STATUS
     jne .ordinary_return
     call finish_authorized_user_exception

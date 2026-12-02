@@ -588,7 +588,10 @@ mapping permissions. Successful transaction returns may arrive only through
 vector `0x81`, switch through the fixed TSS.RSP0 stack, and resume only the
 fixed CPL0 continuation. ADR 0022 separately permits failure-only supervisor
 return after one precisely authorized fixture CPL3 #UD. It never resumes the
-faulting instruction or authorizes a successful transaction return.
+faulting instruction or authorizes a successful transaction return. ADR 0024
+permits one failure-only supervisor return for the mutually exclusive, verified
+user read-fault fixture, after revocation and CR2-shadow clearance. Neither
+exception may return to CPL3.
 
 Ring 3 success requires direct privilege evidence from the hardware-saved
 frame plus the fixed stack/token probe. Descriptor, stack, entry, frame, token,
@@ -684,7 +687,9 @@ supervisor condition permits emergency halt without unsafe memory operations;
 it must not claim `CLEARED` or successful recovery. Under [ADR 0023](adr/0023-terminal-sink-cleanup.md),
 only a verified live user #GP/#PF may revoke session state. Failed preflight
 and failed readback have distinct terminal dispositions; #DF always skips
-cleanup. None returns to the caller. The emergency exception is not a default
+cleanup. Only the authorized [ADR 0024](adr/0024-bounded-ring3-pf-recovery.md)
+fixture may hand failure to Odin after verified revocation. Production and
+every rejected #PF remain terminal under ADR 0023. The emergency exception is not a default
 rejection policy. The clear representation
 retains only context format version `1`, structure size `128`, and lifecycle
 `CLEARED`; identity, bindings, transition state, and reserved fields must read

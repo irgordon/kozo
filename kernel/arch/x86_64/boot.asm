@@ -9,6 +9,7 @@ extern run_fixed_user_mapping_survival_probe
 extern initialize_privilege_transition
 global _start
 global boot_terminal_halt
+global boot_stack, boot_stack_top
 global boot_memory_region
 global boot_memory_region_end
 global runtime_bootstrap_context

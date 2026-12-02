@@ -371,3 +371,12 @@ direct context and fixed user-session storage clearing where safe, otherwise a
 demonstrated emergency halt. The fixture accepts only the two contract-owned
 saved-frame RFLAGS forms; QMP evidence must match the registered emulator form.
 The fixture is hosted accepted on main. Immutable v1.1.0 predates it.
+
+## Bounded page-fault fixture
+
+Under [ADR 0024](adr/0024-bounded-ring3-pf-recovery.md), vector 14 latches
+CR2 before reading memory. Only the selected read fixture can progress past
+terminal preflight to recovery. The kernel validates the fixed supervisor
+continuation, commits the lifecycle failure once, and verifies revocation
+before using that continuation. Odin observes the failure; the ordinary
+session success path and the faulting instruction are never resumed.

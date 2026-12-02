@@ -31,6 +31,7 @@ SECTIONS
   }
   __user_probe_code_backing_end = .;
   PROVIDE(__kozo_authorized_ud2_rip = 0);
+  PROVIDE(__kozo_authorized_pf_rip = 0);
 
   . = ALIGN(4K);
   __kernel_rodata_start = .;

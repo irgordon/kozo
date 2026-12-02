@@ -94,6 +94,10 @@ If a generated binding is wrong, fix the contract or generator path.
 
 # 8. Proof Artifacts
 
+The bounded page-fault runner uses the existing fixture builder and QMP
+capture helpers. Its per-control ELF, ISO, logs, disassembly, JSON readbacks
+and checksum manifests are generated evidence, not source authority.
+
 Bounded exception fixture objects, stack includes/JSON, ELF records, ISOs,
 checksums, QEMU traces, serial output and monitor memory snapshots are generated
 by the existing boot builder and `tests/run_user_exception_controls.py` under

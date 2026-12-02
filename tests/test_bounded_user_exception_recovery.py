@@ -100,6 +100,20 @@ class BoundedUserExceptionSourceTests(unittest.TestCase):
 
 
 class BoundedExceptionContractTests(unittest.TestCase):
+    def test_pf_contract_rejects_drift_from_measured_frame_and_profile(self):
+        name = 'bounded_page_fault_contract'
+        document = json.loads((ROOT / 'contracts/bounded_page_fault_contract.v0.json').read_text())
+        validate_named_document(name, document)
+        for field, key, value in (('fault_site', 'error_code', 6),
+                                  ('fault_site', 'instruction', '0f0b'),
+                                  ('fault_site', 'probe_va', '0x0'),
+                                  ('qemu_profiles', '8.2.2', '0x10002')):
+            with self.subTest(key=key):
+                changed = copy.deepcopy(document)
+                changed[field][key] = value
+                with self.assertRaises(ValueError):
+                    validate_named_document(name, changed)
+
     def setUp(self):
         self.contract = json.loads((ROOT / 'contracts/bounded_user_exception_recovery_contract.v0.json').read_text())
 
@@ -212,12 +226,14 @@ class ExceptionEvidencePolicyTests(unittest.TestCase):
         self.assertFalse(enumerated_rflags_machine_check(handler, extra, values, len(sequence)))
 
     def test_production_fixture_symbols_or_enabled_site_fail(self):
-        record = dict(authorized_rip=0, fixture_symbols=[], record_size=64,
+        record = dict(authorized_rip=0, authorized_pf_rip=0, pf_entry_latches_cr2=True,
+                      fixture_symbols=[], record_size=64,
                       record_aligned=True, record_rw_nx=True, record_disjoint=True,
                       handler_exact_rip_check=True, handler_enumerated_rflags_check=True,
                       int_0x81_exact_rflags_check=True)
         self.assertIsNone(production_image_issue(record))
-        for key, value in (('authorized_rip', 1), ('fixture_symbols', ['select_user_exception_fixture']),
+        for key, value in (('authorized_rip', 1), ('authorized_pf_rip', 1), ('pf_entry_latches_cr2', False),
+                           ('fixture_symbols', ['select_user_exception_fixture']),
                            ('record_size', 32), ('record_aligned', False),
                            ('record_rw_nx', False), ('record_disjoint', False),
                            ('handler_exact_rip_check', False),

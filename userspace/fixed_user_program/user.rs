@@ -152,8 +152,18 @@ unsafe extern "C" fn kozo_rust_user_fault_probe() -> ! {
         "3:",
         ".if {control} == 19", "int 6",
         ".elseif {control} == 20", "xor eax, eax", "mov rax, [rax]",
+        ".elseif {control} == 37", "movabs rax, {address}", "push {flags}", "popfq",
+        ".global pf_authorized_probe_rip", ".set pf_authorized_probe_rip, 4f",
+        "4:", ".if {fetch}", "jmp rax", ".elseif {write_probe}", "mov byte ptr [rax], 0",
+        ".else", "mov rax, qword ptr [rax]", ".endif", "ud2",
         ".else", "ud2", ".endif",
         control = const FAULT_CONTROL_INSTRUCTION,
+        address = const if cfg!(pf_case = "PRESENT") { 0x0000_4000_0000_0fffu64 }
+                        else if cfg!(pf_case = "CR2") { 0x0000_4000_0000_4008u64 }
+                        else { 0x0000_4000_0000_4000u64 },
+        flags = const if cfg!(pf_case = "FLAGS_AF") { 0x12 } else { 2 },
+        fetch = const cfg!(pf_case = "FETCH") as u8,
+        write_probe = const (cfg!(pf_case = "WRITE") || cfg!(pf_case = "PRESENT")) as u8,
         options(noreturn)
     );
 }
@@ -168,7 +178,9 @@ const FAULT_CONTROL_INSTRUCTION: usize = 20;
 const FAULT_CONTROL_INSTRUCTION: usize = 7;
 #[cfg(all(kozo_fault_fixture, kozo_fault_rflags_bit4))]
 const FAULT_CONTROL_INSTRUCTION: usize = 33;
-#[cfg(all(kozo_fault_fixture, not(any(kozo_fault_bad_rip, kozo_fault_int6, kozo_fault_pf, kozo_fault_bad_bytes, kozo_fault_rflags_bit4))))]
+#[cfg(all(kozo_fault_fixture, kozo_fault_clean_pf))]
+const FAULT_CONTROL_INSTRUCTION: usize = 37;
+#[cfg(all(kozo_fault_fixture, not(any(kozo_fault_bad_rip, kozo_fault_int6, kozo_fault_pf, kozo_fault_bad_bytes, kozo_fault_rflags_bit4, kozo_fault_clean_pf))))]
 const FAULT_CONTROL_INSTRUCTION: usize = 0;
 
 // Native non-x86 tests exercise pure wire policy, never guest privilege evidence.

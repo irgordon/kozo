@@ -64,6 +64,9 @@ bounded_user_exception_handler:
     cmp qword [r15 + 16], USER_EXCEPTION_RFLAGS_ARCHITECTURAL
     jne reject_user_exception
 .flags_valid:
+    mov rdx, __kozo_authorized_pf_rip
+    test rdx, rdx
+    jnz .site_disabled
     mov rax, __kozo_authorized_ud2_rip
     test rax, rax
     jz .site_disabled
@@ -596,6 +599,11 @@ reject_user_exception:
     jne .readback_failed
     add rdi, 8
     loop .readback
+%ifdef BOUNDED_PF_ENABLED
+    cmp ebx, PF_AUTHORIZED_REVOKE
+    je bounded_pf_result_after_clear
+.clear_storage:
+%endif
     xor eax, eax
     mov rdi, USER_PROBE_DATA_VA
     mov ecx, KOZO_PAGE_SIZE / 8
@@ -619,6 +627,8 @@ reject_user_exception:
     mov rdi, USER_PROBE_DATA_VA
 %ifdef KOZO_TERMINAL_READBACK_FIXTURE
     mov byte [rdi], 1
+%elifdef KOZO_PF_CLEANUP
+    mov byte [rdi], 1
 %endif
     mov ecx, KOZO_PAGE_SIZE / 8
 .verify_data:
@@ -640,7 +650,13 @@ reject_user_exception:
     jne .readback_failed
     add rdi, 8
     loop .verify_supervisor
-    cmp ebx, -1
+%ifdef BOUNDED_PF_ENABLED
+    cmp ebx, PF_FAILED_REVOKE
+    je terminal_readback_failed_halt
+    cmp ebx, PF_AUTHORIZED_REVOKE
+    je bounded_pf_finish_revocation
+%endif
+    cmp ebx, TERMINAL_REVOKE
     je terminal_cleaned_halt
     test ebx, ebx
     jz boot_terminal_halt
@@ -669,7 +685,11 @@ reject_user_exception:
     jmp boot_terminal_halt
 
 .readback_failed:
-    cmp ebx, -1
+%ifdef BOUNDED_PF_ENABLED
+    cmp ebx, PF_AUTHORIZED_REVOKE
+    jle terminal_readback_failed_halt
+%endif
+    cmp ebx, TERMINAL_REVOKE
     je terminal_readback_failed_halt
     jmp user_exception_emergency_halt
 

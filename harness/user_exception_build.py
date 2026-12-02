@@ -34,7 +34,7 @@ def derive_stack(content, response=False, control=0):
     if extra_stack:
         prefix += bytes.fromhex('6a00')
     prefix += bytes.fromhex('6a129d' if control == 33 else '6a029d')
-    if control in (6, 19, 20, 21):
+    if control in (6, 19, 20, 21, 37):
         prefix += bytes.fromhex('eb02')
     opcode = bytes.fromhex('0fb9c0' if control == 7 else '0f0b')
     require(probe.startswith(prefix + opcode), 'Unsupported compiled fault-probe shape')

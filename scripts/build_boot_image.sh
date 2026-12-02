@@ -88,6 +88,14 @@ build_kernel_objects() {
     fi
     rust_options+=(--control "${KOZO_FAULT_MODE:-0}")
     assembly_options=("-DKOZO_FAULT_SESSION=$KOZO_FAULT_SESSION" "-DKOZO_FAULT_MODE=${KOZO_FAULT_MODE:-0}" -p "$WORK_DIR/fixed_user.stack.inc")
+    if [[ -n "${KOZO_PF_CONTROL:-}" ]]; then
+      [[ "$KOZO_FAULT_MODE" == 37 ]] || fail "PF controls require the isolated PF fixture"
+      case "$KOZO_PF_CONTROL" in
+        CR2|WRITE|PRESENT|FETCH|RSVD|FLAGS_ZERO|FLAGS_RF|FLAGS_IF|FLAGS_ZP|FLAGS_RF_ZP|FLAGS_AF|CS|SS|RSP|RIP|BYTES|DISABLED|STAGE|CLEANUP|BOTH)
+          assembly_options+=("-DKOZO_PF_$KOZO_PF_CONTROL") ;;
+        *) fail "Unknown PF fixture control" ;;
+      esac
+    fi
     case "${KOZO_TERMINAL_CONTROL:-}" in
       "") ;;
       READONLY|READBACK|SUPERVISOR)
@@ -111,7 +119,14 @@ build_kernel_objects() {
 link_kernel_elf() {
   local fixture_link_options=()
   if [[ -n "${KOZO_FAULT_SESSION:-}" ]]; then
-    if [[ "${KOZO_FAULT_MODE:-0}" == 15 ]]; then
+    if [[ "${KOZO_FAULT_MODE:-0}" == 37 ]]; then
+      if [[ "${KOZO_PF_CONTROL:-}" != DISABLED ]]; then
+        fixture_link_options=(-T "$ROOT/linker/pf_fixture.ld")
+      fi
+      if [[ "${KOZO_PF_CONTROL:-}" == BOTH ]]; then
+        fixture_link_options+=(-T "$ROOT/linker/exception_fixture.ld")
+      fi
+    elif [[ "${KOZO_FAULT_MODE:-0}" == 15 ]]; then
       fixture_link_options=(-T "$ROOT/linker/exception_fixture_disabled.ld")
     else
       fixture_link_options=(-T "$ROOT/linker/exception_fixture.ld")
@@ -121,6 +136,7 @@ link_kernel_elf() {
     -nostdlib \
     -T "$ROOT/linker/kernel.ld" \
     "${fixture_link_options[@]}" \
+    -T "$ROOT/linker/exception_sites.ld" \
     -o "$KERNEL_ELF" \
     "$WORK_DIR"/*.o
 }
@@ -215,6 +231,15 @@ write_kernel_elf_report() {
       "$KERNEL_ELF" \
       "$ROOT/linker/kernel.ld" \
       "$KERNEL_ELF_REPORT"
+    python3 - "$KERNEL_ELF_REPORT" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+sites = json.loads(Path(sys.argv[1]).read_bytes())["bounded_user_exception_recovery"]
+if sites["authorized_pf_rip"] and sites["authorized_rip"]:
+    raise SystemExit("PF and UD recovery sites cannot both be armed")
+PY
   )
 }
 

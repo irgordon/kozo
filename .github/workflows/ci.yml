@@ -221,6 +221,15 @@ jobs:
             --baseline-kernel artifacts/user-exception-baseline/source/artifacts/runtime/boot_image/image-root/boot/kozo/kozo-kernel.elf
           python3 tests/run_user_exception_controls.py --terminal-negatives \
             --output artifacts/terminal-cleanup-controls
+          python3 tests/run_page_fault_controls.py --output "$RUNNER_TEMP/page-fault-controls"
+
+      - name: Upload bounded page fault evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kozo-page-fault-controls
+          path: ${{ runner.temp }}/page-fault-controls/
+          if-no-files-found: warn
 
       - name: Upload terminal cleanup control evidence
         if: always()

@@ -141,6 +141,7 @@ def write_fixture_checksums(directory):
     source.mkdir(exist_ok=True)
     for name in ('userspace/fixed_user_program/user.rs', 'kernel/arch/x86_64/exception_recovery.inc',
                  'kernel/arch/x86_64/terminal_cleanup.inc',
+                 'kernel/arch/x86_64/bounded_pf.inc', 'linker/pf_fixture.ld', 'linker/exception_sites.ld',
                  'kernel/arch/x86_64/privilege_transition.asm', 'linker/kernel.ld',
                  'linker/exception_fixture.ld', 'linker/exception_fixture_disabled.ld'):
         shutil.copyfile(ROOT / name, source / Path(name).name)
@@ -247,6 +248,20 @@ def capture_supervisor_memory(process, symbols):
                  privilege_probe=('privilege_probe_state', 2),
                  saved_continuation=('saved_odin_return_stack', 2))
     memory = {}
+    if 'pf_recovery_stage' in symbols:
+        spans['pf_record'] = ('pf_recovery_stage', 4)
+        spans['session_coordinator'] = ('repeated_user_session_coordinator', 8)
+        spans['runtime_snapshot'] = ('runtime_status_snapshot', 16)
+        frame_va = symbols['privilege_return_stack_top'] - 48
+        phys = qmp_command(process, 'human-monitor-command', {'command-line': f'gva2gpa {frame_va:#x}'})
+        frame_pa = int(phys.strip().removeprefix('gpa:').strip(), 16)
+        memory['pf_frame_physical'] = parse_memory_words(qmp_command(process, 'human-monitor-command',
+                                                         {'command-line': f'xp /12wx {frame_pa:#x}'}))
+        for name, address, count in (('pf_frame', frame_va, 12),
+                                     ('probe_leaf', symbols['governed_user_pt'] + 32, 2)):
+            dump = qmp_command(process, 'human-monitor-command',
+                               {'command-line': f'x /{count}wx 0x{address:x}'})
+            memory[name] = parse_memory_words(dump)
     text = qmp_command(process, 'human-monitor-command',
                        {'command-line': f'x /2wx 0x{symbols["governed_user_pt"] + 8:x}'})
     memory['user_data_pte'] = parse_memory_words(text)

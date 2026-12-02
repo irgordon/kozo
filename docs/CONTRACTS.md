@@ -8,6 +8,11 @@ Scope: Contract purpose, contract source paths, and contract authority
 
 # 1. Purpose
 
+`contracts/bounded_page_fault_contract.v0.json` owns the ADR 0024 fixture
+predicate, QMP profiles, one-shot stages and control dispositions. Its
+site cannot coexist with the enabled ADR 0022 site. Neither site is enabled
+in a production build.
+
 `contracts/bounded_user_exception_recovery_contract.v0.json` owns the bounded
 fixture #UD predicate, exact enumerated saved flags and QMP profile,
 linker/compiled-stack derivation, 64-byte

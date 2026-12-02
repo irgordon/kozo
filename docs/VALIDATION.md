@@ -8,6 +8,16 @@ Scope: Harness, validator, verification, evidence, and proof-state rules
 
 # 1. Purpose
 
+The ADR 0024 gate runs `tests/run_page_fault_controls.py` separately from
+the ADR 0022/0023 inventories. Match one hardware #PF trace with the six
+saved qwords (physical and virtual monitor reads), CR2, halt PC, session
+prefix, cleanup memory and supervisor stage. For successful recovery require
+Odin observation and failure unwind. Synthetic rejection controls alter only
+the verifier operand, not a hardware frame or return pointer. A dual-site
+link must fail before packaging. Linux hosted and local registered QMP
+profiles must pass independently; no aggregate check or success marker is
+added.
+
 The bounded exception successor composes source and ELF proof into the existing
 Rust execution evidence without adding an aggregate check. Linux fixture
 controls correlate the actual hardware frame with the contract's exact

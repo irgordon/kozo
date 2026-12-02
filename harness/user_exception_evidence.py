@@ -56,6 +56,8 @@ FRAME_GUARDS = (
 
 def current_recovery_issue(root, report):
     try:
+        validate_named_document('bounded_page_fault_contract', json.loads(
+            (root / 'contracts/bounded_page_fault_contract.v0.json').read_text()))
         validate_named_document('bounded_user_exception_recovery_contract',
                                 json.loads((root / CONTRACT_PATH).read_text()))
         source = (root / RECOVERY_PATH).read_text()
@@ -96,6 +98,8 @@ def recovery_source_issue(source, contract=None):
 
 
 def production_image_issue(record):
+    if record.get('authorized_pf_rip') != 0 or not record.get('pf_entry_latches_cr2'):
+        return 'Production PF must latch CR2 on entry and have no armed site'
     if record.get('authorized_rip') != 0 or record.get('fixture_symbols') != []:
         return 'Production must contain no enabled fixture fault site or hook'
     if record.get('record_size') != 64 or not record.get('record_aligned'):
@@ -138,7 +142,11 @@ def inspect_image_record(kernel):
     disjoint = all(end <= symbols[name]['value'] or start >= symbols[name]['value'] + size
                    for name, size in protected)
     fixture_symbols = sorted(name for name in symbols if
-        'user_exception_fixture' in name or 'kozo_rust_user_fault_' in name)
+        'user_exception_fixture' in name or 'kozo_rust_user_fault_' in name or
+        name in {'pf_authorized_probe_rip', 'pf_recovery_stage', 'pf_cr2_shadow', 'bounded_pf_verify'})
+    pf_entry = symbols['terminal_pf_entry']
+    text = sections[pf_entry['section']]
+    offset = pf_entry['value'] - text['address']
     page = next(section for section in sections if section['name'] == '.user_probe_code')
     handler = linked_handler_checks(kernel, sections, symbols)
     record = dict(record_size=end - start, record_aligned=start % 8 == 0,
@@ -146,6 +154,8 @@ def inspect_image_record(kernel):
                       symbols['__kernel_bss_start']['value'] <= start < end <= symbols['__kernel_bss_end']['value'],
                   record_disjoint=disjoint,
                   authorized_rip=symbols['__kozo_authorized_ud2_rip']['value'],
+                  authorized_pf_rip=symbols['__kozo_authorized_pf_rip']['value'],
+                  pf_entry_latches_cr2=text['data'][offset:offset+4] == bytes.fromhex('410f20d6'),
                   fixture_symbols=fixture_symbols,
                   user_page_sha256=hashlib.sha256(page['data']).hexdigest()) | handler
     if 'kozo_rust_user_fault_site' in symbols:
