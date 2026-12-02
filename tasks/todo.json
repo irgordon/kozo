@@ -2,7 +2,7 @@
   "task_title": "Bounded Ring 3 page-fault recovery",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -3742,7 +3742,7 @@
     {
       "id": 107,
       "title": "Qualify fixture-only supervisor return after a bounded user read fault",
-      "status": "pending",
+      "status": "done",
       "kind": "edit",
       "files_expected": [
         ".github/workflows/ci.yml",
@@ -4746,7 +4746,7 @@
       {
         "tool": "bounded page fault qualification",
         "command": "tests/run_page_fault_controls.py plus original controls, terminal negatives and governed verification",
-        "status": "branch_qualification_pending"
+        "status": "branch_qualified_f078823_ci_46946028027_lint_46946055116_portability_46946124658_qemu_11.1.2_and_8.2.2_21_pf_guest_controls_plus_link_exclusion_original_35_and_6_pass_1347_python_tests_67_checks_52_markers"
       }
     ],
     "logs": [

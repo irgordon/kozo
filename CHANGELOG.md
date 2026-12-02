@@ -5,6 +5,9 @@
 * ADR 0024 adds fixture-only supervisor failure return after verified
   page-fault cleanup. Every other page fault remains terminal under ADR 0023.
   This branch does not change the published v1.2.0 release.
+* Branch CI `46946028027` and local QEMU 11.1.2 passed 21 page-fault
+  executions and rejected a dual-site link. The 35 original controls, six
+  terminal negatives and 52-marker normal boot passed unchanged.
 
 ## v1.2.0 - 2026-12-01
 
