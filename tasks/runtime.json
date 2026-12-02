@@ -1,9 +1,9 @@
 {
   "artifact_version": "1",
-  "task_id": "kozo-terminal-sink-cleanup",
-  "task_title": "Terminal sink cleanup parity",
+  "task_id": "kozo-v1-2-0-dry-run",
+  "task_title": "Prepare v1.2.0 dry-run release inputs",
   "plan_status": "complete",
-  "current_step_id": 105,
+  "current_step_id": 106,
   "replan_required": false,
   "halted": false,
   "failure_state": {
@@ -12,8 +12,8 @@
   },
   "execution": {
     "step_attempt": 1,
-    "last_step_started_at": "2026-12-01T19:16:27Z",
-    "last_step_completed_at": "2026-12-01T20:00:24Z"
+    "last_step_started_at": "2026-12-02T00:53:34Z",
+    "last_step_completed_at": "2026-12-02T00:54:51Z"
   },
-  "updated_at": "2026-12-01T20:00:24Z"
+  "updated_at": "2026-12-02T00:54:51Z"
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.2.0 - 2026-12-01
+
+**Status:** Release qualification; not tagged or published.
+
+* The fixed Ring 3 Rust program submits a bounded integer to the kernel and
+  consumes the checked response. The two-session protocol remains bounded.
+* A test fixture verifies return to supervisor control after one authorized
+  invalid instruction. Production has no enabled fault RIP or fixture hook.
+* Eligible user-mode general-protection and page faults clear fixed session
+  state before terminal halt. No page is mapped and no instruction resumes.
+
 ## Bounded Ring 3 Exception Recovery - 2026-10-17
 
 **Status:** Implemented and hosted accepted on main. Not released.

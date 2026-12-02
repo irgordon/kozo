@@ -15,6 +15,8 @@ machine-readable rules.
 
 **Current release:** [v1.1.0](https://github.com/irgordon/kozo/releases/tag/v1.1.0)
 
+[v1.2.0](docs/releases/v1.2.0.md) is in dry-run qualification. It is not a published release.
+
 v1.0.2 was intentionally skipped. The new fixed execution context and bounded
 repeated session are feature additions, so they are published in v1.1.0.
 

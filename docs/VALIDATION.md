@@ -355,12 +355,12 @@ From a clean commit, run:
 
 ```bash
 scripts/build_release_candidate.sh \
-  --version 1.0.1 \
+  --version "$(cat release/version.txt)" \
   --output /tmp/kozo-release
 ```
 
 The command verifies an archived copy of `HEAD`, requires 67 passing checks,
-QEMU outcome `pass`, blocker `none`, and 41 markers, then validates the explicit
+QEMU outcome `pass`, blocker `none`, and 52 markers, then validates the explicit
 file manifest, metadata, legal files, checksums, archive listing, clean
 extraction, and prohibited-file policy.
 
@@ -370,7 +370,7 @@ Validate the external outputs independently:
 cd /tmp/kozo-release
 shasum -a 256 -c SHA256SUMS
 python3 -m json.tool release_metadata.json
-tar -tf kozo-v1.0.0.tar.xz
+tar -tf kozo-v1.2.0.tar.xz
 ```
 
 Use `sha256sum -c` on hosts that do not provide `shasum`.

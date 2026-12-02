@@ -6,7 +6,8 @@ implemented and hosted accepted under ADR 0022. CI `39076469379`, lint
 hosted QEMU 8.2.2 each pass all 35 declared controls; downloaded evidence
 and ISO identity validate. Published v1.1.0 is unchanged and does not include
 this post-release implementation.
-No release or additional capability is selected by this task.
+The v1.2.0 dry run qualifies the runtime frozen at `6758df7`, including
+terminal cleanup under ADR 0023. It does not add page-fault recovery.
 
 Version: 1.1.0
 Status: Published final feature release
