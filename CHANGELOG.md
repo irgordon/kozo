@@ -2,7 +2,7 @@
 
 ## v1.3.0 - 2026-12-03
 
-**Status:** Release qualification.
+**Status:** Runtime baseline: `449473a82abad1cc942cd5f3a0b7b933508ef508`.
 
 * Production wire version 3 adds a dependent configuration query to each
   bounded user session. A fixture-only page-fault path can return failure to

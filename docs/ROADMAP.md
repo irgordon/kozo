@@ -1,8 +1,8 @@
 # KOZO Roadmap
 
-Current qualification: v1.3.0 freezes runtime behavior at `449473a`
-for dry-run packaging of the fixture-only page-fault recovery and the
-production dependent service chain. No tag or publication is authorized.
+v1.3.0 uses the runtime accepted at `449473a82abad1cc942cd5f3a0b7b933508ef508`:
+fixture-only Ring 3 page-fault recovery (ADR 0024) and the production
+wire-version-3 dependent service chain (ADR 0025).
 
 Historical development: bounded fixture CPL3 #UD supervisor recovery is
 implemented and hosted accepted under ADR 0022. CI `39076469379`, lint

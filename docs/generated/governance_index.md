@@ -14,7 +14,7 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 
 * Version: `v1.3.0`
 * Date: `2026-12-03`
-* Status: Release qualification.
+* Status: Runtime baseline: `449473a82abad1cc942cd5f3a0b7b933508ef508`.
 
 ## Verification status
 
