@@ -129,9 +129,9 @@ class FixedUserRequestBoundaryEvidenceTests(unittest.TestCase):
     def test_fails_when_clear_readback_is_missing(self):
         mutation = lambda text: replace_in_range(
             text,
+            "clear_fixed_user_response_transaction:",
             "clear_fixed_user_request_buffers:",
-            "clear_fixed_user_reused_storage:",
-            "    call fixed_user_session_storage_is_zero\n",
+            "    jmp fixed_user_session_storage_is_zero\n",
             "",
         )
         result = self.validate_fixture(mutate_privilege=mutation)
@@ -194,7 +194,7 @@ class FixedUserRequestBoundaryEvidenceTests(unittest.TestCase):
 
     def test_fails_when_elf_clear_count_is_short(self):
         def mutation(report):
-            report["fixed_user_request_boundary"]["clear_stosq_count"] = 4
+            report["fixed_user_request_boundary"]["clear_stosq_count"] = 2
             return report
         result = self.validate_fixture(mutate_report=mutation)
         self.assertEqual(result.status, "fail")
@@ -318,7 +318,7 @@ def valid_report():
             "copy_out_memory_move_count": 24,
             "readback_memory_move_count": 24,
             "clear_memory_move_count": 1,
-            "clear_stosq_count": 5,
+            "clear_stosq_count": 3,
             "post_clear_zero_validation_present": True,
             "fixed_continuation_jump_present": True,
             "prohibited_boundary_instructions": [],

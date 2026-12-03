@@ -100,7 +100,7 @@ class BoundedUserArgumentEvidenceTests(unittest.TestCase):
             ('mov rax, [rsi + 88]', 'xor eax, eax'),
             ('%define FIXED_USER_RESPONSE_QWORDS (FIXED_USER_RESPONSE_SIZE / 8)', '%define FIXED_USER_RESPONSE_QWORDS 11'),
             ('mov ecx, FIXED_USER_RESPONSE_QWORDS', 'mov ecx, 11'),
-            ('mov rdi, FIXED_USER_DATA_SCRATCH_VA', 'mov rdi, USER_PROBE_STACK_VA'),
+            ('mov rdi, USER_PROBE_DATA_VA', 'mov rdi, USER_PROBE_STACK_VA'),
             ('cmp qword [rdi + 80], 0', 'cmp rax, rax'),
         )
         for before, after in mutations:

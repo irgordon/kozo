@@ -201,24 +201,47 @@ jobs:
         run: |
           python3 tests/run_fixed_rust_user_controls.py --output artifacts/rust-user-controls
 
-      - name: Rebuild accepted pre-exception user page
+      - name: Observe the dependent service chain and its terminal controls
+        env:
+          KOZO_HOSTED_UBUNTU_24_04: "1"
         run: |
-          mkdir -p artifacts/user-exception-baseline/source
-          git fetch --no-tags --depth=1 origin 99d3912a63fbb614f853b83992ec5387b92c7e54
-          git archive 99d3912a63fbb614f853b83992ec5387b92c7e54 \
-            | tar -x -C artifacts/user-exception-baseline/source
-          (
-            cd artifacts/user-exception-baseline/source
-            scripts/build_boot_image.sh
-          )
+          python3 tests/run_dependent_service_chain.py --boot-image artifacts/runtime/boot_image --output artifacts/dependent-chain.json
+          python3 tests/run_dependent_service_chain.py --negatives --output "$RUNNER_TEMP/chain-negatives"
+
+      - name: Upload dependent chain evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kozo-dependent-chain
+          path: |
+            artifacts/dependent-chain.json
+            ${{ runner.temp }}/chain-negatives/*/control.json
+            ${{ runner.temp }}/chain-negatives/*/serial.log
+            ${{ runner.temp }}/chain-negatives/*/memory.json
+          if-no-files-found: error
+
+      - name: Rebuild versioned production user page references
+        run: |
+          reference="$(jq -er .production_user_page.reference_commit contracts/fixed_user_request_boundary_contract.v2.json)"
+          for revision in 99d3912a63fbb614f853b83992ec5387b92c7e54 678838b3ea62642e5f4ad14d0547edfc91a40c31 "$reference"; do
+            source_dir="$RUNNER_TEMP/user-page-$revision"
+            mkdir "$source_dir"
+            git fetch --no-tags --depth=1 origin "$revision"
+            git archive "$revision" | tar -x -C "$source_dir"
+            (cd "$source_dir" && scripts/build_boot_image.sh)
+          done
 
       - name: Execute bounded user exception controls
         env:
           KOZO_HOSTED_UBUNTU_24_04: "1"
         run: |
+          reference="$(jq -er .production_user_page.reference_commit contracts/fixed_user_request_boundary_contract.v2.json)"
+          kernel=artifacts/runtime/boot_image/image-root/boot/kozo/kozo-kernel.elf
           python3 tests/run_user_exception_controls.py \
             --output artifacts/user-exception-controls \
-            --baseline-kernel artifacts/user-exception-baseline/source/artifacts/runtime/boot_image/image-root/boot/kozo/kozo-kernel.elf
+            --baseline-kernel "$RUNNER_TEMP/user-page-99d3912a63fbb614f853b83992ec5387b92c7e54/$kernel" \
+            --wire2-kernel "$RUNNER_TEMP/user-page-678838b3ea62642e5f4ad14d0547edfc91a40c31/$kernel" \
+            --wire3-reference-kernel "$RUNNER_TEMP/user-page-$reference/$kernel"
           python3 tests/run_user_exception_controls.py --terminal-negatives \
             --output artifacts/terminal-cleanup-controls
           python3 tests/run_page_fault_controls.py --output "$RUNNER_TEMP/page-fault-controls"

@@ -38,7 +38,7 @@ def validate_argument_elf(evidence):
 def argument_source_rules(privilege, layout, service):
     rules = (
         ('layout', layout, ('%define FIXED_USER_RESPONSE_SIZE 96',
-                           '%define FIXED_USER_REQUEST_VERSION 2',
+                           '%define FIXED_USER_REQUEST_VERSION 3',
                            '%define FIXED_USER_ARGUMENT_MAX 65535')),
         ('odin', service, ('result^ = 0', 'if argument > BOUNDED_USER_ARGUMENT_MAX',
                            'return BOUNDED_USER_ARGUMENT_INVALID',
@@ -73,14 +73,15 @@ def argument_source_rules(privilege, layout, service):
          ('mov rax, [rsi + 88]', 'mov [rdi + 88], rax',
           'mov ecx, FIXED_USER_RESPONSE_QWORDS', 'cmp [rdi], rax', 'jne .failed')),
         ('cleanup', section(privilege, 'clear_fixed_user_response_transaction:', 'clear_fixed_user_request_buffers:'),
-         ('mov rdi, FIXED_USER_RESPONSE_VA', 'mov ecx, FIXED_USER_RESPONSE_QWORDS', 'rep stosq',
-          'lea rdi, [rel fixed_user_response_shadow]', 'mov ecx, FIXED_USER_RESPONSE_QWORDS', 'rep stosq',
-          'lea rdi, [rel fixed_user_response_verify]', 'mov ecx, FIXED_USER_RESPONSE_QWORDS', 'rep stosq')),
-        ('reuse_cleanup', section(privilege, 'clear_fixed_user_reused_storage:', 'fixed_user_buffers_are_zero:'),
-         ('mov rdi, FIXED_USER_DATA_SCRATCH_VA', 'rep stosq',
-          'mov rdi, USER_PROBE_STACK_VA', 'rep stosq',
-          'call fixed_user_buffers_are_zero', 'mov rdi, FIXED_USER_DATA_SCRATCH_VA',
-          'call fixed_qword_span_is_zero')),
+         ('call clear_fixed_user_reused_storage', 'jmp fixed_user_session_storage_is_zero')),
+        ('reuse_cleanup', section(privilege, 'clear_fixed_user_reused_storage:', 'fixed_qword_span_is_zero:'),
+         ('mov rdi, USER_PROBE_DATA_VA', 'mov ecx, PAGE_QWORDS', 'rep stosq',
+          'mov rdi, USER_PROBE_STACK_VA', 'mov ecx, PAGE_QWORDS', 'rep stosq',
+          'lea rdi, [rel fixed_user_request_shadow]', '(chain_shadows_end - fixed_user_request_shadow) / 8',
+          'rep stosq', 'mov rdi, USER_PROBE_STACK_VA', 'call fixed_qword_span_is_zero',
+          'call fixed_user_buffers_are_zero', 'mov rdi, USER_PROBE_DATA_VA', 'call fixed_qword_span_is_zero',
+          'lea rdi, [rel fixed_user_request_shadow]', '(chain_shadows_end - fixed_user_request_shadow) / 8',
+          'jmp fixed_qword_span_is_zero')),
     )
     if 'call kozo_rust_user_request_entry' in privilege:
         return tuple(rule for rule in rules if rule[0] not in ('construction', 'consumer'))

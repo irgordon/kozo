@@ -22,7 +22,8 @@ class KernelElfReportTests(unittest.TestCase):
     def test_rust_adapter_calls_ignore_gnu_alias_labels(self):
         self.assertEqual(kernel_elf_report.rust_adapter_call_record(rust_adapter_fixture('user_probe_code_start'),
                          rust_adapter_symbols()),
-                         {'user_privilege_probe_start': True, 'user_response_consumer_start': True})
+                         {'user_privilege_probe_start': True, 'user_response_consumer_start': True,
+                          'user_final_consumer_start': True})
 
     def test_rust_adapter_calls_accept_llvm_alias_labels(self):
         fixture = rust_adapter_fixture('user_privilege_probe_start').replace('call ', 'callq ')
@@ -262,13 +263,17 @@ def rust_adapter_fixture(alias):
     return (f'0000000010000000 <{alias}>:\n'
             '    10000000: e8 fb 00 00 00 call 10000100 <rust_request>\n'
             '0000000020000000 <response_alias>:\n'
-            '    20000000: e8 fb 00 00 00 call 20000100 <rust_response>\n')
+            '    20000000: e8 fb 00 00 00 call 20000100 <rust_response>\n'
+            '0000000030000000 <final_alias>:\n'
+            '    30000000: e8 fb 00 00 00 call 30000100 <rust_final>\n')
 
 
 def rust_adapter_symbols():
     return {'user_privilege_probe_start': 0x10000000, 'user_privilege_probe_end': 0x10000010,
             'user_response_consumer_start': 0x20000000, 'user_response_consumer_end': 0x20000010,
-            'kozo_rust_user_request_entry': 0x10000100, 'kozo_rust_user_response_entry': 0x20000100}
+            'user_final_consumer_start': 0x30000000, 'user_final_consumer_end': 0x30000010,
+            'kozo_rust_user_request_entry': 0x10000100, 'kozo_rust_user_response_entry': 0x20000100,
+            'kozo_rust_user_final_entry': 0x30000100}
 
 
 if __name__ == "__main__":

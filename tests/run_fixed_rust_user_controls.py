@@ -19,11 +19,11 @@ ASSEMBLY = 'kernel/arch/x86_64/privilege_transition.asm'
 DIRECTORIES = ('kernel', 'bindings', 'contracts', 'schemas', 'harness', 'scripts',
                'boot', 'linker', 'userspace/fixed_user_program')
 CONTROLS = (
-    ('valid', RUST, 'const ARGUMENT: u64 = 7;', 'const ARGUMENT: u64 = 7;', None, 2),
-    ('invalid_metadata', RUST, 'const WIRE_VERSION: u64 = 2;',
-     'const WIRE_VERSION: u64 = 3;', 11, 0),
-    ('invalid_operand', RUST, 'const ARGUMENT: u64 = 7;',
-     'const ARGUMENT: u64 = 65536;', 11, 0),
+    ('valid', RUST, 'const WIRE_VERSION: u64 = 3;', 'const WIRE_VERSION: u64 = 3;', None, 2),
+    ('invalid_metadata', RUST, 'const WIRE_VERSION: u64 = 3;',
+     'const WIRE_VERSION: u64 = 2;', 11, 0),
+    ('invalid_operand', RUST, 'request_words(read_argument_scratch())',
+     'request_words(65536)', 11, 0),
     ('corrupted_response_result', ASSEMBLY, 'resume_fixed_user_response_consumer:\n',
      'resume_fixed_user_response_consumer:\n    mov rax, FIXED_USER_RESPONSE_VA\n'
      '    inc qword [rax + 88]\n', 21, 0),

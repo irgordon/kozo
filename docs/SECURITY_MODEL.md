@@ -300,7 +300,7 @@ requires complete response readback; any failure suppresses later continuation.
 # 23. Fixed Rust User Program
 
 Rust executes without kernel authority in the existing fixed user mappings.
-Both Rust entrypoints inspect CPL3 before touching transaction data. Only the
+All fixed Rust entrypoints inspect CPL3 before touching transaction data. Only the
 copied supervisor request reaches Odin. Kernel response and consumption
 validation remain independent of Rust's checks.
 
@@ -335,3 +335,10 @@ CPL3 page-fault probe. The hardware frame is evidence, not a source of a
 return PC. The direct continuation consumes a checked supervisor stack slot
 only after revocation. Architectural CR2 is not overwritten; its software
 shadow is cleared and read back. Production retains the terminal-only path.
+
+ADR 0025 adds no fault authority. A resumed consumer runs with a fresh
+kernel-selected frame and zero non-RSP GPRs; neither its query nor its XOR
+digest selects a continuation. Only Ring 0 phase, count, exact post-interrupt
+RIP, and retained shadows authorize the next step. Both resumed phases are
+ineligible for fixture recovery. The whole data page, stack page, and all
+transaction shadows require zero readback on safe revocation.

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Proposed fixed user request boundary contract.v2",
+  "title": "KOZO fixed user request boundary contract.v2",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,6 +10,7 @@
     "adr",
     "historical_contract",
     "wire_format_version",
+    "production_user_page",
     "byte_order",
     "user_data_page",
     "request",
@@ -24,10 +25,21 @@
   "properties": {
     "version": {"type": "integer", "const": 2},
     "architecture": {"type": "string", "const": "x86_64"},
-    "status": {"type": "string", "const": "proposed"},
+    "status": {"type": "string", "const": "active"},
     "adr": {"type": "string", "const": "docs/adr/0025-bounded-dependent-service-chain.md"},
     "historical_contract": {"type": "string", "const": "contracts/fixed_user_request_boundary_contract.v1.json"},
     "wire_format_version": {"type": "integer", "const": 3},
+    "production_user_page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference_commit", "section", "size_bytes", "sha256"],
+      "properties": {
+        "reference_commit": {"type": "string", "const": "db65b915f3caae49e71feef130dc79808473cdb9"},
+        "section": {"type": "string", "const": ".user_probe_code"},
+        "size_bytes": {"type": "integer", "const": 4096},
+        "sha256": {"type": "string", "const": "8102ec7682587a809fb86d84cf1a2cd1f6b277ccc70efa3e6e35b9325eaa195e"}
+      }
+    },
     "byte_order": {"type": "string", "const": "little"},
     "user_data_page": {
       "type": "object",

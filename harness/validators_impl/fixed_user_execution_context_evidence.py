@@ -290,7 +290,8 @@ def _transition_handler_issue(evidence):
     handler = _source_range(evidence.privilege, "privilege_return_handler:", "handle_fixed_user_request:")
     return _ordered_issue(
         handler,
-        ("call record_fixed_user_context_transition", "FIXED_USER_PHASE_REQUEST_PENDING", "FIXED_USER_PHASE_RESPONSE_READY"),
+        ("call record_fixed_user_context_transition", "FIXED_USER_PHASE_REQUEST_PENDING",
+         "FIXED_USER_PHASE_DEPENDENT_QUERY_PENDING", "FIXED_USER_PHASE_FINAL_RESPONSE_READY"),
         "transition_accounting_invalid",
         "transition_budget.derivation",
     )
@@ -302,18 +303,21 @@ def _transition_accounting_issue(evidence):
         "call validate_fixed_user_execution_context_active",
         "FIXED_USER_CONTEXT_TRANSITION_BUDGET_OFFSET",
         "jae .budget_exceeded",
-        "FIXED_USER_PHASE_REQUEST_PENDING",
-        "FIXED_USER_PHASE_RESPONSE_READY",
+        "cmp eax, 2",
+        "ja .count_invalid",
+        "jmp validate_fixed_user_context_phase_and_count",
         "inc dword [rel fixed_user_context + FIXED_USER_CONTEXT_TRANSITION_COUNT_OFFSET]",
     )
-    return _tokens_issue(transition, required, "third_transition_allowed", "transition_budget.third_transition")
+    return _tokens_issue(transition, required, "fourth_transition_allowed", "transition_budget.additional_entry")
 
 
 def _phase_count_issue(evidence):
     phase = _source_range(evidence.privilege, "validate_fixed_user_context_phase_and_count:", "populate_fixed_user_execution_context:")
     required = (
         "FIXED_USER_PHASE_REQUEST_PENDING",
-        "FIXED_USER_PHASE_RESPONSE_READY",
+        "FIXED_USER_PHASE_DEPENDENT_QUERY_PENDING",
+        "FIXED_USER_PHASE_FINAL_RESPONSE_READY",
+        "je validate_fixed_user_context_final_phase",
         "FIXED_USER_PHASE_CONSUMED",
         "fixed_user_context_count_invalid:",
         "fixed_user_context_association_invalid:",

@@ -239,7 +239,7 @@ def _bridge_issue(context):
             "mov [rel saved_odin_return_stack], rsp",
             "call runtime_status_snapshot_fields_are_valid",
             "call runtime_serial_write_ring3_enter_marker",
-            "iretq",
+            "jmp enter_user_with_clear_registers",
         ),
         "bridge_order_invalid",
         "runtime_ordering.runtime_bridge_symbol",

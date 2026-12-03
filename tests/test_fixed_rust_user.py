@@ -33,7 +33,7 @@ class FixedRustUserBuildTests(unittest.TestCase):
             self.assertEqual(evidence['undefined_symbols'], [])
             self.assertLessEqual(evidence['allocated_bytes'], 4096)
             self.assertEqual(set(evidence['entrypoints']),
-                             {'kozo_rust_user_request_entry', 'kozo_rust_user_response_entry'})
+                             {'kozo_rust_user_request_entry', 'kozo_rust_user_response_entry', 'kozo_rust_user_final_entry'})
             self.assertEqual(inspect_object(output.read_bytes()), evidence['object'])
             content = output.read_bytes()
             for label, mutation in object_mutations(content):
@@ -83,7 +83,7 @@ class FixedRustUserEvidenceTests(unittest.TestCase):
 
     def test_each_cpl_and_response_guard_is_required(self):
         for before in ('if !at_cpl3()', 'if !response_is_valid(&response, argument)',
-                       'construct_request();', 'write_consumption(consumption_words(&response));'):
+                       'construct_request();', 'write_consumption(consumption);'):
             with self.subTest(before=before):
                 self.assertIsNotNone(source_issue(self.rust.replace(before, '', 1), self.assembly))
 

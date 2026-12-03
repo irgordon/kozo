@@ -84,6 +84,8 @@ terminal_check_frame:
     require_fixed_entry governed_user_pt + 8, user_probe_data_start, PTE_NX | 7
     require_fixed_entry governed_user_pt + 16, user_probe_stack, PTE_NX | 7
     require_supervisor_leaf fixed_user_context
+    require_supervisor_leaf chain_shadows_start
+    require_supervisor_leaf chain_shadows_end - 1
     require_supervisor_leaf repeated_user_session_coordinator
     cmp dword [rel fixed_user_context], FIXED_USER_CONTEXT_FORMAT_VERSION
     jne terminal_unsafe_halt
@@ -121,3 +123,22 @@ terminal_stop terminal_readback_failed_halt
 terminal_stop terminal_cleaned_halt
 
 %include "kernel/arch/x86_64/bounded_pf.inc"
+
+; Called only on the trusted transaction stack. Rejected exceptions use no CALL.
+verify_chain_cleanup_targets:
+    mov r10, cr3
+    cmp r10, [rel governed_page_table_root_physical]
+    jne terminal_unsafe_halt
+    lea rax, [rel governed_pml4]
+    sub r10, rax
+    require_fixed_entry governed_pml4 + 511*8, governed_kernel_pdpt, 3
+    require_fixed_entry governed_kernel_pdpt + 510*8, governed_kernel_pd, 3
+    require_fixed_entry governed_kernel_pd + 8, governed_kernel_pt, 3
+    require_fixed_entry governed_pml4 + 128*8, governed_user_pdpt, 7
+    require_fixed_entry governed_user_pdpt, governed_user_pd, 7
+    require_fixed_entry governed_user_pd, governed_user_pt, 7
+    require_fixed_entry governed_user_pt + 8, user_probe_data_start, PTE_NX | 7
+    require_fixed_entry governed_user_pt + 16, user_probe_stack, PTE_NX | 7
+    require_supervisor_leaf fixed_user_request_shadow
+    require_supervisor_leaf chain_shadows_end - 1
+    ret

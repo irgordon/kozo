@@ -1,5 +1,13 @@
 # Changelog
 
+## Bounded dependent service chain
+
+* Each fixed Rust session uses the first service result to select one of two
+  read-only Odin configuration values. Wire 3 permits exactly three interrupt
+  entries per successful session and clears the retained transaction before reuse.
+* The reviewed production-page pin is separate from wire 2. The published
+  v1.2.0 release and the fixture-only exception boundary are unchanged.
+
 ## Bounded page-fault recovery
 
 * ADR 0024 adds fixture-only supervisor failure return after verified

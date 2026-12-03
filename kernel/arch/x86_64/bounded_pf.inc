@@ -88,6 +88,8 @@ bounded_pf_verify:
     jne bounded_pf_reject
     cmp qword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_REQUEST_PENDING
     jne bounded_pf_reject
+    cmp dword [rel fixed_user_context + FIXED_USER_CONTEXT_TRANSACTION_PHASE_OFFSET], FIXED_USER_PHASE_REQUEST_PENDING
+    jne bounded_pf_reject
     cmp dword [rel fixed_user_context + FIXED_USER_CONTEXT_TRANSITION_COUNT_OFFSET], 0
     jne bounded_pf_reject
     cmp qword [rel pf_recovery_stage], 0

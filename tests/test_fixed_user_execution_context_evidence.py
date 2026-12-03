@@ -25,7 +25,7 @@ KOZO_NEGATIVE_COVERAGE = {
         "binding_invalid": "test_fails_when_fixed_binding_validation_is_missing",
         "reserved_state_invalid": "test_fails_when_reserved_validation_is_missing",
         "transition_accounting_invalid": "test_fails_when_transition_accounting_is_missing",
-        "third_transition_allowed": "test_fails_when_third_transition_guard_is_missing",
+        "fourth_transition_allowed": "test_fails_when_fourth_transition_guard_is_missing",
         "phase_count_mismatch_allowed": "test_fails_when_phase_count_rejection_is_missing",
         "result_commit_invalid": "test_fails_when_result_commit_is_repeated",
         "result_survival_invalid": "test_fails_when_result_is_not_validated_after_clear",
@@ -128,7 +128,7 @@ class FixedUserExecutionContextEvidenceTests(unittest.TestCase):
         )
         self.assert_failure(result, "transition_accounting_invalid")
 
-    def test_fails_when_third_transition_guard_is_missing(self):
+    def test_fails_when_fourth_transition_guard_is_missing(self):
         result = self.validate_fixture(
             privilege=lambda text: replace_in_range(
                 text,
@@ -138,7 +138,7 @@ class FixedUserExecutionContextEvidenceTests(unittest.TestCase):
                 "",
             )
         )
-        self.assert_failure(result, "third_transition_allowed")
+        self.assert_failure(result, "fourth_transition_allowed")
 
     def test_fails_when_phase_count_rejection_is_missing(self):
         result = self.validate_fixture(

@@ -163,7 +163,7 @@ def _layout_issue(context):
         "%define FIXED_USER_RESPONSE_VA (USER_PROBE_DATA_VA + 0x080)",
         "%define FIXED_USER_REQUEST_SIZE 40",
         "%define FIXED_USER_RESPONSE_SIZE 96",
-        "%define FIXED_USER_REQUEST_VERSION 2",
+        "%define FIXED_USER_REQUEST_VERSION 3",
         "%define FIXED_USER_REQUEST_ID 2",
     )
     return _source_tokens_issue(context.layout, required, "layout_geometry_invalid", "request.response")
@@ -251,7 +251,16 @@ def _copy_issue(context):
 def _service_issue(context):
     request = _source_range(context.privilege, "validate_fixed_user_request:", "runtime_status_snapshot_fields_are_valid:")
     service = _source_range(context.privilege, "runtime_status_snapshot_fields_are_valid:", "validate_fixed_user_response:")
-    if sum("fixed_user_request_shadow" in line and "cmp " in line for line in request.splitlines()) < 8:
+    checks = ("cmp dword [rel fixed_user_request_shadow], FIXED_USER_REQUEST_VERSION",
+              "cmp dword [rel fixed_user_request_shadow + 4], FIXED_USER_REQUEST_ID",
+              "cmp dword [rel fixed_user_request_shadow + 8], FIXED_USER_REQUEST_SIZE",
+              "cmp dword [rel fixed_user_request_shadow + 12], FIXED_USER_RESPONSE_SIZE",
+              "cmp qword [rel fixed_user_request_shadow + 16], FIXED_USER_REQUEST_SEQUENCE",
+              "cmp qword [rel fixed_user_request_shadow + 24], FIXED_USER_ARGUMENT_MAX",
+              "cmp [rel fixed_user_request_shadow + 24], rax",
+              "cmp dword [rel fixed_user_request_shadow + 32], FIXED_USER_REQUEST_FLAGS",
+              "cmp dword [rel fixed_user_request_shadow + 36], 0")
+    if not all(check in request for check in checks):
         return _issue("request_validation_invalid", "request.fields", "Every fixed request field must be validated")
     required = (
         "cmp dword [rel runtime_status_snapshot], RUNTIME_STATUS_STAGE",
@@ -266,17 +275,17 @@ def _service_issue(context):
 def _clearing_issue(context):
     clearing = _source_range(
         context.privilege,
-        "clear_fixed_user_request_buffers:",
-        "clear_fixed_user_reused_storage:",
+        "clear_fixed_user_response_transaction:",
+        "fixed_qword_span_is_zero:",
     )
     required = (
-        "mov ecx, FIXED_USER_REQUEST_QWORDS",
-        "mov ecx, FIXED_USER_RESPONSE_QWORDS",
+        "call clear_fixed_user_reused_storage",
+        "jmp fixed_user_session_storage_is_zero",
+        "jmp clear_fixed_user_response_transaction",
+        "mov rdi, USER_PROBE_DATA_VA",
+        "mov rdi, USER_PROBE_STACK_VA",
+        "(chain_shadows_end - fixed_user_request_shadow) / 8",
         "rep stosq",
-        "call clear_fixed_user_reused_storage",
-        "call fixed_user_session_storage_is_zero",
-        "call clear_fixed_user_reused_storage",
-        "call fixed_user_session_storage_is_zero",
     )
     issue = _source_tokens_issue(clearing, required, "buffer_clear_invalid", "buffer_clearing")
     if issue is not None:
@@ -285,7 +294,7 @@ def _clearing_issue(context):
     readback = _source_range(context.privilege, "fixed_user_session_storage_is_zero:", "fixed_user_buffers_are_zero:")
     return _source_tokens_issue(
         reused + readback,
-        ("FIXED_USER_DATA_SCRATCH_VA", "USER_PROBE_STACK_VA", "call fixed_user_buffers_are_zero"),
+        ("USER_PROBE_DATA_VA", "USER_PROBE_STACK_VA", "call fixed_user_buffers_are_zero"),
         "buffer_clear_invalid",
         "buffer_clearing",
     )
@@ -362,8 +371,8 @@ def _elf_behavior_issue(record, rust_request=False):
         del minimum_counts['ring3_request_store_count']
     if any(record.get(field, -1) < count for field, count in minimum_counts.items()):
         return _issue("missing_elf_copy_evidence", "kernel_elf_report.fixed_user_request_boundary", "ELF must retain exact request, copy, and readback operations")
-    if record.get("clear_stosq_count", 0) < 5 or record.get("post_clear_zero_validation_present") is not True:
-        return _issue("missing_elf_clear_evidence", "kernel_elf_report.fixed_user_request_boundary", "ELF must retain five fixed clears and zero readback validation")
+    if record.get("clear_stosq_count") != 3 or record.get("post_clear_zero_validation_present") is not True:
+        return _issue("missing_elf_clear_evidence", "kernel_elf_report.fixed_user_request_boundary", "ELF must clear both whole user pages and all shadows, then verify zero readback")
     if record.get("prohibited_boundary_instructions") != []:
         return _issue("prohibited_instruction_present", "kernel_elf_report.fixed_user_request_boundary.prohibited_boundary_instructions", "Boundary must not introduce syscall, sysret, swapgs, sti, or wrmsr")
     return None

@@ -420,3 +420,10 @@ The contract accepts no user input and creates no public ABI. Its direct
 contract and evidence validators are focused and unregistered, preserving the
 67-check aggregate while the runtime taxonomy retains one unique marker
 catalog and a 52-entry occurrence sequence.
+
+For [ADR 0025](adr/0025-bounded-dependent-service-chain.md), the wire-3
+authorities are `fixed_user_request_boundary_contract.v2.json` (fields,
+lifetimes and reviewed production page), `fixed_user_execution_context_contract.v1.json`
+(three legal phase/count pairs), and `bounded_repeated_user_session_contract.v1.json`
+(two sessions, six total entries). Their predecessors retain authority for
+historical wire formats, not for the current transition budget.

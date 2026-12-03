@@ -20,18 +20,17 @@ def contract(name):
 
 
 class BoundedDependentServiceChainTests(unittest.TestCase):
-    def test_proposals_validate_without_becoming_active(self):
+    def test_active_successors_validate_and_link_to_their_predecessors(self):
         report = expected_report_text()
-        active, proposed = report.split("## Proposed contracts")
+        active = report.split("## Active contracts")[1].split("\n## ")[0]
         for name in (WIRE, CONTEXT, SESSIONS):
             with self.subTest(name=name):
                 doc = contract(name)
                 validate_named_document(name.replace(".", "_"), doc)
-                self.assertEqual(doc["status"], "proposed")
+                self.assertEqual(doc["status"], "active")
                 self.assertTrue((ROOT / doc["adr"]).is_file())
                 self.assertTrue((ROOT / doc["historical_contract"]).is_file())
-                self.assertNotIn(f"contracts/{name}.json", active)
-                self.assertIn(f"contracts/{name}.json", proposed.split("## Schemas")[0])
+                self.assertIn(f"contracts/{name}.json", active)
         self.assertEqual(contract(SESSIONS)["existing_context_contract"], f"contracts/{CONTEXT}.json")
         self.assertEqual(contract(CONTEXT)["wire_contract"], f"contracts/{WIRE}.json")
 
@@ -121,6 +120,8 @@ class BoundedDependentServiceChainTests(unittest.TestCase):
     def test_schema_rejects_budget_status_and_wire_drift(self):
         for name, path, invalid in (
             (WIRE, ("consumption", "response_digest_qwords"), 11),
+            (WIRE, ("production_user_page", "sha256"), "0" * 64),
+            (WIRE, ("production_user_page", "reference_commit"), "HEAD"),
             (WIRE, ("step2_response", "fields", 2, "value"), 1),
             (WIRE, ("final_consumption", "fields", 3, "value"), True),
             (WIRE, ("step2_query", "zero_tail_bytes"), 16),

@@ -402,8 +402,16 @@ and compiles the actual Odin service into isolated host executables for
 mutations must compile and then fail their executable assertions.
 `tests/run_user_argument_controls.py --output <new-directory>` runs isolated
 QEMU fixtures for alternate operands and corrupted protocol paths. Production
-sources are never modified by these controls. The normal governed runtime
-remains two sessions, four returns, and 52 ordered marker occurrences.
+sources are never modified by these controls. The wire-2 baseline comprised
+two sessions, four returns, and 52 ordered marker occurrences.
+
+For wire 3 the marker sequence is unchanged, so it cannot prove the new
+service. On a successful boot, `scripts/verify.sh` additionally runs
+`tests/run_dependent_service_chain.py`: TCG execution breakpoints stop
+before each CPL3 adapter and at each interrupt entry; QMP reads registers,
+frames, wire slots, zeroed shadows, and the final coordinator. CI tests
+rejected queries, a fourth interrupt, and both exception vectors in both
+resumed phases. The two wire-version production pages have separate pins.
 
 Hosted acceptance: CI `38791570613`, lint `38791570563`, portability
 `38791570560`, proof commit `c8614e8`. All 1,300 Python tests passed on each

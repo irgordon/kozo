@@ -105,6 +105,14 @@ build_kernel_objects() {
       *) fail "Unknown terminal control" ;;
     esac
   fi
+  if [[ -n "${KOZO_CHAIN_CONTROL:-}" ]]; then
+    [[ -n "${KOZO_FAULT_SESSION:-}" && -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Chain controls require an isolated fixture"
+    case "$KOZO_CHAIN_CONTROL" in
+      SELECTOR|PARENT|GAP|TAIL|FOURTH|LATE_QUERY|LATE_FINAL)
+        assembly_options+=("-DKOZO_CHAIN_FIXTURE" "-DKOZO_CHAIN_$KOZO_CHAIN_CONTROL") ;;
+      *) fail "Unknown dependent chain fixture" ;;
+    esac
+  fi
   python3 "$ROOT/scripts/build_fixed_rust_user.py" "$WORK_DIR/fixed_user.o" "${rust_options[@]}"
   "$ROOT/scripts/build_odin_object.sh" "$WORK_DIR/kernel.o" "$ROOT/kernel" \
     "-target:$BRIDGE_TARGET" \

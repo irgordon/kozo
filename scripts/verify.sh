@@ -142,6 +142,7 @@ collect_evidence_files() {
     "$QEMU_SMOKE_STDERR_LOG"
     "$QEMU_SMOKE_METADATA"
     "$QEMU_SMOKE_SUMMARY"
+    "$ROOT/artifacts/logs/dependent-chain.json"
   )
 
   local file
@@ -256,6 +257,11 @@ build_kernel_object_artifact
 "$ROOT/scripts/build_boot_image.sh"
 "$ROOT/scripts/qemu_smoke.sh"
 "$ROOT/scripts/boot_blocker_report.sh"
+smoke_outcome="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["outcome"])' "$QEMU_SMOKE_METADATA")"
+if [[ "$smoke_outcome" == "pass" ]]; then
+  python3 "$ROOT/tests/run_dependent_service_chain.py" \
+    --boot-image "$ROOT/artifacts/runtime/boot_image" --output "$LOG_DIR/dependent-chain.json"
+fi
 
 EVIDENCE_FILES_TEXT="$(collect_evidence_files)"
 

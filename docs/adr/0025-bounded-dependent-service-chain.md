@@ -2,8 +2,8 @@
 
 ## Status
 
-Proposed, 2026-12-02. Baseline: `1149f2edf050c33b033bb309705f97502e65663f`.
-This is a contract proposal, not runtime authorization or evidence of a new release.
+Accepted design. Proposal revision: `678838b3ea62642e5f4ad14d0547edfc91a40c31`.
+Design acceptance is not hosted runtime qualification or a release.
 
 ## Context
 
@@ -13,7 +13,7 @@ is useful here specifically because its input must come from a checked first
 response. Repeating a fixed request or counting more markers would not prove
 that dependency.
 
-## Decision proposed
+## Decision
 
 Use wire format 3. Keep two fixed sessions, one static context, no new user
 mappings, and one vector. Each successful session must execute exactly the
@@ -92,14 +92,13 @@ primary outcome 103 and its independent ADR 0023 disposition; #GP remains
 
 ## Consequences and governance
 
-The proposed [context](../../contracts/fixed_user_execution_context_contract.v1.json)
+The [context](../../contracts/fixed_user_execution_context_contract.v1.json)
 and [session](../../contracts/bounded_repeated_user_session_contract.v1.json)
-contracts version the live budget, not the cleared representation. No existing
-contract or ADR is superseded **now**. Adoption requires reconciling
-[INVARIANTS §§18–19 and 21](../INVARIANTS.md) with retained Step-1 data,
-the third entry and second resume; architecture, validation, fault-cleanup
-evidence and the v2 runtime validators must agree before claiming v3.
-Preserve the historical authorities for their respective protocols.
+contracts version the live budget, not the cleared representation.
+[INVARIANTS §§18–21](../INVARIANTS.md) retain the fixed-span and revocation
+rules. The wire-2 contracts remain historical authorities; their original
+production-page comparison remains mandatory. The wire-3 reference build is
+independent of the integrated dispatcher and pinned in the wire contract.
 
 Contract tests check layouts, cross-contract counts and admissible phase/count
 pairs. Future runtime qualification must separately show both real selector

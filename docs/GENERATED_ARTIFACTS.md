@@ -46,6 +46,7 @@ This document does not claim production readiness.
 | Artifact path | Source of truth | Generator | Validator or drift check | Manual edits allowed | Refresh command |
 | --- | --- | --- | --- | --- | --- |
 | `artifacts/latest_verify.json` | validators, task state, evidence logs | `scripts/verify.sh` | schema, harness aggregator, evidence validator | No | `scripts/verify.sh` |
+| `artifacts/logs/dependent-chain.json` | production ISO, linked ELF symbols, QMP register and memory reads | `tests/run_dependent_service_chain.py` | Exact frames, GPRs, dependent wire values and cleanup readback during governed verification | No | `scripts/verify.sh` |
 | `artifacts/portability/<host>.json` | required hosted build contract, runner context, and tool output | `scripts/host_portability_contract.py` in `.github/workflows/portability.yml` | portability workflow steps and focused host-portability tests | No | Run the required portability workflow |
 | `artifacts/portability-comparison/cross-host-release-inputs.json` | required Linux, Windows, and macOS host-portability artifacts | `scripts/compare_portability_release_inputs.py` in `.github/workflows/portability.yml` | required cross-host release-input identity job and focused comparison tests | No | Run the required portability workflow |
 | `docs/generated/syscall_surface.md` | syscall catalog, table contract, class contract, ABI manifest | `harness.syscall_surface_report.write_report()` | `syscall_surface_report` | No | `python3 -c 'from harness.syscall_surface_report import write_report; write_report()'` |

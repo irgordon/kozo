@@ -136,10 +136,10 @@ class BoundedUserResponseConsumptionEvidenceTests(unittest.TestCase):
         result = self.validate_fixture(
             privilege=lambda text: replace_in_range(
                 text,
-                "clear_fixed_user_response_transaction:",
-                "clear_fixed_user_request_buffers:",
-                "    lea rdi, [rel fixed_user_consumption_shadow]\n",
-                "    lea rdi, [rel fixed_user_request_shadow]\n",
+                "clear_fixed_user_reused_storage:",
+                "fixed_user_session_storage_is_zero:",
+                "    mov ecx, (chain_shadows_end - fixed_user_request_shadow) / 8\n",
+                "    mov ecx, FIXED_USER_REQUEST_QWORDS\n",
             )
         )
         self.assertEqual(result.status, "fail")

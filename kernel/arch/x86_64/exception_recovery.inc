@@ -1,7 +1,7 @@
 %define USER_EXCEPTION_RFLAGS_LEGACY 0x2
 %define USER_EXCEPTION_RFLAGS_ARCHITECTURAL 0x10002
 %define USER_EXCEPTION_RECORD_SIZE 64
-%define USER_EXCEPTION_SELECTOR (FIXED_USER_DATA_SCRATCH_VA + 8)
+%define USER_EXCEPTION_SELECTOR FIXED_USER_FIXTURE_SELECTOR_VA
 
 extern __kozo_authorized_ud2_rip
 extern runtime_bootstrap_context
@@ -104,6 +104,8 @@ bounded_user_exception_handler:
 %endif
     mov ebx, 9
     cmp qword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_REQUEST_PENDING
+    jne reject_user_exception
+    cmp dword [rel fixed_user_context + FIXED_USER_CONTEXT_TRANSACTION_PHASE_OFFSET], FIXED_USER_PHASE_REQUEST_PENDING
     jne reject_user_exception
     mov ebx, 10
     cmp dword [rel fixed_user_context], FIXED_USER_CONTEXT_FORMAT_VERSION
@@ -448,6 +450,9 @@ select_user_exception_fixture:
     jne user_exception_invalid
     cmp eax, KOZO_FAULT_SESSION
     jne .unselected
+%ifdef KOZO_CHAIN_FIXTURE
+    jmp .unselected
+%endif
 %if KOZO_FAULT_MODE == 9
     mov byte [rdi], 2
     cmp byte [rdi], 2

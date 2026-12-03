@@ -611,7 +611,7 @@ supervisor storage, validate every field, execute only the named deterministic
 service, and copied exactly 48 response bytes to `0x0000400000001080`.
 The accepted v0.8.7 status protocol expanded that response to 88 bytes.
 
-The bounded argument successor uses wire format version 2, fixed request ID 2,
+The wire-2 bounded argument protocol uses fixed request ID 2,
 exactly 40 request bytes at the same address, and one u64 argument at offset
 24 in the inclusive range 0 through 65535. Its response is exactly 96 bytes
 at the same fixed address, retains reserved-zero offset 80, and appends one
@@ -631,7 +631,7 @@ the fixed Ring 3 response consumer is governed solely by section 19.
 
 # 19. Bounded User Response Invariants
 
-The supervisor-owned phase follows exactly
+For historical wire format 2 the supervisor-owned phase follows exactly
 `REQUEST_PENDING -> RESPONSE_READY -> CONSUMED -> REQUEST_PENDING`.
 The response-consumer RIP and RSP are fixed and its resume RFLAGS are
 sanitized. Ring 3 validates all response fields and writes only the fixed
@@ -643,8 +643,16 @@ Every remaining transaction span is cleared before success. Each of the two
 fixed sessions retains exactly two int 0x81 returns; no additional entry or
 interrupt vector is authorized.
 
-No third Ring 3 entry within one session, arbitrary pointer, variable length, persistent user
-loop, or success marker after a failed boundary is permitted.
+For wire format 3, [ADR 0025](adr/0025-bounded-dependent-service-chain.md)
+authorizes exactly three interrupt entries per successful session. The only
+live (phase, prior count) pairs are (0,0), (3,1), and (4,2), in that order.
+Phase 1 is not a wire-3 dispatch value. CONSUMED (2) at count 3 is terminal.
+Both fresh resumes and the initial entry clear all 15 non-stack GPRs.
+Validate the complete first response and its consumption record against
+supervisor-owned shadows before the dependent query; retain and revalidate
+both transactions until final consumption. A fourth entry, arbitrary pointer,
+variable length, persistent user loop, or success after a failed boundary is
+forbidden. A checksum never establishes authority.
 
 # 20. Runtime-Ordered User Status Invariants
 
@@ -670,8 +678,9 @@ Ring 3 consumption, and all new storage is cleared before later success.
 
 Future implementation may create exactly one fixed, statically allocated,
 supervisor RW-NX execution context. Ring 0 alone creates its nonzero opaque
-identity, validates fixed bindings, changes lifecycle state, counts the two
-existing `int 0x81` returns, commits one result, and clears authority. The
+identity, validates fixed bindings, changes lifecycle state, counts exactly
+the wire protocol's budget (two returns in v2, three in v3), commits one
+result, and clears authority. The
 identity is neither a pointer nor a PID, and user mode cannot select or mutate
 it.
 

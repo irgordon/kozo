@@ -98,6 +98,8 @@ FIXED_USER_MAPPING_SYMBOLS = (
     "user_probe_stack_top",
 )
 PRIVILEGE_TRANSITION_SYMBOLS = (
+    "enter_user_with_clear_registers",
+    "handle_fixed_user_final_consumption",
     "initialize_privilege_transition",
     "clear_privilege_transition_storage",
     "initialize_governed_tss",
@@ -251,6 +253,12 @@ FIXED_USER_CONTEXT_PROTECTED_RANGES = (
     ("fixed_user_stack", "user_probe_stack", "user_probe_stack_top"),
 )
 BOUNDED_USER_RESPONSE_SYMBOLS = (
+    "enter_user_with_clear_registers",
+    "resume_user_at_fixed_target",
+    "service_dependent_query",
+    "handle_fixed_user_final_consumption",
+    "validate_final_chain",
+    "clear_fixed_user_reused_storage",
     "user_response_consumer_start",
     "user_response_consumer_interrupt_return",
     "user_response_consumer_end",
@@ -1022,7 +1030,7 @@ def bounded_privilege_transition_record(
             0x81,
         ),
         "handler_continuation_jump_present": _jumps_address(
-            instruction_sets.get("handle_fixed_user_response_consumption", []),
+            instruction_sets.get("handle_fixed_user_final_consumption", []),
             symbols.get("privilege_ring0_continuation"),
         ),
         "fault_halt_paths_present": _fault_halt_paths_present(instruction_sets, symbols),
@@ -1040,14 +1048,15 @@ def rust_user_execution_record(kernel_elf):
                         for name in ENTRYPOINTS}
     symbols = symbol_addresses(kernel_elf, (*ENTRYPOINTS, 'user_privilege_probe_start',
                                'user_privilege_probe_end', 'user_response_consumer_start',
-                               'user_response_consumer_end'))
+                               'user_response_consumer_end', 'user_final_consumer_start', 'user_final_consumer_end'))
     calls = rust_adapter_call_record(run_text_command(['objdump', '-d', str(kernel_elf)]), symbols)
     return object_record(Path(__file__).resolve().parents[1], kernel_elf, instruction_sets) | {'adapter_calls': calls}
 
 
 def rust_adapter_call_record(disassembly, symbols):
     adapters = (('user_privilege_probe_start', 'user_privilege_probe_end', ENTRYPOINTS[0]),
-                ('user_response_consumer_start', 'user_response_consumer_end', ENTRYPOINTS[1]))
+                ('user_response_consumer_start', 'user_response_consumer_end', ENTRYPOINTS[1]),
+                ('user_final_consumer_start', 'user_final_consumer_end', ENTRYPOINTS[2]))
     calls = {}
     for start, end, entry in adapters:
         bounded = extract_function_disassembly(disassembly, symbols.get(start), symbols.get(end))
@@ -1073,11 +1082,14 @@ def fixed_user_request_boundary_record(
             "copy_fixed_user_response_out",
             "validate_fixed_user_response_readback",
             "clear_fixed_user_request_buffers",
+            "clear_fixed_user_reused_storage",
+            "clear_fixed_user_response_transaction",
+            "handle_fixed_user_final_consumption",
         )
         if symbol in symbols
     }
     handler = instruction_sets.get("handle_fixed_user_request", [])
-    response_handler = instruction_sets.get("handle_fixed_user_response_consumption", [])
+    response_handler = instruction_sets.get("handle_fixed_user_final_consumption", [])
     ring3_probe = _instructions_for_symbol(
         parse_disassembly_instructions(run_text_command(['objdump', '-d', str(kernel_elf)])),
         'user_privilege_probe_start', symbols)
@@ -1141,10 +1153,14 @@ def fixed_user_request_boundary_record(
             instruction_sets.get("clear_fixed_user_request_buffers", [])
         ),
         "clear_stosq_count": _rep_stosq_count(
-            instruction_sets.get("clear_fixed_user_request_buffers", [])
+            instruction_sets.get("clear_fixed_user_reused_storage", [])
         ),
-        "post_clear_zero_validation_present": _calls_address(
+        "post_clear_zero_validation_present": _jumps_address(
             instruction_sets.get("clear_fixed_user_request_buffers", []),
+            symbols.get("clear_fixed_user_response_transaction"),
+        ) and _calls_address(instruction_sets.get("clear_fixed_user_response_transaction", []),
+                             symbols.get("clear_fixed_user_reused_storage")) and _jumps_address(
+            instruction_sets.get("clear_fixed_user_response_transaction", []),
             symbols.get("fixed_user_session_storage_is_zero"),
         ),
         "fixed_continuation_jump_present": _jumps_address(
@@ -1447,7 +1463,8 @@ def bounded_user_response_consumption_record(
     consumer = instruction_sets.get("user_response_consumer_start", [])
     first_handler = instruction_sets.get("handle_fixed_user_request", [])
     second_handler = instruction_sets.get("handle_fixed_user_response_consumption", [])
-    resume = instruction_sets.get("resume_fixed_user_response_consumer", [])
+    resume = instruction_sets.get("enter_user_with_clear_registers", [])
+    final_handler = instruction_sets.get("handle_fixed_user_final_consumption", [])
     record_copy = instruction_sets.get("copy_fixed_user_consumption_record", [])
     clearing = instruction_sets.get("clear_fixed_user_response_transaction", [])
     return {
@@ -1501,6 +1518,16 @@ def bounded_user_response_consumption_record(
                     "validate_user_visible_response",
                     "copy_fixed_user_consumption_record",
                     "validate_fixed_user_consumption_record",
+                    "service_dependent_query",
+                )
+            ),
+        ),
+        "final_handler_call_order_valid": _ordered_call_targets_present(
+            final_handler,
+            tuple(
+                symbols.get(name)
+                for name in (
+                    "validate_final_chain",
                     "runtime_serial_write_user_response_consumed_marker",
                     "clear_fixed_user_response_transaction",
                     "runtime_serial_write_fixed_user_response_marker",
@@ -1513,13 +1540,13 @@ def bounded_user_response_consumption_record(
         "response_revalidation_compare_count": _comparison_count(
             instruction_sets.get("fixed_user_response_matches_shadow", [])
         ),
-        "response_clear_stosq_count": _rep_stosq_count(clearing),
-        "response_clear_zero_validation_present": _calls_address(
+        "response_clear_stosq_count": _rep_stosq_count(instruction_sets.get("clear_fixed_user_reused_storage", [])),
+        "response_clear_zero_validation_present": _jumps_address(
             clearing,
             symbols.get("fixed_user_session_storage_is_zero"),
         ),
         "fixed_continuation_jump_present": _jumps_address(
-            second_handler,
+            final_handler,
             symbols.get("privilege_ring0_continuation"),
         ),
         "prohibited_instructions": _fixed_user_request_prohibited_instructions(

@@ -130,7 +130,8 @@ def _source_paths() -> dict[str, Path]:
 def _coordinator_issue(evidence):
     required = (
         "REQUIRED_SESSION_COUNT :: u32(2)",
-        "REQUIRED_TOTAL_TRANSITION_COUNT :: u32(4)",
+        "PER_SESSION_TRANSITION_COUNT :: u32(3)",
+        "REQUIRED_TOTAL_TRANSITION_COUNT :: REQUIRED_SESSION_COUNT * PER_SESSION_TRANSITION_COUNT",
         "Repeated_User_Session_Coordinator :: struct #align(8)",
         "#assert(size_of(Repeated_User_Session_Coordinator) == REPEATED_SESSION_COORDINATOR_SIZE)",
         "#assert(align_of(Repeated_User_Session_Coordinator) == 8)",
@@ -204,7 +205,8 @@ def _reset_boundary_issue(evidence):
         "call fixed_user_context_result_is_initial",
         "call fixed_user_session_storage_is_zero",
         "FIXED_USER_PHASE_REQUEST_PENDING",
-        "FIXED_USER_DATA_SCRATCH_VA",
+        "USER_PROBE_DATA_VA",
+        "(chain_shadows_end - fixed_user_request_shadow) / 8",
         "user_probe_stack",
     )
     issue = _tokens_issue(evidence.privilege, assembly_tokens, "reset_readback_invalid", "reset_storage")

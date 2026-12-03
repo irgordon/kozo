@@ -96,6 +96,7 @@ extern runtime_serial_write_ring3_probe_marker
 extern runtime_serial_write_ring0_return_marker
 extern runtime_status_snapshot
 extern evaluate_bounded_user_argument
+extern evaluate_dependent_config_query
 extern boot_terminal_halt
 extern kozo_rust_user_request_entry
 extern kozo_rust_user_response_entry
@@ -210,6 +211,11 @@ user_privilege_probe_failed:
 user_privilege_probe_end:
 
 user_response_consumer_start:
+%ifdef KOZO_CHAIN_LATE_QUERY
+    mov rdi, FIXED_USER_FIXTURE_SELECTOR_VA
+    mov byte [rdi], 1
+    jmp user_privilege_probe_start
+%endif
     mov rdx, rsp
     mov rax, USER_STACK_SENTINEL
     push rax
@@ -225,6 +231,21 @@ user_response_consumer_start:
     cmp rsp, rax
     jne user_rust_response_failed
 user_rust_response_interrupt:
+%ifdef KOZO_CHAIN_SELECTOR
+    mov rdi, FIXED_USER_QUERY_VA
+    xor dword [rdi + 8], 1
+    xor qword [rdi + 32], 1
+%elifdef KOZO_CHAIN_PARENT
+    mov rdi, FIXED_USER_QUERY_VA
+    xor qword [rdi + 24], 1
+    xor qword [rdi + 32], 1
+%elifdef KOZO_CHAIN_GAP
+    mov rdi, FIXED_USER_FIXTURE_SELECTOR_VA
+    mov byte [rdi + 1], 1
+%elifdef KOZO_CHAIN_TAIL
+    mov rdi, FIXED_USER_QUERY_VA
+    mov byte [rdi + 40], 1
+%endif
     mov rsp, USER_INITIAL_RSP
     push qword USER_RFLAGS
     popfq
@@ -239,6 +260,11 @@ user_response_consumer_end:
 
 global user_final_consumer_start, user_final_consumer_interrupt_return, user_final_consumer_end
 user_final_consumer_start:
+%ifdef KOZO_CHAIN_LATE_FINAL
+    mov rdi, FIXED_USER_FIXTURE_SELECTOR_VA
+    mov byte [rdi], 1
+    jmp user_privilege_probe_start
+%endif
     call kozo_rust_user_final_entry
     test eax, eax
     jnz .failed
@@ -316,6 +342,14 @@ alignb 8
 fixed_user_consumption_shadow:
     resb FIXED_USER_CONSUMPTION_RECORD_SIZE
 fixed_user_consumption_shadow_end:
+
+alignb 8
+chain_shadows_start:
+expected_seeded_operand: resq 1
+dependent_query_shadow: resq 8
+config_response_shadow: resq 8
+final_consumption_shadow: resq 8
+chain_shadows_end:
 alignb 8
 ; Ring 0 alone writes and reads this two-stage transaction selector.
 fixed_user_transaction_phase:
@@ -835,6 +869,9 @@ enter_bounded_ring3_probe:
     jnz .done
     cmp qword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_REQUEST_PENDING
     jne .phase_invalid
+    call seed_fixed_user_operand
+    test eax, eax
+    jnz .done
 %ifdef KOZO_FAULT_SESSION
     call select_user_exception_fixture
     test eax, eax
@@ -851,8 +888,7 @@ enter_bounded_ring3_probe:
     push qword USER_CODE_SELECTOR
     mov rax, USER_PROBE_CODE_VA
     push rax
-    iretq
-    ud2
+    jmp enter_user_with_clear_registers
 .phase_invalid:
     mov eax, USER_RESPONSE_PHASE_INVALID
     jmp .done
@@ -862,6 +898,7 @@ enter_bounded_ring3_probe:
     ret
 
 privilege_return_handler:
+    cld
     mov ax, KERNEL_DATA_SELECTOR
     mov ss, ax
     mov ds, ax
@@ -877,8 +914,10 @@ privilege_return_handler:
 .dispatch_phase:
     cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_REQUEST_PENDING
     je handle_fixed_user_request
-    cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_RESPONSE_READY
+    cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_DEPENDENT_QUERY_PENDING
     je handle_fixed_user_response_consumption
+    cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_FINAL_RESPONSE_READY
+    je handle_fixed_user_final_consumption
     mov eax, USER_RESPONSE_PHASE_INVALID
     jmp privilege_return_failure
 
@@ -887,6 +926,9 @@ handle_fixed_user_request:
     test eax, eax
     jnz privilege_return_failure
     call validate_fixed_user_buffer_ranges
+    test eax, eax
+    jnz privilege_return_failure
+    call validate_initial_chain_slots
     test eax, eax
     jnz privilege_return_failure
     call copy_fixed_user_request_in
@@ -935,6 +977,29 @@ handle_fixed_user_response_consumption:
     call validate_fixed_user_consumption_record
     test eax, eax
     jnz privilege_return_failure
+    call service_dependent_query
+    test eax, eax
+    jnz privilege_return_failure
+    mov dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_FINAL_RESPONSE_READY
+    mov dword [rel fixed_user_context + FIXED_USER_CONTEXT_TRANSACTION_PHASE_OFFSET], FIXED_USER_PHASE_FINAL_RESPONSE_READY
+    call validate_fixed_user_context_phase_and_count
+    test eax, eax
+    jnz privilege_context_phase_failure
+    mov rax, USER_PROBE_CODE_VA + (user_final_consumer_start - user_probe_code_start)
+    jmp resume_user_at_fixed_target
+
+handle_fixed_user_final_consumption:
+    mov rax, USER_PROBE_CODE_VA + (user_final_consumer_interrupt_return - user_probe_code_start)
+    mov rdx, USER_INITIAL_RSP
+    call validate_fixed_ring3_frame
+    test eax, eax
+    jnz privilege_return_failure
+    call validate_fixed_user_buffer_ranges
+    test eax, eax
+    jnz privilege_return_failure
+    call validate_final_chain
+    test eax, eax
+    jnz privilege_return_failure
     call runtime_serial_write_user_response_consumed_marker
     call clear_fixed_user_response_transaction
     test eax, eax
@@ -947,6 +1012,10 @@ handle_fixed_user_response_consumption:
     call set_fixed_user_context_consumed_phase
     test eax, eax
     jnz privilege_context_phase_failure
+%ifdef KOZO_CHAIN_FOURTH
+    mov rax, USER_PROBE_CODE_VA + (user_rust_request_interrupt - user_probe_code_start)
+    jmp resume_user_at_fixed_target
+%endif
     call runtime_serial_write_fixed_user_response_marker
     mov rax, FIXED_USER_REQUEST_SUCCESS_STATE
     mov [rel fixed_user_request_success_state], rax
@@ -1009,8 +1078,8 @@ validate_fixed_ring3_frame:
     xor eax, eax
     ret
 .invalid:
-    cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_RESPONSE_READY
-    je .response_invalid
+    cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_REQUEST_PENDING
+    jne .response_invalid
     mov eax, PRIVILEGE_RETURN_FRAME_INVALID
     ret
 .response_invalid:
@@ -1018,6 +1087,11 @@ validate_fixed_ring3_frame:
     ret
 
 validate_fixed_user_buffer_ranges:
+    mov rdi, USER_PROBE_DATA_VA
+    mov esi, KOZO_PAGE_SIZE
+    call validate_fixed_user_span
+    test eax, eax
+    jnz .invalid
     mov rdi, FIXED_USER_REQUEST_VA
     mov rsi, FIXED_USER_REQUEST_SIZE
     call validate_fixed_user_span
@@ -1048,8 +1122,8 @@ validate_fixed_user_buffer_ranges:
     xor eax, eax
     ret
 .invalid:
-    cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_RESPONSE_READY
-    je .response_invalid
+    cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_REQUEST_PENDING
+    jne .response_invalid
     mov eax, FIXED_USER_REQUEST_RANGE_INVALID
     ret
 .response_invalid:
@@ -1159,6 +1233,9 @@ validate_fixed_user_request:
     jne .invalid
     cmp qword [rel fixed_user_request_shadow + 24], FIXED_USER_ARGUMENT_MAX
     ja .invalid
+    mov rax, [rel expected_seeded_operand]
+    cmp [rel fixed_user_request_shadow + 24], rax
+    jne .invalid
     cmp dword [rel fixed_user_request_shadow + 32], FIXED_USER_REQUEST_FLAGS
     jne .invalid
     cmp dword [rel fixed_user_request_shadow + 36], 0
@@ -1389,73 +1466,13 @@ validate_fixed_user_response_readback:
     mov eax, FIXED_USER_RESPONSE_READBACK_FAILED
     ret
 
-; Clears first-stage inputs while retaining the validated response and shadow.
 prepare_user_response_resume:
-    cld
-    xor eax, eax
-    mov rdi, FIXED_USER_REQUEST_VA
-    mov ecx, FIXED_USER_REQUEST_QWORDS
-    rep stosq
-    lea rdi, [rel fixed_user_request_shadow]
-    mov ecx, FIXED_USER_REQUEST_QWORDS
-    rep stosq
-    lea rdi, [rel fixed_user_response_verify]
-    mov ecx, FIXED_USER_RESPONSE_QWORDS
-    rep stosq
-    mov rdi, FIXED_USER_CONSUMPTION_RECORD_VA
-    mov ecx, FIXED_USER_CONSUMPTION_RECORD_QWORDS
-    rep stosq
-    lea rdi, [rel fixed_user_consumption_shadow]
-    mov ecx, FIXED_USER_CONSUMPTION_RECORD_QWORDS
-    rep stosq
-    call first_stage_buffers_are_ready
+    call fixed_user_response_matches_shadow
     test eax, eax
-    jnz .failed
-    mov dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_RESPONSE_READY
-    mov dword [rel fixed_user_transaction_phase + 4], 0
-    cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_RESPONSE_READY
-    jne .failed
+    jnz .done
+    mov dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_DEPENDENT_QUERY_PENDING
     call set_fixed_user_context_response_phase
-    test eax, eax
-    jz .context_phase_ready
-    call fixed_user_context_status_from_failure
-    ret
-.context_phase_ready:
-    xor eax, eax
-    ret
-.failed:
-    mov eax, USER_RESPONSE_CLEAR_FAILED
-    ret
-
-first_stage_buffers_are_ready:
-    mov rdi, FIXED_USER_REQUEST_VA
-    mov ecx, FIXED_USER_REQUEST_QWORDS
-    call fixed_qword_span_is_zero
-    test eax, eax
-    jnz .not_ready
-    lea rdi, [rel fixed_user_request_shadow]
-    mov ecx, FIXED_USER_REQUEST_QWORDS
-    call fixed_qword_span_is_zero
-    test eax, eax
-    jnz .not_ready
-    lea rdi, [rel fixed_user_response_verify]
-    mov ecx, FIXED_USER_RESPONSE_QWORDS
-    call fixed_qword_span_is_zero
-    test eax, eax
-    jnz .not_ready
-    mov rdi, FIXED_USER_CONSUMPTION_RECORD_VA
-    mov ecx, FIXED_USER_CONSUMPTION_RECORD_QWORDS
-    call fixed_qword_span_is_zero
-    test eax, eax
-    jnz .not_ready
-    lea rdi, [rel fixed_user_consumption_shadow]
-    mov ecx, FIXED_USER_CONSUMPTION_RECORD_QWORDS
-    call fixed_qword_span_is_zero
-    test eax, eax
-    jnz .not_ready
-    jmp fixed_user_response_matches_shadow
-.not_ready:
-    mov eax, 1
+.done:
     ret
 
 fixed_user_response_matches_shadow:
@@ -1478,17 +1495,34 @@ fixed_user_response_matches_shadow:
 
 ; Constructs a fresh fixed frame rather than reusing values saved from Ring3.
 resume_fixed_user_response_consumer:
-    mov ax, USER_DATA_SELECTOR
-    mov ds, ax
-    mov es, ax
+    mov rax, USER_PROBE_CODE_VA + (user_response_consumer_start - user_probe_code_start)
+resume_user_at_fixed_target:
+    mov dx, USER_DATA_SELECTOR
+    mov ds, dx
+    mov es, dx
     lea rsp, [rel privilege_return_stack_top]
     push qword USER_DATA_SELECTOR
-    mov rax, USER_INITIAL_RSP
-    push rax
+    mov rdx, USER_INITIAL_RSP
+    push rdx
     push qword USER_RFLAGS
     push qword USER_CODE_SELECTOR
-    mov rax, USER_PROBE_CODE_VA + (user_response_consumer_start - user_probe_code_start)
     push rax
+enter_user_with_clear_registers:
+    xor eax, eax
+    xor ebx, ebx
+    xor ecx, ecx
+    xor edx, edx
+    xor esi, esi
+    xor edi, edi
+    xor ebp, ebp
+    xor r8d, r8d
+    xor r9d, r9d
+    xor r10d, r10d
+    xor r11d, r11d
+    xor r12d, r12d
+    xor r13d, r13d
+    xor r14d, r14d
+    xor r15d, r15d
     iretq
     ud2
 
@@ -1575,142 +1609,49 @@ fixed_user_response_digest:
     xor rax, [rdi + 88]
     ret
 
-; Clears only the remaining response-stage spans and supervisor shadows.
 clear_fixed_user_response_transaction:
-    cld
-    xor eax, eax
-    mov rdi, FIXED_USER_RESPONSE_VA
-    mov ecx, FIXED_USER_RESPONSE_QWORDS
-    rep stosq
-    mov rdi, FIXED_USER_CONSUMPTION_RECORD_VA
-    mov ecx, FIXED_USER_CONSUMPTION_RECORD_QWORDS
-    rep stosq
-    lea rdi, [rel fixed_user_response_shadow]
-    mov ecx, FIXED_USER_RESPONSE_QWORDS
-    rep stosq
-    lea rdi, [rel fixed_user_consumption_shadow]
-    mov ecx, FIXED_USER_CONSUMPTION_RECORD_QWORDS
-    rep stosq
-    lea rdi, [rel fixed_user_response_verify]
-    mov ecx, FIXED_USER_RESPONSE_QWORDS
-    rep stosq
     call clear_fixed_user_reused_storage
-    test eax, eax
-    jnz .failed
-    call fixed_user_session_storage_is_zero
-    test eax, eax
-    jnz .failed
-    xor eax, eax
-    ret
-.failed:
-    mov eax, USER_RESPONSE_CLEAR_FAILED
-    ret
+    jmp fixed_user_session_storage_is_zero
 
-; Clears every governed transaction span before the first Ring3 entry.
 clear_fixed_user_request_buffers:
-    cld
-    mov rdi, FIXED_USER_REQUEST_VA
-    xor eax, eax
-    mov ecx, FIXED_USER_REQUEST_QWORDS
-    rep stosq
-    mov rdi, FIXED_USER_RESPONSE_VA
-    mov ecx, FIXED_USER_RESPONSE_QWORDS
-    rep stosq
-    mov rdi, FIXED_USER_CONSUMPTION_RECORD_VA
-    mov ecx, FIXED_USER_CONSUMPTION_RECORD_QWORDS
-    rep stosq
-    lea rdi, [rel fixed_user_request_shadow]
-    mov ecx, FIXED_USER_REQUEST_QWORDS
-    rep stosq
-    lea rdi, [rel fixed_user_response_shadow]
-    mov ecx, FIXED_USER_RESPONSE_QWORDS
-    rep stosq
-    lea rdi, [rel fixed_user_response_verify]
-    mov ecx, FIXED_USER_RESPONSE_QWORDS
-    rep stosq
-    lea rdi, [rel fixed_user_consumption_shadow]
-    mov ecx, FIXED_USER_CONSUMPTION_RECORD_QWORDS
-    rep stosq
     mov qword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_REQUEST_PENDING
     mov qword [rel fixed_user_request_success_state], 0
-    call clear_fixed_user_reused_storage
-    test eax, eax
-    jnz .failed
-    call fixed_user_session_storage_is_zero
-    test eax, eax
-    jnz .failed
-    xor eax, eax
-    ret
-.failed:
-    mov eax, FIXED_USER_BUFFER_CLEAR_FAILED
-    ret
+    jmp clear_fixed_user_response_transaction
 
 clear_fixed_user_reused_storage:
     cld
-    mov rdi, FIXED_USER_DATA_SCRATCH_VA
     xor eax, eax
-    mov ecx, FIXED_USER_DATA_SCRATCH_SIZE / 8
+    mov rdi, USER_PROBE_DATA_VA
+    mov ecx, PAGE_QWORDS
     rep stosq
     mov rdi, USER_PROBE_STACK_VA
     mov ecx, PAGE_QWORDS
     rep stosq
-    xor eax, eax
+    lea rdi, [rel fixed_user_request_shadow]
+    mov ecx, (chain_shadows_end - fixed_user_request_shadow) / 8
+    rep stosq
     ret
 
 fixed_user_session_storage_is_zero:
-    call fixed_user_buffers_are_zero
-    test eax, eax
-    jnz .not_zero
-    mov rdi, FIXED_USER_DATA_SCRATCH_VA
-    mov ecx, FIXED_USER_DATA_SCRATCH_SIZE / 8
-    call fixed_qword_span_is_zero
-    test eax, eax
-    jnz .not_zero
     mov rdi, USER_PROBE_STACK_VA
     mov ecx, PAGE_QWORDS
     call fixed_qword_span_is_zero
-    ret
-.not_zero:
-    mov eax, 1
+    test eax, eax
+    jnz .done
+    call fixed_user_buffers_are_zero
+.done:
     ret
 
 fixed_user_buffers_are_zero:
-    mov rdi, FIXED_USER_REQUEST_VA
-    mov ecx, FIXED_USER_REQUEST_QWORDS
+    mov rdi, USER_PROBE_DATA_VA
+    mov ecx, PAGE_QWORDS
     call fixed_qword_span_is_zero
     test eax, eax
-    jnz .not_zero
-    mov rdi, FIXED_USER_RESPONSE_VA
-    mov ecx, FIXED_USER_RESPONSE_QWORDS
-    call fixed_qword_span_is_zero
-    test eax, eax
-    jnz .not_zero
-    mov rdi, FIXED_USER_CONSUMPTION_RECORD_VA
-    mov ecx, FIXED_USER_CONSUMPTION_RECORD_QWORDS
-    call fixed_qword_span_is_zero
-    test eax, eax
-    jnz .not_zero
+    jnz .done
     lea rdi, [rel fixed_user_request_shadow]
-    mov ecx, FIXED_USER_REQUEST_QWORDS
-    call fixed_qword_span_is_zero
-    test eax, eax
-    jnz .not_zero
-    lea rdi, [rel fixed_user_response_shadow]
-    mov ecx, FIXED_USER_RESPONSE_QWORDS
-    call fixed_qword_span_is_zero
-    test eax, eax
-    jnz .not_zero
-    lea rdi, [rel fixed_user_response_verify]
-    mov ecx, FIXED_USER_RESPONSE_QWORDS
-    call fixed_qword_span_is_zero
-    test eax, eax
-    jnz .not_zero
-    lea rdi, [rel fixed_user_consumption_shadow]
-    mov ecx, FIXED_USER_CONSUMPTION_RECORD_QWORDS
-    call fixed_qword_span_is_zero
-    ret
-.not_zero:
-    mov eax, 1
+    mov ecx, (chain_shadows_end - fixed_user_request_shadow) / 8
+    jmp fixed_qword_span_is_zero
+.done:
     ret
 
 fixed_qword_span_is_zero:
@@ -1730,6 +1671,11 @@ privilege_return_failure:
     test rsp, rsp
     jz boot_terminal_halt
     push rax
+    call verify_chain_cleanup_targets
+    call clear_fixed_user_response_transaction
+    test eax, eax
+    jnz terminal_readback_failed_halt
+    mov eax, [rsp]
     mov edi, eax
     call write_user_boundary_failure
     pop rax
@@ -1860,7 +1806,7 @@ fixed_user_context_transition_count_is_authorized:
     mov eax, [rel fixed_user_context + FIXED_USER_CONTEXT_TRANSITION_COUNT_OFFSET]
     cmp eax, [rel fixed_user_context + FIXED_USER_CONTEXT_TRANSITION_BUDGET_OFFSET]
     jae .budget_exceeded
-    cmp eax, 1
+    cmp eax, 2
     ja .count_invalid
     xor eax, eax
     ret
@@ -1872,20 +1818,7 @@ fixed_user_context_transition_count_is_authorized:
     ret
 
 fixed_user_context_transition_phase_is_authorized:
-    cmp dword [rel fixed_user_context + FIXED_USER_CONTEXT_TRANSITION_COUNT_OFFSET], 0
-    je .require_request_phase
-    cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_RESPONSE_READY
-    jne .association_invalid
-    xor eax, eax
-    ret
-.require_request_phase:
-    cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_REQUEST_PENDING
-    jne .association_invalid
-    xor eax, eax
-    ret
-.association_invalid:
-    mov eax, FIXED_USER_CONTEXT_FAILURE_INVALID_TRANSACTION_ASSOCIATION
-    ret
+    jmp validate_fixed_user_context_phase_and_count
 
 increment_fixed_user_context_transition_count:
     mov eax, [rel fixed_user_context + FIXED_USER_CONTEXT_TRANSITION_COUNT_OFFSET]
@@ -2098,7 +2031,7 @@ validate_fixed_user_context_failure_result_survives:
     ret
 
 set_fixed_user_context_response_phase:
-    mov dword [rel fixed_user_context + FIXED_USER_CONTEXT_TRANSACTION_PHASE_OFFSET], FIXED_USER_PHASE_RESPONSE_READY
+    mov dword [rel fixed_user_context + FIXED_USER_CONTEXT_TRANSACTION_PHASE_OFFSET], FIXED_USER_PHASE_DEPENDENT_QUERY_PENDING
     jmp validate_fixed_user_context_phase_and_count
 
 set_fixed_user_context_consumed_phase:
@@ -2241,6 +2174,8 @@ validate_fixed_user_context_phase_and_count:
     jz validate_fixed_user_context_request_phase
     cmp edx, 1
     je validate_fixed_user_context_response_phase
+    cmp edx, 2
+    je validate_fixed_user_context_final_phase
     cmp edx, FIXED_USER_CONTEXT_TRANSITION_BUDGET
     jne fixed_user_context_count_invalid
     jmp validate_fixed_user_context_consumed_phase
@@ -2251,8 +2186,14 @@ validate_fixed_user_context_request_phase:
     xor eax, eax
     ret
 
+validate_fixed_user_context_final_phase:
+    cmp eax, FIXED_USER_PHASE_FINAL_RESPONSE_READY
+    jne fixed_user_context_association_invalid
+    xor eax, eax
+    ret
+
 validate_fixed_user_context_response_phase:
-    cmp eax, FIXED_USER_PHASE_RESPONSE_READY
+    cmp eax, FIXED_USER_PHASE_DEPENDENT_QUERY_PENDING
     jne fixed_user_context_association_invalid
     xor eax, eax
     ret
@@ -2539,4 +2480,5 @@ privilege_double_fault_sink:
     jmp boot_terminal_halt
 
 %include "kernel/arch/x86_64/exception_recovery.inc"
+%include "kernel/arch/x86_64/dependent_service_chain.inc"
 %include "kernel/arch/x86_64/terminal_cleanup.inc"

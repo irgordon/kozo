@@ -8,19 +8,22 @@ from pathlib import Path
 from harness.fixed_rust_user import ENTRYPOINTS, inspect_object, linked_entry_record
 
 RUST_PATH = Path('userspace/fixed_user_program/user.rs')
-ADAPTERS = ('user_privilege_probe_start', 'user_response_consumer_start')
+ADAPTERS = ('user_privilege_probe_start', 'user_response_consumer_start', 'user_final_consumer_start')
 SOURCE_RULES = (
     '#![cfg_attr(not(test), no_std)]',
     'const REQUEST: usize = 0x0000_4000_0000_1000;',
     'const RESPONSE: usize = 0x0000_4000_0000_1080;',
     'const CONSUMPTION: usize = 0x0000_4000_0000_1100;',
     'const ARGUMENT_SCRATCH: usize = 0x0000_4000_0000_1130;',
-    'const ARGUMENT: u64 = 7;', 'const WIRE_VERSION: u64 = 2;',
+    'let words = request_words(read_argument_scratch());', 'const WIRE_VERSION: u64 = 3;',
     'const REQUEST_ID: u64 = 2;', 'const REQUEST_BYTES: u64 = 40;',
     'const RESPONSE_BYTES: u64 = 96;', 'const SEQUENCE: u64 = 1;',
     'selector & 3 == 3', 'for index in 0..5',
     'write_volatile((REQUEST as *mut u64).add(index), words[index]);',
-    'write_volatile(ARGUMENT_SCRATCH as *mut u64, ARGUMENT);',
+    'let query = dependent_query(response[11], consumption[4]);',
+    'let selector = result & 1;',
+    'CONFIG_HEADER ^ selector ^ result ^ parent',
+    'parent ^ selector ^ value',
     '[WIRE_VERSION | (REQUEST_ID << 32), REQUEST_BYTES | (RESPONSE_BYTES << 32),',
     'SEQUENCE, argument, 0]', 'for index in 0..12',
     'words[index] = read_volatile((RESPONSE as *const u64).add(index));',
@@ -43,6 +46,10 @@ def source_issue(rust, assembly):
     rust = rust.split('#[cfg(test)]\nmod tests', 1)[0]
     if any(token not in rust for token in SOURCE_RULES):
         return 'Rust must construct and validate every governed wire field'
+    for function in ('dependent_query', 'final_record'):
+        body = rust.split('fn ' + function + '(', 1)[-1].split('\n}', 1)[0]
+        if 'let selector = result & 1;' not in body:
+            return 'Selector must be derived from the Step-1 result in ' + function
     for name, steps in rust_entry_rules():
         body = rust.split('fn ' + name + '()', 1)[-1].split('\n}', 1)[0]
         if not ordered(body, steps):
@@ -56,18 +63,26 @@ def rust_entry_rules():
         (ENTRYPOINTS[1], ('if !at_cpl3()', 'return INVALID;', 'let response = read_response();',
                          'let argument = read_argument_scratch();',
                          'if !response_is_valid(&response, argument)', 'return INVALID;',
-                         'write_consumption(consumption_words(&response));', 'abi::K_OK')),
+                         'let consumption = consumption_words(&response);', 'write_consumption(consumption);',
+                         'dependent_query(response[11], consumption[4])', 'abi::K_OK')),
+        (ENTRYPOINTS[2], ('if !at_cpl3()', 'let first = read_response();', 'if !response_is_valid',
+                         'final_record(first[11], consumption_words(&first)[4], &second)',
+                         'write_volatile((FINAL_RECORD as *mut u64)', 'abi::K_OK')),
     )
 
 
 def adapter_issue(assembly):
     for adapter, entry, end in zip(ADAPTERS, ENTRYPOINTS,
-                                   ('user_privilege_probe_end:', 'user_response_consumer_end:')):
+                                   ('user_privilege_probe_end:', 'user_response_consumer_end:', 'user_final_consumer_end:')):
         body = assembly.split(adapter + ':', 1)[-1].split(end, 1)[0]
         steps = ('push rax', 'pop rcx', 'cmp rsp, rdx', 'call ' + entry,
                  'test eax, eax', 'jnz ', 'mov rax, USER_INITIAL_RSP',
                  'cmp rsp, rax', 'jne ', 'mov rsp, USER_INITIAL_RSP',
                  'push qword USER_RFLAGS', 'popfq', 'int KOZO_PRIVILEGE_RETURN_VECTOR', 'ud2')
+        if adapter == ADAPTERS[2]:
+            steps = ('call ' + entry, 'test eax, eax', 'jnz .failed', 'mov rax, USER_INITIAL_RSP',
+                     'cmp rsp, rax', 'je .return', 'mov qword [rdi], 0', 'mov rsp, USER_INITIAL_RSP',
+                     'push qword USER_RFLAGS', 'popfq', 'int KOZO_PRIVILEGE_RETURN_VECTOR', 'ud2')
         if not ordered(body, steps):
             return 'Rust adapter must retain exact stack and interrupt guards: ' + adapter
     return None
@@ -96,8 +111,10 @@ def machine_record(instructions):
     comparisons = []
     copy_bounds = []
     stack_bytes = 8
+    normalized = []
     for _, mnemonic, operands in instructions:
         operands = operands.replace(' ', '').split('#')[0]
+        normalized.append((mnemonic, operands))
         if mnemonic.startswith('cmp'):
             offset = re.search(r'-(0x[0-9a-f]+|[0-9]+)\(%rbp\)$', operands)
             if offset:
@@ -109,7 +126,15 @@ def machine_record(instructions):
             stack_bytes += 8
         if mnemonic.startswith('sub') and operands.endswith(',%rsp'):
             stack_bytes += int(operands.split(',')[0].removeprefix('$'), 0)
+    # The pinned Consumer 1 keeps response word 11 in RCX across its result check.
+    checked_result = any(
+        re.fullmatch(r'-(?:0x38|56)\(%rbp\),%rcx', load[1])
+        and load[0].startswith('mov') and inc[0].startswith('inc') and inc[1] == '%rsi'
+        and cmp_op[0].startswith('cmp') and cmp_op[1] == '%rsi,%rcx' and branch[0] in ('jne', 'jnz')
+        for load, inc, cmp_op, branch in zip(normalized, normalized[1:], normalized[2:], normalized[3:])
+    )
     return dict(instruction_count=len(instructions), stack_peak_bytes=stack_bytes,
+                checked_result_in_register=checked_result,
                 nested_call_count=sum(m.startswith('call') for _, m, _ in instructions),
                 cpl_read_present=any('%cs' in op for _, _, op in instructions),
                 unsupported_instructions=sorted({m for _, m, _ in instructions
@@ -165,7 +190,7 @@ def report_issue(record, rust, contract):
     response = record['machine'][ENTRYPOINTS[1]]
     if 5 not in request['copy_bounds']:
         return 'Rust request must retain its five-qword copy'
-    if response['compared_stack_offsets'] != list(range(8, 97, 8)):
+    if response['compared_stack_offsets'] != list(range(64, 145, 8)) or not response.get('checked_result_in_register'):
         return 'Rust response must compare every packed response qword'
     if response['copy_bounds'].count(12) != 2 or 6 not in response['copy_bounds']:
         return 'Rust response must copy and digest twelve qwords and emit six record qwords'

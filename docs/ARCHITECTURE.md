@@ -291,11 +291,10 @@ fixed code, data, stack, entry, selectors, return vector, request identity, and
 transaction phase to one opaque non-pointer identity.
 
 The top-level path is context initialization and validation, `READY`,
-activation immediately before the existing Ring 3 entry, `ACTIVE`, both
-existing `int 0x81` returns, completed-transaction validation, `RETURNED`, one
+activation immediately before the existing Ring 3 entry, `ACTIVE`, the bounded
+`int 0x81` entries, completed-transaction validation, `RETURNED`, one
 result commit, authority clearing, verified `CLEARED`, and the unchanged Odin
-continuation. The transition budget is two because those are the only two
-returns in the accepted transaction.
+continuation. Wire 2 permits two entries; wire 3 permits three.
 
 The context and its result are separate static internal kernel records. The
 context owns mutable execution authority; the result records bounded outcome
@@ -307,8 +306,8 @@ boundary.
 # 18. Bounded Repeated User Session
 
 The repeated-session coordinator invokes the fixed context lifecycle twice
-with two explicit calls. Each lifecycle retains the accepted budget of two
-`int 0x81` returns. Between calls, Ring 0 validates `CLEARED`, records only the
+with two explicit calls. Each lifecycle enforces its own transition budget
+independently of the aggregate. Between calls, Ring 0 validates `CLEARED`, records only the
 bounded completion count, resets and validates the result, clears every reused
 transaction span and user stack page, and returns the context to the all-zero
 `UNINITIALIZED` form.
@@ -317,7 +316,7 @@ Session identities are two fixed contract-owned nonzero opaque values. They
 are distinct and non-pointer-like, and neither is exposed to Ring 3. A 32-byte
 supervisor RW-NX coordinator records only ordinals, counts, failure, and
 reserved state. Later internal capabilities are reachable only after two
-completed sessions, four total returns, zero active ordinal, and zero failure.
+completed sessions, six total wire-3 returns (four for wire 2), zero active ordinal, and zero failure.
 There is no loop, third-session path, process, scheduler, allocator, or ABI
 change.
 

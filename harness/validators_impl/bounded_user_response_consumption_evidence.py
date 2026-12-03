@@ -147,6 +147,8 @@ def _layout_issue(context):
         "%define FIXED_USER_CONSUMPTION_RECORD_ID 1",
         "%define FIXED_USER_PHASE_REQUEST_PENDING 0",
         "%define FIXED_USER_PHASE_RESPONSE_READY 1",
+        "%define FIXED_USER_PHASE_DEPENDENT_QUERY_PENDING 3",
+        "%define FIXED_USER_PHASE_FINAL_RESPONSE_READY 4",
         "%define FIXED_USER_PHASE_CONSUMED 2",
     )
     return _tokens_issue(context.layout, required, "layout_geometry_invalid", "consumption_record")
@@ -157,8 +159,10 @@ def _phase_dispatch_issue(context):
     expected = (
         "cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_REQUEST_PENDING",
         "je handle_fixed_user_request",
-        "cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_RESPONSE_READY",
+        "cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_DEPENDENT_QUERY_PENDING",
         "je handle_fixed_user_response_consumption",
+        "cmp dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_FINAL_RESPONSE_READY",
+        "je handle_fixed_user_final_consumption",
         "mov eax, USER_RESPONSE_PHASE_INVALID",
         "jmp privilege_return_failure",
     )
@@ -196,7 +200,7 @@ def _resume_issue(context):
     required = (
         "lea rsp, [rel privilege_return_stack_top]",
         "push qword USER_DATA_SELECTOR",
-        "mov rax, USER_INITIAL_RSP",
+        "mov rdx, USER_INITIAL_RSP",
         "push qword USER_RFLAGS",
         "push qword USER_CODE_SELECTOR",
         "user_response_consumer_start - user_probe_code_start",
@@ -256,6 +260,10 @@ def _second_handler_issue(context):
         "call validate_user_visible_response",
         "call copy_fixed_user_consumption_record",
         "call validate_fixed_user_consumption_record",
+        "call service_dependent_query",
+        "jmp resume_user_at_fixed_target",
+        "handle_fixed_user_final_consumption:",
+        "call validate_final_chain",
         "call runtime_serial_write_user_response_consumed_marker",
         "call clear_fixed_user_response_transaction",
         "mov dword [rel fixed_user_transaction_phase], FIXED_USER_PHASE_CONSUMED",
@@ -288,20 +296,21 @@ def _cleanup_continuation_issue(context):
     clearing = _source_range(
         context.privilege,
         "clear_fixed_user_response_transaction:",
-        "clear_fixed_user_request_buffers:",
+        "fixed_qword_span_is_zero:",
     )
     required = (
-        "FIXED_USER_RESPONSE_VA",
-        "FIXED_USER_CONSUMPTION_RECORD_VA",
-        "fixed_user_response_shadow",
-        "fixed_user_consumption_shadow",
-        "fixed_user_response_verify",
+        "mov rdi, USER_PROBE_DATA_VA",
+        "mov rdi, USER_PROBE_STACK_VA",
+        "(chain_shadows_end - fixed_user_request_shadow) / 8",
         "call clear_fixed_user_reused_storage",
-        "call fixed_user_session_storage_is_zero",
+        "jmp fixed_user_session_storage_is_zero",
     )
     issue = _tokens_issue(clearing, required, "final_clearing_invalid", "clearing")
     if issue is not None:
         return issue
+    writes = _source_range(clearing, "clear_fixed_user_reused_storage:", "fixed_user_session_storage_is_zero:")
+    if "lea rdi, [rel fixed_user_request_shadow]" not in writes or "(chain_shadows_end - fixed_user_request_shadow) / 8" not in writes:
+        return _issue("final_clearing_invalid", "clearing", "Clear the entire supervisor shadow block")
     continuation = _source_range(
         context.privilege,
         "privilege_ring0_continuation:",
@@ -369,6 +378,8 @@ def _elf_issue(context):
         "response_clear_zero_validation_present",
         "fixed_continuation_jump_present",
     )
+    if 'call kozo_rust_user_final_entry' in context.privilege:
+        required_true += ("final_handler_call_order_valid",)
     if any(record.get(field) is not True for field in required_true):
         return _issue("missing_elf_evidence", "kernel_elf_report.bounded_user_response_consumption", "ELF must retain both transitions, handler order, clearing, and continuation")
     minimums = {
@@ -376,8 +387,8 @@ def _elf_issue(context):
         "consumer_record_store_count": 8,
         "record_copy_memory_move_count": 12,
         "response_revalidation_compare_count": 1,
-        "response_clear_stosq_count": 5,
-        "total_iretq_count": 2,
+        "response_clear_stosq_count": 3,
+        "total_iretq_count": 1,
     }
     if 'call kozo_rust_user_response_entry' in context.privilege:
         del minimums['consumer_response_compare_count']

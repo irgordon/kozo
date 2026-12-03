@@ -58,8 +58,11 @@ def main():
     if options.replay:
         replay_hosted_fixture(options.replay, options.output, options.expected_control)
         return
-    if options.baseline_kernel:
-        compare_production_page(options.baseline_kernel, options.output)
+    page_inputs = (options.baseline_kernel, options.wire2_kernel, options.wire3_reference_kernel)
+    if any(page_inputs):
+        if not all(page_inputs):
+            raise ValueError('Page qualification requires all three independent reference builds')
+        compare_production_page(*page_inputs, options.output)
     selected = options.control or (TERMINAL_NEGATIVES if options.terminal_negatives else CONTROLS)
     results = [execute_control(options.output, name) for name in selected]
     (options.output / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
@@ -121,18 +124,33 @@ def execute_control(output, name):
     return evidence
 
 
-def compare_production_page(baseline, output):
+def compare_production_page(baseline, wire2_kernel, wire3_reference, output):
     from harness.user_exception_evidence import image_record, production_image_issue
+    from harness.validators_impl.schema import validate_named_document
+    wire = json.loads((ROOT / 'contracts/fixed_user_request_boundary_contract.v2.json').read_text())
+    validate_named_document('fixed_user_request_boundary_contract_v2', wire)
+    pin = wire['production_user_page']
     current = ROOT / 'artifacts/runtime/boot_image/image-root/boot/kozo/kozo-kernel.elf'
-    before = next(s['data'] for s in read_sections(baseline.read_bytes()) if s['name'] == '.user_probe_code')
-    after = next(s['data'] for s in read_sections(current.read_bytes()) if s['name'] == '.user_probe_code')
-    issue = production_image_issue(image_record(current))
-    if before != after or issue:
-        raise ValueError(issue or 'Production user page differs from rebuilt starting baseline')
-    evidence = dict(baseline_commit='99d3912a63fbb614f853b83992ec5387b92c7e54',
-                    baseline_page_sha256=hashlib.sha256(before).hexdigest(),
+    def page(elf):
+        sections = [s for s in read_sections(elf.read_bytes()) if s['name'] == pin['section']]
+        if len(sections) != 1 or sections[0]['size'] != pin['size_bytes'] or sections[0]['flags'] != 6:
+            raise ValueError(f'Invalid production page geometry or permissions: {elf}')
+        return sections[0]['data']
+    before, v2, reference, after = map(page, (baseline, wire2_kernel, wire3_reference, current))
+    if before != v2:
+        raise ValueError('Wire-2 production user page differs from rebuilt starting baseline')
+    if reference != after or hashlib.sha256(reference).hexdigest() != pin['sha256']:
+        raise ValueError('Wire-3 production user page differs from independently reviewed pin')
+    for elf in (wire2_kernel, wire3_reference, current):
+        issue = production_image_issue(image_record(elf))
+        if issue:
+            raise ValueError(f'{elf}: {issue}')
+    evidence = dict(wire2_baseline_commit='99d3912a63fbb614f853b83992ec5387b92c7e54',
+                    wire2_production_commit='678838b3ea62642e5f4ad14d0547edfc91a40c31',
+                    wire2_page_sha256=hashlib.sha256(v2).hexdigest(),
+                    wire3_reference_commit=pin['reference_commit'],
                     production_page_sha256=hashlib.sha256(after).hexdigest(),
-                    byte_identical=True, fixture_hooks_absent=True, authorized_rip=0)
+                    byte_identical=True, fixture_hooks_absent=True, authorized_rip=0, authorized_pf_rip=0)
     (output / 'production-page.json').write_text(json.dumps(evidence, indent=2) + '\n')
 
 
@@ -247,6 +265,10 @@ def capture_supervisor_memory(process, symbols):
                  request_success=('fixed_user_request_success_state', 2),
                  privilege_probe=('privilege_probe_state', 2),
                  saved_continuation=('saved_odin_return_stack', 2))
+    if 'chain_shadows_start' in symbols:
+        spans['chain_shadows'] = ('chain_shadows_start', (symbols['chain_shadows_end'] - symbols['chain_shadows_start']) // 4)
+    if 'chain_fixture_service_calls' in symbols:
+        spans['chain_service_calls'] = ('chain_fixture_service_calls', 2)
     memory = {}
     if 'pf_recovery_stage' in symbols:
         spans['pf_record'] = ('pf_recovery_stage', 4)
@@ -522,6 +544,8 @@ def parse_options():
     selection.add_argument('--control', action='append', choices=CONTROLS)
     selection.add_argument('--terminal-negatives', action='store_true')
     parser.add_argument('--baseline-kernel', type=Path)
+    parser.add_argument('--wire2-kernel', type=Path)
+    parser.add_argument('--wire3-reference-kernel', type=Path)
     parser.add_argument('--replay', type=Path)
     parser.add_argument('--expected-control', choices=('session_1', 'session_2'))
     return parser.parse_args()

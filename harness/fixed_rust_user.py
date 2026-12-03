@@ -8,7 +8,7 @@ import subprocess
 import tomllib
 from pathlib import Path
 
-ENTRYPOINTS = ('kozo_rust_user_request_entry', 'kozo_rust_user_response_entry')
+ENTRYPOINTS = ('kozo_rust_user_request_entry', 'kozo_rust_user_response_entry', 'kozo_rust_user_final_entry')
 TARGET = 'x86_64-unknown-none'
 PAGE_SIZE = 4096
 
