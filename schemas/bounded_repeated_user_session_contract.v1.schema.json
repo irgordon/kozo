@@ -1,0 +1,344 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed bounded repeated user session contract.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "architecture",
+    "status",
+    "adr",
+    "historical_contract",
+    "wire_contract",
+    "existing_context_contract",
+    "authority",
+    "identity",
+    "session",
+    "cases",
+    "coordinator",
+    "reset_boundary",
+    "failure_codes",
+    "runtime_continuation",
+    "required_evidence",
+    "non_goals"
+  ],
+  "properties": {
+    "version": {"type": "integer", "const": 2},
+    "architecture": {"type": "string", "const": "x86_64"},
+    "status": {"type": "string", "const": "proposed"},
+    "adr": {"type": "string", "const": "docs/adr/0025-bounded-dependent-service-chain.md"},
+    "historical_contract": {"type": "string", "const": "contracts/bounded_repeated_user_session_contract.v0.json"},
+    "wire_contract": {"type": "string", "const": "contracts/fixed_user_request_boundary_contract.v2.json"},
+    "existing_context_contract": {"type": "string", "const": "contracts/fixed_user_execution_context_contract.v1.json"},
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner", "context_count", "allocation", "required_session_count", "user_selectable_session_count", "public_abi"],
+      "properties": {
+        "owner": {"type": "string", "const": "ring0"},
+        "context_count": {"type": "integer", "const": 1},
+        "allocation": {"type": "string", "const": "fixed_static"},
+        "required_session_count": {"type": "integer", "const": 2},
+        "user_selectable_session_count": {"type": "boolean", "const": false},
+        "public_abi": {"type": "boolean", "const": false}
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assignment",
+        "session_1",
+        "session_2",
+        "nonzero",
+        "distinct",
+        "pointer_derived",
+        "pid",
+        "user_visible",
+        "user_writable",
+        "invalid_after_clear"
+      ],
+      "properties": {
+        "assignment": {"type": "string", "const": "kernel_owned_two_value_sequence"},
+        "session_1": {"type": "string", "const": "0x4b4f5a4f43545831"},
+        "session_2": {"type": "string", "const": "0x4b4f5a4f43545832"},
+        "nonzero": {"type": "boolean", "const": true},
+        "distinct": {"type": "boolean", "const": true},
+        "pointer_derived": {"type": "boolean", "const": false},
+        "pid": {"type": "boolean", "const": false},
+        "user_visible": {"type": "boolean", "const": false},
+        "user_writable": {"type": "boolean", "const": false},
+        "invalid_after_clear": {"type": "boolean", "const": true}
+      }
+    },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ordinals",
+        "lifecycle",
+        "transition_budget",
+        "resumes_per_session",
+        "total_transition_count",
+        "total_resumes",
+        "third_session",
+        "fourth_entry_per_session"
+      ],
+      "properties": {
+        "ordinals": {
+          "type": "array",
+          "items": {"type": "integer"},
+          "const": [1, 2]
+        },
+        "lifecycle": {
+          "type": "array",
+          "items": {"type": "string"},
+          "const": ["UNINITIALIZED", "READY", "ACTIVE", "RETURNED", "CLEARED"]
+        },
+        "transition_budget": {"type": "integer", "const": 3},
+        "resumes_per_session": {"type": "integer", "const": 2},
+        "total_transition_count": {"type": "integer", "const": 6},
+        "total_resumes": {"type": "integer", "const": 4},
+        "third_session": {"type": "string", "const": "fail_closed"},
+        "fourth_entry_per_session": {"type": "string", "const": "fail_closed_independent_of_aggregate"}
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ordinal", "operand", "step1_result", "selector", "config_value"],
+        "additionalProperties": false,
+        "properties": {
+          "ordinal": {"type": "integer"},
+          "operand": {"type": "integer"},
+          "step1_result": {"type": "integer"},
+          "selector": {"type": "integer"},
+          "config_value": {"type": "integer"}
+        }
+      },
+      "const": [
+        {"ordinal": 1, "operand": 7, "step1_result": 8, "selector": 0, "config_value": 4096},
+        {"ordinal": 2, "operand": 8, "step1_result": 9, "selector": 1, "config_value": 2}
+      ]
+    },
+    "coordinator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "symbol",
+        "format_version",
+        "size_bytes",
+        "alignment_bytes",
+        "memory_policy",
+        "fields",
+        "active_session_ordinal_values",
+        "completed_session_count_maximum",
+        "observed_total_transition_count_maximum",
+        "reserved_value",
+        "authority_fields_forbidden",
+        "terminal_state"
+      ],
+      "properties": {
+        "required": {"type": "boolean", "const": true},
+        "symbol": {"type": "string", "const": "repeated_user_session_coordinator"},
+        "format_version": {"type": "integer", "const": 1},
+        "size_bytes": {"type": "integer", "const": 32},
+        "alignment_bytes": {"type": "integer", "const": 8},
+        "memory_policy": {"type": "string", "const": "supervisor_rw_nx"},
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "offset", "size", "type"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"type": "string"},
+              "offset": {"type": "integer"},
+              "size": {"type": "integer"},
+              "type": {"type": "string"}
+            }
+          },
+          "const": [
+            {"name": "format_version", "offset": 0, "size": 4, "type": "u32"},
+            {"name": "structure_size", "offset": 4, "size": 4, "type": "u32"},
+            {"name": "required_session_count", "offset": 8, "size": 4, "type": "u32"},
+            {"name": "active_session_ordinal", "offset": 12, "size": 4, "type": "u32"},
+            {"name": "completed_session_count", "offset": 16, "size": 4, "type": "u32"},
+            {"name": "observed_total_transition_count", "offset": 20, "size": 4, "type": "u32"},
+            {"name": "failure_code", "offset": 24, "size": 4, "type": "u32"},
+            {"name": "reserved", "offset": 28, "size": 4, "type": "u32"}
+          ]
+        },
+        "active_session_ordinal_values": {
+          "type": "array",
+          "items": {"type": "integer"},
+          "const": [0, 1, 2]
+        },
+        "completed_session_count_maximum": {"type": "integer", "const": 2},
+        "observed_total_transition_count_maximum": {"type": "integer", "const": 6},
+        "reserved_value": {"type": "integer", "const": 0},
+        "authority_fields_forbidden": {
+          "type": "array",
+          "items": {"type": "string"},
+          "const": [
+            "context_identity",
+            "pointer",
+            "selector",
+            "physical_address",
+            "mapping_authority",
+            "executable_address",
+            "capability_handle",
+            "user_controlled_value"
+          ]
+        },
+        "terminal_state": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["active_session_ordinal", "completed_session_count", "observed_total_transition_count", "failure_code", "reserved"],
+          "properties": {
+            "active_session_ordinal": {"type": "integer", "const": 0},
+            "completed_session_count": {"type": "integer", "const": 2},
+            "observed_total_transition_count": {"type": "integer", "const": 6},
+            "failure_code": {"type": "integer", "const": 0},
+            "reserved": {"type": "integer", "const": 0}
+          }
+        }
+      }
+    },
+    "reset_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ordered_steps", "transaction_storage", "silent_repair", "readback_required"],
+      "properties": {
+        "ordered_steps": {
+          "type": "array",
+          "items": {"type": "string"},
+          "const": [
+            "validate_context_cleared",
+            "validate_session_result",
+            "record_bounded_outcome",
+            "reset_context_result",
+            "validate_context_result_reset",
+            "validate_transaction_storage_reset",
+            "reset_context_to_uninitialized",
+            "validate_context_uninitialized",
+            "assign_fresh_identity"
+          ]
+        },
+        "transaction_storage": {
+          "type": "array",
+          "items": {"type": "string"},
+          "const": [
+            "request_buffer",
+            "response_buffer",
+            "consumption_record",
+            "user_data_scratch",
+            "user_stack",
+            "transaction_phase",
+            "request_shadow",
+            "response_shadow",
+            "verification_shadow",
+            "consumption_shadow",
+            "context_result",
+            "public_operand",
+            "step2_query",
+            "step2_response",
+            "final_consumption",
+            "all_context_contract_supervisor_shadows"
+          ]
+        },
+        "silent_repair": {"type": "boolean", "const": false},
+        "readback_required": {"type": "boolean", "const": true}
+      }
+    },
+    "failure_codes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "INVALID_COORDINATOR_FORMAT",
+        "INVALID_COORDINATOR_SIZE",
+        "INVALID_SESSION_ORDINAL",
+        "INVALID_REQUIRED_SESSION_COUNT",
+        "STALE_CONTEXT_BEFORE_SESSION",
+        "STALE_CONTEXT_RESULT_BEFORE_SESSION",
+        "IDENTITY_REUSE",
+        "FIRST_SESSION_FAILURE",
+        "FIRST_SESSION_CLEANUP_FAILURE",
+        "FIRST_RESULT_RESET_FAILURE",
+        "SECOND_SESSION_FAILURE",
+        "SECOND_SESSION_CLEANUP_FAILURE",
+        "SECOND_RESULT_RESET_FAILURE",
+        "COMPLETED_SESSION_COUNT_MISMATCH",
+        "TOTAL_TRANSITION_COUNT_MISMATCH",
+        "UNEXPECTED_THIRD_SESSION_ATTEMPT",
+        "COORDINATOR_FINAL_VALIDATION_FAILURE"
+      ],
+      "properties": {
+        "INVALID_COORDINATOR_FORMAT": {"type": "integer", "const": 1},
+        "INVALID_COORDINATOR_SIZE": {"type": "integer", "const": 2},
+        "INVALID_SESSION_ORDINAL": {"type": "integer", "const": 3},
+        "INVALID_REQUIRED_SESSION_COUNT": {"type": "integer", "const": 4},
+        "STALE_CONTEXT_BEFORE_SESSION": {"type": "integer", "const": 5},
+        "STALE_CONTEXT_RESULT_BEFORE_SESSION": {"type": "integer", "const": 6},
+        "IDENTITY_REUSE": {"type": "integer", "const": 7},
+        "FIRST_SESSION_FAILURE": {"type": "integer", "const": 8},
+        "FIRST_SESSION_CLEANUP_FAILURE": {"type": "integer", "const": 9},
+        "FIRST_RESULT_RESET_FAILURE": {"type": "integer", "const": 10},
+        "SECOND_SESSION_FAILURE": {"type": "integer", "const": 11},
+        "SECOND_SESSION_CLEANUP_FAILURE": {"type": "integer", "const": 12},
+        "SECOND_RESULT_RESET_FAILURE": {"type": "integer", "const": 13},
+        "COMPLETED_SESSION_COUNT_MISMATCH": {"type": "integer", "const": 14},
+        "TOTAL_TRANSITION_COUNT_MISMATCH": {"type": "integer", "const": 15},
+        "UNEXPECTED_THIRD_SESSION_ATTEMPT": {"type": "integer", "const": 16},
+        "COORDINATOR_FINAL_VALIDATION_FAILURE": {"type": "integer", "const": 17}
+      }
+    },
+    "runtime_continuation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "later_capabilities_after_completed_sessions",
+        "later_capabilities_after_total_transitions",
+        "terminal_halt_unchanged",
+        "failure_converges_on_terminal_halt"
+      ],
+      "properties": {
+        "later_capabilities_after_completed_sessions": {"type": "integer", "const": 2},
+        "later_capabilities_after_total_transitions": {"type": "integer", "const": 6},
+        "terminal_halt_unchanged": {"type": "boolean", "const": true},
+        "failure_converges_on_terminal_halt": {"type": "boolean", "const": true}
+      }
+    },
+    "required_evidence": {
+      "type": "array",
+      "items": {"type": "string"},
+      "const": [
+        "phase-specific post-interrupt RIP and prior count for each entry",
+        "first instruction GPRs zero on initial entry and both resumes",
+        "both selectors verified against Step-1 supervisor shadow before dependent service",
+        "opposite valid selector or wrong parent digest rejected before dependent service",
+        "independent response and chain checks against retained shadows",
+        "verified zero readback before reuse and final continuation",
+        "no fourth entry even if aggregate count below six",
+        "no exception recovery in either dependent phase"
+      ]
+    },
+    "non_goals": {
+      "type": "array",
+      "items": {"type": "string"},
+      "const": [
+        "third session",
+        "arbitrary session count",
+        "process model",
+        "scheduler",
+        "dynamic memory",
+        "new user mappings",
+        "new interrupt vector",
+        "public ABI",
+        "release publication"
+      ]
+    }
+  }
+}

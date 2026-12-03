@@ -1,0 +1,180 @@
+{
+  "version": 2,
+  "architecture": "x86_64",
+  "status": "proposed",
+  "adr": "docs/adr/0025-bounded-dependent-service-chain.md",
+  "historical_contract": "contracts/fixed_user_request_boundary_contract.v1.json",
+  "wire_format_version": 3,
+  "byte_order": "little",
+  "user_data_page": {
+    "virtual_address": "0x0000400000001000",
+    "size_bytes": 4096,
+    "partitions": [
+      {"name": "step1_request", "offset": 0, "size": 40, "rule": "shadow at entry 1; retain through entry 3"},
+      {"name": "gap_0", "offset": 40, "size": 88, "rule": "reserved zero"},
+      {
+        "name": "step1_response",
+        "offset": 128,
+        "size": 96,
+        "rule": "zero before entry 1 copyout; verify against shadow at entries 2 and 3"
+      },
+      {"name": "gap_1", "offset": 224, "size": 32, "rule": "reserved zero"},
+      {
+        "name": "intermediate_consumption",
+        "offset": 256,
+        "size": 48,
+        "rule": "zero at entry 1; validate and retain at entry 2; revalidate at entry 3"
+      },
+      {"name": "public_operand", "offset": 304, "size": 8, "rule": "seed after initial zero readback; compare with supervisor operand"},
+      {"name": "fixture_selector", "offset": 312, "size": 1, "rule": "zero in production; fixture use unchanged"},
+      {"name": "gap_2", "offset": 313, "size": 71, "rule": "reserved zero"},
+      {
+        "name": "step2_query",
+        "offset": 384,
+        "size": 64,
+        "rule": "zero at entry 1; validate and retain at entry 2; revalidate at entry 3"
+      },
+      {
+        "name": "step2_response",
+        "offset": 448,
+        "size": 64,
+        "rule": "zero through entry 2 validation; verify entire copyout and retain through entry 3"
+      },
+      {"name": "final_consumption", "offset": 512, "size": 64, "rule": "zero at entries 1 and 2; validate at entry 3"},
+      {"name": "unallocated_scratch", "offset": 576, "size": 3520, "rule": "no wire ownership"}
+    ],
+    "zero_policy": "Read back the entire page at initial clear and terminal teardown or safe revocation. Check reserved gaps and reservation tails at all three entries."
+  },
+  "request": {
+    "identifier": 2,
+    "virtual_address": "0x0000400000001000",
+    "size_bytes": 40,
+    "alignment_bytes": 8,
+    "payload_offset": 24,
+    "argument_min": 0,
+    "argument_max": 65535,
+    "sequence": 1,
+    "flags": 0,
+    "reserved": 0,
+    "fields": [
+      {"name": "version", "offset": 0, "size": 4},
+      {"name": "request_id", "offset": 4, "size": 4},
+      {"name": "request_size", "offset": 8, "size": 4},
+      {"name": "response_size", "offset": 12, "size": 4},
+      {"name": "sequence", "offset": 16, "size": 8},
+      {"name": "payload", "offset": 24, "size": 8},
+      {"name": "flags", "offset": 32, "size": 4},
+      {"name": "reserved", "offset": 36, "size": 4}
+    ]
+  },
+  "response": {
+    "virtual_address": "0x0000400000001080",
+    "size_bytes": 96,
+    "alignment_bytes": 8,
+    "result_offset": 88,
+    "reserved_zero_offsets": [28, 80],
+    "fields": [
+      {"name": "version", "offset": 0, "size": 4},
+      {"name": "request_id", "offset": 4, "size": 4},
+      {"name": "status", "offset": 8, "size": 4},
+      {"name": "response_size", "offset": 12, "size": 4},
+      {"name": "sequence", "offset": 16, "size": 8},
+      {"name": "current_runtime_stage", "offset": 24, "size": 4},
+      {"name": "reserved_0", "offset": 28, "size": 4},
+      {"name": "proven_stage_mask", "offset": 32, "size": 8},
+      {"name": "boot_memory_region_size", "offset": 40, "size": 8},
+      {"name": "controlled_loop_iteration_limit", "offset": 48, "size": 8},
+      {"name": "controlled_loop_final_count", "offset": 56, "size": 8},
+      {"name": "controlled_loop_final_accumulator", "offset": 64, "size": 8},
+      {"name": "feature_mask", "offset": 72, "size": 8},
+      {"name": "reserved_1", "offset": 80, "size": 8},
+      {"name": "argument_result", "offset": 88, "size": 8}
+    ]
+  },
+  "consumption": {
+    "virtual_address": "0x0000400000001100",
+    "size_bytes": 48,
+    "qword_count": 6,
+    "response_digest_qwords": 12,
+    "record_contract": "contracts/bounded_user_response_consumption_contract.v0.json",
+    "record_version": 1,
+    "record_id": 1,
+    "validation_status": 0,
+    "fields": [
+      {"name": "version", "offset": 0, "size": 4},
+      {"name": "record_id", "offset": 4, "size": 4},
+      {"name": "record_size", "offset": 8, "size": 4},
+      {"name": "validation_status", "offset": 12, "size": 4},
+      {"name": "sequence", "offset": 16, "size": 8},
+      {"name": "selected_status_value", "offset": 24, "size": 8},
+      {"name": "response_digest", "offset": 32, "size": 8},
+      {"name": "reserved", "offset": 40, "size": 8}
+    ],
+    "sequence_source": "step1_response.sequence",
+    "selected_status_source": "step1_response.proven_stage_mask",
+    "digest_source": "all 12 little-endian response qwords"
+  },
+  "step2_query": {
+    "size_bytes": 40,
+    "zero_tail_bytes": 24,
+    "fields": [
+      {"name": "wire_version", "offset": 0, "size": 4, "value": 3},
+      {"name": "service_id", "offset": 4, "size": 4, "value": 3},
+      {"name": "selector", "offset": 8, "size": 4, "rule": "supervisor step1_result & 1"},
+      {"name": "reserved_0", "offset": 12, "size": 4, "value": 0},
+      {"name": "observed_step1_result", "offset": 16, "size": 8, "rule": "supervisor step1_result"},
+      {"name": "parent_step1_xor_digest", "offset": 24, "size": 8, "rule": "XOR of all 12 supervisor Step-1 response words"},
+      {"name": "query_xor_digest", "offset": 32, "size": 8, "rule": "XOR of query words 0 through 3"}
+    ]
+  },
+  "step2_response": {
+    "size_bytes": 48,
+    "zero_tail_bytes": 16,
+    "fields": [
+      {"name": "wire_version", "offset": 0, "size": 4, "value": 3},
+      {"name": "service_id", "offset": 4, "size": 4, "value": 3},
+      {"name": "status", "offset": 8, "size": 4, "value": 0},
+      {"name": "echoed_selector", "offset": 12, "size": 4, "rule": "verified query selector"},
+      {"name": "config_value", "offset": 16, "size": 8, "rule": "public configuration for verified selector"},
+      {"name": "bound_step1_xor_digest", "offset": 24, "size": 8, "rule": "supervisor Step-1 response XOR"},
+      {"name": "reserved_0", "offset": 32, "size": 8, "value": 0},
+      {"name": "reserved_1", "offset": 40, "size": 8, "value": 0}
+    ]
+  },
+  "final_consumption": {
+    "size_bytes": 48,
+    "zero_tail_bytes": 16,
+    "fields": [
+      {"name": "wire_version", "offset": 0, "size": 4, "value": 3},
+      {"name": "consumed_service_id", "offset": 4, "size": 4, "value": 3},
+      {"name": "consumed_selector", "offset": 8, "size": 4, "rule": "verified query selector"},
+      {"name": "consumed_ack", "offset": 12, "size": 4, "value": 1},
+      {"name": "consumed_step1_result", "offset": 16, "size": 8, "rule": "supervisor step1_result"},
+      {"name": "consumed_config_value", "offset": 24, "size": 8, "rule": "supervisor config_value"},
+      {"name": "step2_response_xor_digest", "offset": 32, "size": 8, "rule": "XOR of all 6 supervisor Step-2 response words"},
+      {
+        "name": "chain_xor_digest",
+        "offset": 40,
+        "size": 8,
+        "rule": "supervisor Step-1 response XOR ^ u64(supervisor selector) ^ supervisor config_value"
+      }
+    ]
+  },
+  "service": {
+    "step1": "validate seeded operand against Ring 0 shadow before computing operand + 1",
+    "step2": "validate full request and Step-1 evidence before calling Odin",
+    "selector_values": {"0": 4096, "1": 2},
+    "checksum_authorizes_dispatch": false
+  },
+  "non_goals": [
+    "public syscall ABI",
+    "arbitrary pointers",
+    "variable lengths",
+    "user-selected operations",
+    "dynamic allocation",
+    "new mappings",
+    "third session",
+    "processes",
+    "scheduler"
+  ]
+}

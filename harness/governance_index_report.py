@@ -59,6 +59,7 @@ class ContractSummary:
     path: str
     version: str
     role: str
+    proposed: bool = False
 
 
 @dataclass(frozen=True)
@@ -176,17 +177,15 @@ def _registered_validator_lines(validators: tuple[str, ...]) -> list[str]:
 
 
 def _active_contract_lines(contracts: tuple[ContractSummary, ...]) -> list[str]:
-    return [
-        "## Active contracts",
-        "",
-        "| Path | Version | Role |",
-        "| --- | --- | --- |",
-        *[
+    lines = []
+    for proposed, heading in ((False, "Active contracts"), (True, "Proposed contracts")):
+        rows = [
             f"| `{contract.path}` | `{contract.version}` | {contract.role} |"
-            for contract in contracts
-        ],
-        "",
-    ]
+            for contract in contracts if contract.proposed == proposed
+        ]
+        if rows or not proposed:
+            lines.extend([f"## {heading}", "", "| Path | Version | Role |", "| --- | --- | --- |", *rows, ""])
+    return lines
 
 
 def _schema_lines(schemas: tuple[SchemaSummary, ...]) -> list[str]:
@@ -281,6 +280,7 @@ def _contract_summary(root: Path, path: Path) -> ContractSummary:
         path=_relative_path(root, path),
         version=str(data.get("version", "unknown")),
         role=CONTRACT_ROLES.get(path.name, _role_from_filename(path.name)),
+        proposed=data.get("status") == "proposed",
     )
 
 

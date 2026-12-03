@@ -129,6 +129,14 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 | `contracts/syscall_class_contract.v0.json` | `0` | syscall class contract |
 | `contracts/syscall_table_contract.v0.json` | `0` | syscall table contract |
 
+## Proposed contracts
+
+| Path | Version | Role |
+| --- | --- | --- |
+| `contracts/bounded_repeated_user_session_contract.v1.json` | `2` | bounded repeated user session contract.v1 |
+| `contracts/fixed_user_execution_context_contract.v1.json` | `1` | fixed user execution context contract.v1 |
+| `contracts/fixed_user_request_boundary_contract.v2.json` | `2` | fixed user request boundary contract.v2 |
+
 ## Schemas
 
 | Path | Title |
@@ -137,6 +145,7 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 | `schemas/bounded_page_fault_contract.schema.json` | bounded_page_fault_contract.schema.json |
 | `schemas/bounded_privilege_transition_probe_contract.schema.json` | KOZO bounded privilege-transition probe contract |
 | `schemas/bounded_repeated_user_session_contract.schema.json` | KOZO bounded repeated user session contract |
+| `schemas/bounded_repeated_user_session_contract.v1.schema.json` | Proposed bounded repeated user session contract.v1 |
 | `schemas/bounded_user_exception_recovery_contract.schema.json` | bounded_user_exception_recovery_contract.schema.json |
 | `schemas/bounded_user_response_consumption_contract.schema.json` | KOZO bounded user response consumption contract |
 | `schemas/controlled_runtime_loop_contract.schema.json` | KOZO controlled runtime loop contract |
@@ -144,9 +153,11 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 | `schemas/first_governed_runtime_capability.schema.json` | KOZO first governed runtime capability |
 | `schemas/fixed_rust_user_execution_contract.schema.json` | fixed_rust_user_execution_contract.schema.json |
 | `schemas/fixed_user_execution_context_contract.schema.json` | KOZO fixed user execution context governance contract |
+| `schemas/fixed_user_execution_context_contract.v1.schema.json` | Proposed fixed user execution context contract.v1 |
 | `schemas/fixed_user_mapping_foundation.schema.json` | KOZO fixed user-mapping foundation contract |
 | `schemas/fixed_user_request_boundary_contract.schema.json` | KOZO fixed user request boundary contract |
 | `schemas/fixed_user_request_boundary_contract.v1.schema.json` | fixed_user_request_boundary_contract.v1.schema.json |
+| `schemas/fixed_user_request_boundary_contract.v2.schema.json` | Proposed fixed user request boundary contract.v2 |
 | `schemas/fixed_user_runtime_status_service_contract.schema.json` | KOZO fixed user runtime status service contract |
 | `schemas/kozo_abi_manifest.schema.json` | kozo_abi_manifest.schema.json |
 | `schemas/latest_verify.schema.json` | latest_verify.schema.json |
