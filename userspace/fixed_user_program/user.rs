@@ -13,8 +13,11 @@ const REQUEST: usize = 0x0000_4000_0000_1000;
 const RESPONSE: usize = 0x0000_4000_0000_1080;
 const CONSUMPTION: usize = 0x0000_4000_0000_1100;
 const ARGUMENT_SCRATCH: usize = 0x0000_4000_0000_1130;
-const ARGUMENT: u64 = 7;
-const WIRE_VERSION: u64 = 2;
+const DEPENDENT_QUERY: usize = REQUEST + 0x180;
+const CONFIG_RESPONSE: usize = REQUEST + 0x1c0;
+const FINAL_RECORD: usize = REQUEST + 0x200;
+const WIRE_VERSION: u64 = 3;
+const CONFIG_HEADER: u64 = WIRE_VERSION | (3 << 32);
 const REQUEST_ID: u64 = 2;
 const REQUEST_BYTES: u64 = 40;
 const RESPONSE_BYTES: u64 = 96;
@@ -44,17 +47,61 @@ pub unsafe extern "C" fn kozo_rust_user_response_entry() -> u32 {
     if !response_is_valid(&response, argument) {
         return INVALID;
     }
-    write_consumption(consumption_words(&response));
+    let consumption = consumption_words(&response);
+    write_consumption(consumption);
+    let query = dependent_query(response[11], consumption[4]);
+    for (index, word) in query.iter().enumerate() {
+        write_volatile((DEPENDENT_QUERY as *mut u64).add(index), *word);
+    }
+    abi::K_OK
+}
+
+#[inline(always)]
+fn dependent_query(result: u64, parent: u64) -> [u64; 5] {
+    let selector = result & 1;
+    [CONFIG_HEADER, selector, result, parent, CONFIG_HEADER ^ selector ^ result ^ parent]
+}
+
+#[inline(always)]
+fn final_record(result: u64, parent: u64, response: &[u64; 6]) -> Option<[u64; 6]> {
+    let selector = result & 1;
+    let value = if selector == 0 { 4096 } else { 2 };
+    if response[0] != CONFIG_HEADER || response[1] != (selector << 32) | u64::from(abi::K_OK)
+        || response[2] != value || response[3] != parent || response[4] != 0 || response[5] != 0 {
+        return None;
+    }
+    let digest = response.iter().fold(0, |sum, word| sum ^ word);
+    Some([CONFIG_HEADER, selector | (1 << 32), result, value, digest, parent ^ selector ^ value])
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn kozo_rust_user_final_entry() -> u32 {
+    if !at_cpl3() {
+        return INVALID;
+    }
+    let first = read_response();
+    if !response_is_valid(&first, read_argument_scratch()) {
+        return INVALID;
+    }
+    let mut second = [0; 6];
+    for (index, word) in second.iter_mut().enumerate() {
+        *word = read_volatile((CONFIG_RESPONSE as *const u64).add(index));
+    }
+    let Some(record) = final_record(first[11], consumption_words(&first)[4], &second) else {
+        return INVALID;
+    };
+    for (index, word) in record.iter().enumerate() {
+        write_volatile((FINAL_RECORD as *mut u64).add(index), *word);
+    }
     abi::K_OK
 }
 
 #[inline(always)]
 unsafe fn construct_request() {
-    let words = request_words(ARGUMENT);
+    let words = request_words(read_argument_scratch());
     for index in 0..5 {
         write_volatile((REQUEST as *mut u64).add(index), words[index]);
     }
-    write_volatile(ARGUMENT_SCRATCH as *mut u64, ARGUMENT);
 }
 
 #[inline(always)]
@@ -200,12 +247,12 @@ mod tests {
     use super::*;
 
     fn response(argument: u64) -> [u64; 12] {
-        [2 | (2 << 32), 96 << 32, 1, 5, 63, 4096, 3, 3, 6, 127, 0, argument + 1]
+        [3 | (2 << 32), 96 << 32, 1, 5, 63, 4096, 3, 3, 6, 127, 0, argument + 1]
     }
 
     #[test]
     fn request_has_exact_wire_fields() {
-        assert_eq!(request_words(7), [2 | (2 << 32), 40 | (96 << 32), 1, 7, 0]);
+        assert_eq!(request_words(7), [3 | (2 << 32), 40 | (96 << 32), 1, 7, 0]);
     }
 
     #[test]
@@ -233,5 +280,24 @@ mod tests {
         assert_eq!(core::mem::size_of_val(&record), 48);
         assert_eq!([record[0], record[1], record[2], record[3], record[5]],
                    [1 | (1 << 32), 48, 1, 63, 0]);
+    }
+
+    #[test]
+    fn both_dependent_queries_bind_every_config_response_word() {
+        for (result, selector, value) in [(8, 0, 4096), (9, 1, 2)] {
+            let parent = consumption_words(&response(result - 1))[4];
+            let query = dependent_query(result, parent);
+            assert_eq!(query, [CONFIG_HEADER, selector, result, parent,
+                               CONFIG_HEADER ^ selector ^ result ^ parent]);
+            let valid = [CONFIG_HEADER, selector << 32, value, parent, 0, 0];
+            assert_eq!(final_record(result, parent, &valid), Some([CONFIG_HEADER, selector | 1 << 32,
+                       result, value, CONFIG_HEADER ^ (selector << 32) ^ value ^ parent,
+                       parent ^ selector ^ value]));
+            for index in 0..6 {
+                let mut invalid = valid;
+                invalid[index] ^= 1;
+                assert!(final_record(result, parent, &invalid).is_none());
+            }
+        }
     }
 }

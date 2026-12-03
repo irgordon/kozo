@@ -82,3 +82,17 @@ Safe rejection also clears and reads back both complete fixed user pages and
 all fixed supervisor transaction storage, in addition to the 128-byte context.
 The supervisor hardware frame remains on its return stack for inspection.
 An unsafe mapping takes the emergency terminal path without a cleanup claim.
+
+## Amendment: production page identity for wire format 3
+
+Wire format 2 retains the exact production-page comparison against
+`99d3912a63fbb614f853b83992ec5387b92c7e54`. The additional CPL3
+consumer in ADR 0025 necessarily changes that page. Qualification of wire
+format 3 instead requires an independently reviewed, fixture-free wire-3
+reference: pin its source revision and SHA-256 of the **entire linked
+4,096-byte** `.user_probe_code` section. Rebuild the reference independently
+and require exact equality with both the pin and the production candidate.
+A missing or unreviewed pin blocks qualification. A candidate cannot supply
+its own expected digest. Neither protocol permits fixture symbols or enabled
+fault RIPs in production. Fault predicates and rejection outcomes do not
+change under this amendment.

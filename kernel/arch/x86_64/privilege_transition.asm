@@ -99,6 +99,7 @@ extern evaluate_bounded_user_argument
 extern boot_terminal_halt
 extern kozo_rust_user_request_entry
 extern kozo_rust_user_response_entry
+extern kozo_rust_user_final_entry
 
 %define PAGE_QWORDS (KOZO_PAGE_SIZE / 8)
 %define GDT_ENTRY_COUNT 7
@@ -235,6 +236,26 @@ user_rust_response_failed:
     mov qword [rdi + 80], USER_RESPONSE_CONTENT_INVALID
     jmp user_rust_response_interrupt
 user_response_consumer_end:
+
+global user_final_consumer_start, user_final_consumer_interrupt_return, user_final_consumer_end
+user_final_consumer_start:
+    call kozo_rust_user_final_entry
+    test eax, eax
+    jnz .failed
+    mov rax, USER_INITIAL_RSP
+    cmp rsp, rax
+    je .return
+.failed:
+    mov rdi, USER_PROBE_DATA_VA + 0x200
+    mov qword [rdi], 0
+.return:
+    mov rsp, USER_INITIAL_RSP
+    push qword USER_RFLAGS
+    popfq
+    int KOZO_PRIVILEGE_RETURN_VECTOR
+user_final_consumer_interrupt_return:
+    ud2
+user_final_consumer_end:
 
 section .bss
 alignb 16
