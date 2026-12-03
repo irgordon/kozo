@@ -7,6 +7,9 @@
   entries per successful session and clears the retained transaction before reuse.
 * The reviewed production-page pin is separate from wire 2. The published
   v1.2.0 release and the fixture-only exception boundary are unchanged.
+* Branch qualification at `6fb5eff`: CI `47025514568`, lint `47025539686`,
+  portability `47025561294`. Both registered QEMU profiles passed the chain
+  and exception controls; the downloaded CI ISO passed independent replay.
 
 ## Bounded page-fault recovery
 
