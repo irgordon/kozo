@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.0 - 2026-12-03
+
+**Status:** Release qualification.
+
+* Production wire version 3 adds a dependent configuration query to each
+  bounded user session. A fixture-only page-fault path can return failure to
+  the supervisor after verified cleanup. See [the release notes](docs/releases/v1.3.0.md).
+
 ## Bounded dependent service chain
 
 * Each fixed Rust session uses the first service result to select one of two

@@ -1,6 +1,10 @@
 # KOZO Roadmap
 
-Current development: bounded fixture CPL3 #UD supervisor recovery is
+Current qualification: v1.3.0 freezes runtime behavior at `449473a`
+for dry-run packaging of the fixture-only page-fault recovery and the
+production dependent service chain. No tag or publication is authorized.
+
+Historical development: bounded fixture CPL3 #UD supervisor recovery is
 implemented and hosted accepted under ADR 0022. CI `39076469379`, lint
 `39076469371`, and portability `39076469433` pass. Local QEMU 11.1.2 and
 hosted QEMU 8.2.2 each pass all 35 declared controls; downloaded evidence
@@ -9,7 +13,7 @@ this post-release implementation.
 The v1.2.0 dry run qualifies the runtime frozen at `6758df7`, including
 terminal cleanup under ADR 0023. It does not add page-fault recovery.
 
-Version: 1.1.0
+Historical roadmap baseline: 1.1.0
 Status: Published final feature release
 Release commit: a5226635be46c687299028b5244f808da67c0984
 Scope: Product direction and release gates from the published KOZO v1.1.0 baseline

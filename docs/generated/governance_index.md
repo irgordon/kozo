@@ -12,9 +12,9 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 
 ## Current version
 
-* Version: `v1.2.0`
-* Date: `2026-12-01`
-* Status: Release qualification; not tagged or published.
+* Version: `v1.3.0`
+* Date: `2026-12-03`
+* Status: Release qualification.
 
 ## Verification status
 

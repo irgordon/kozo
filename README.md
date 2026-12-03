@@ -13,9 +13,9 @@ that problem by keeping each runtime feature bounded, recording progress over
 the serial port, and checking source, kernel-binary, and QEMU evidence against
 machine-readable rules.
 
-**Current release:** [v1.1.0](https://github.com/irgordon/kozo/releases/tag/v1.1.0)
+**Published releases:** [KOZO on GitHub](https://github.com/irgordon/kozo/releases)
 
-[v1.2.0](docs/releases/v1.2.0.md) is in dry-run qualification. It is not a published release.
+See the [v1.3.0 notes](docs/releases/v1.3.0.md) for the wire-3 runtime and its limits.
 
 v1.0.2 was intentionally skipped. The new fixed execution context and bounded
 repeated session are feature additions, so they are published in v1.1.0.

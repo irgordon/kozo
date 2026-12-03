@@ -1,8 +1,8 @@
 {
-  "task_title": "Implement and qualify the wire-3 dependent service chain",
+  "task_title": "Qualify the v1.3.0 dry-run package",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "complete",
+  "plan_status": "approved",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -3876,6 +3876,22 @@
       ],
       "verification_refs": ["verification.tests_run[176]"],
       "failure_count": 1
+    },
+    {
+      "id": 110,
+      "title": "Qualify six v1.3.0 assets from the frozen runtime without publication",
+      "status": "pending",
+      "kind": "edit",
+      "files_expected": [
+        ".github/workflows/ci.yml", "CHANGELOG.md", "README.md", "docs/ROADMAP.md",
+        "docs/VALIDATION.md", "docs/releases/v1.3.0.md", "docs/generated/governance_index.md",
+        "release/version.txt", "release/release_files.v1.json", "tests/test_release_candidate_hardening.py",
+        "tasks/todo.json", "tasks/runtime.json", "artifacts/latest_verify.json",
+        "artifacts/runtime/boot_blocker_report.json", "artifacts/runtime/kernel_elf_report.json",
+        "artifacts/runtime/qemu_smoke.metadata.json", "artifacts/runtime/qemu_smoke.summary.txt"
+      ],
+      "verification_refs": ["verification.tests_run[177]"],
+      "failure_count": 0
     }
   ],
   "expected_outputs": [
@@ -4846,6 +4862,11 @@
         "tool": "dependent chain guest evidence",
         "command": "tests/run_dependent_service_chain.py positive boot and --negatives; existing exception control suites",
         "status": "branch_6fb5eff_qualified_ci_47025514568_lint_47025539686_portability_47025561294_both_profiles_6_frames_9_chain_negatives_35_ud_6_terminal_21_pf_and_link_gate_67_checks_52_markers_download_replayed"
+      },
+      {
+        "tool": "release package checks",
+        "command": "python3 -m unittest tests.test_release_candidate_hardening",
+        "status": "15_passed"
       }
     ],
     "logs": [

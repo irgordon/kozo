@@ -1,9 +1,9 @@
 {
   "artifact_version": "1",
-  "task_id": "kozo-dependent-service-chain-runtime",
-  "task_title": "Implement and qualify the wire-3 dependent service chain",
-  "plan_status": "complete",
-  "current_step_id": 109,
+  "task_id": "kozo-v1-3-0-dry-run",
+  "task_title": "Qualify the v1.3.0 dry-run package",
+  "plan_status": "approved",
+  "current_step_id": 110,
   "replan_required": false,
   "halted": false,
   "failure_state": {
