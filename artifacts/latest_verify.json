@@ -1,6 +1,6 @@
 {
   "artifact_version": "1",
-  "run_id": "verify-20261202T191258Z",
+  "run_id": "verify-20261203T030806Z",
   "status": "pass",
   "summary_code": "OK",
   "summary_subsystem": "generic",
@@ -493,9 +493,7 @@
   ],
   "failed_checks": [],
   "changed_files": [
-    "CHANGELOG.md",
-    "tasks/runtime.json",
-    "tasks/todo.json"
+    "docs/generated/governance_index.md"
   ],
   "evidence_files": [
     "artifacts/logs/odin-check.log",
@@ -510,7 +508,8 @@
     "artifacts/runtime/qemu_smoke.log",
     "artifacts/runtime/qemu_smoke.stderr.log",
     "artifacts/runtime/qemu_smoke.metadata.json",
-    "artifacts/runtime/qemu_smoke.summary.txt"
+    "artifacts/runtime/qemu_smoke.summary.txt",
+    "artifacts/logs/dependent-chain.json"
   ],
-  "generated_at": "2026-12-02T19:12:58Z"
+  "generated_at": "2026-12-03T03:08:06Z"
 }

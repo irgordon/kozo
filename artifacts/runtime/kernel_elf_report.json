@@ -27,7 +27,7 @@
   "runtime_progression_symbols": {
     "runtime_progression_entry": {
       "present": true,
-      "address": "0xffffffff80202800"
+      "address": "0xffffffff80202860"
     },
     "runtime_bootstrap_context": {
       "present": true,
@@ -46,7 +46,7 @@
     "symbols": {
       "controlled_runtime_loop": {
         "present": true,
-        "address": "0xffffffff80203f70"
+        "address": "0xffffffff80203fd0"
       },
       "runtime_loop_state": {
         "present": true,
@@ -77,20 +77,20 @@
     "backward_branch_present": true,
     "backward_branches": [
       {
-        "instruction_address": "0xffffffff80203fac",
-        "target_address": "0xffffffff80203f90"
+        "instruction_address": "0xffffffff8020400c",
+        "target_address": "0xffffffff80203ff0"
       },
       {
-        "instruction_address": "0xffffffff80203fe5",
-        "target_address": "0xffffffff80203f90"
+        "instruction_address": "0xffffffff80204045",
+        "target_address": "0xffffffff80203ff0"
       },
       {
-        "instruction_address": "0xffffffff80203fe7",
-        "target_address": "0xffffffff80203fbd"
+        "instruction_address": "0xffffffff80204047",
+        "target_address": "0xffffffff8020401d"
       },
       {
-        "instruction_address": "0xffffffff80203ff2",
-        "target_address": "0xffffffff80203f90"
+        "instruction_address": "0xffffffff80204052",
+        "target_address": "0xffffffff80203ff0"
       }
     ],
     "terminal_comparison_present": true
@@ -99,15 +99,15 @@
     "symbols": {
       "execute_first_governed_capability": {
         "present": true,
-        "address": "0xffffffff80202790"
+        "address": "0xffffffff802027f0"
       },
       "dispatch_runtime_capability": {
         "present": true,
-        "address": "0xffffffff802029e0"
+        "address": "0xffffffff80202a40"
       },
       "query_runtime_status": {
         "present": true,
-        "address": "0xffffffff80202f30"
+        "address": "0xffffffff80202f90"
       },
       "runtime_serial_write_capability_dispatch_marker": {
         "present": true,
@@ -200,39 +200,39 @@
       },
       "initialize_runtime_state_transition_cell": {
         "present": true,
-        "address": "0xffffffff80202760"
+        "address": "0xffffffff802027c0"
       },
       "execute_second_governed_capability": {
         "present": true,
-        "address": "0xffffffff80202880"
+        "address": "0xffffffff802028e0"
       },
       "dispatch_runtime_capability": {
         "present": true,
-        "address": "0xffffffff802029e0"
+        "address": "0xffffffff80202a40"
       },
       "dispatch_runtime_state_transition": {
         "present": true,
-        "address": "0xffffffff80203b00"
+        "address": "0xffffffff80203b60"
       },
       "transition_runtime_state": {
         "present": true,
-        "address": "0xffffffff80203e60"
+        "address": "0xffffffff80203ec0"
       },
       "runtime_state_cell_store": {
         "present": true,
-        "address": "0xffffffff80204440"
+        "address": "0xffffffff802044a0"
       },
       "runtime_state_cell_state": {
         "present": true,
-        "address": "0xffffffff802044c0"
+        "address": "0xffffffff80204520"
       },
       "runtime_state_cell_reserved": {
         "present": true,
-        "address": "0xffffffff80204560"
+        "address": "0xffffffff802045c0"
       },
       "runtime_state_cell_generation": {
         "present": true,
-        "address": "0xffffffff80204610"
+        "address": "0xffffffff80204670"
       },
       "runtime_serial_write_state_update_enter_marker": {
         "present": true,
@@ -261,23 +261,23 @@
     "symbols": {
       "initialize_fixed_user_mapping_tables": {
         "present": true,
-        "address": "0xffffffff802052c0"
+        "address": "0xffffffff80205320"
       },
       "validate_fixed_user_mapping_policy": {
         "present": true,
-        "address": "0xffffffff802056c9"
+        "address": "0xffffffff80205729"
       },
       "activate_fixed_user_mapping_root": {
         "present": true,
-        "address": "0xffffffff802058f4"
+        "address": "0xffffffff80205954"
       },
       "run_fixed_user_mapping_survival_probe": {
         "present": true,
-        "address": "0xffffffff8020592e"
+        "address": "0xffffffff8020598e"
       },
       "walk_page_mapping": {
         "present": true,
-        "address": "0xffffffff802057e1"
+        "address": "0xffffffff80205841"
       },
       "governed_pml4": {
         "present": true,
@@ -398,53 +398,61 @@
   },
   "bounded_privilege_transition_probe": {
     "symbols": {
+      "enter_user_with_clear_registers": {
+        "present": true,
+        "address": "0xffffffff80206a51"
+      },
+      "handle_fixed_user_final_consumption": {
+        "present": true,
+        "address": "0xffffffff802062f3"
+      },
       "initialize_privilege_transition": {
         "present": true,
-        "address": "0xffffffff802059c0"
+        "address": "0xffffffff80205a20"
       },
       "clear_privilege_transition_storage": {
         "present": true,
-        "address": "0xffffffff802059f4"
+        "address": "0xffffffff80205a54"
       },
       "initialize_governed_tss": {
         "present": true,
-        "address": "0xffffffff80205a67"
+        "address": "0xffffffff80205ac7"
       },
       "initialize_governed_gdt": {
         "present": true,
-        "address": "0xffffffff80205a8d"
+        "address": "0xffffffff80205aed"
       },
       "populate_tss_descriptor": {
         "present": true,
-        "address": "0xffffffff80205b13"
+        "address": "0xffffffff80205b73"
       },
       "load_governed_tss": {
         "present": true,
-        "address": "0xffffffff80205b70"
+        "address": "0xffffffff80205bd0"
       },
       "initialize_governed_idt": {
         "present": true,
-        "address": "0xffffffff80205b91"
+        "address": "0xffffffff80205bf1"
       },
       "set_idt_gate": {
         "present": true,
-        "address": "0xffffffff80205c75"
+        "address": "0xffffffff80205cd5"
       },
       "validate_privilege_transition_tables": {
         "present": true,
-        "address": "0xffffffff80205cb3"
+        "address": "0xffffffff80205d13"
       },
       "validate_privilege_return_gate": {
         "present": true,
-        "address": "0xffffffff80205de2"
+        "address": "0xffffffff80205e42"
       },
       "validate_user_probe_entry": {
         "present": true,
-        "address": "0xffffffff80205e2f"
+        "address": "0xffffffff80205e8f"
       },
       "enter_bounded_ring3_probe": {
         "present": true,
-        "address": "0xffffffff8020607d"
+        "address": "0xffffffff802060dd"
       },
       "governed_gdt": {
         "present": true,
@@ -496,35 +504,35 @@
       },
       "privilege_return_handler": {
         "present": true,
-        "address": "0xffffffff80206119"
+        "address": "0xffffffff80206183"
       },
       "handle_fixed_user_request": {
         "present": true,
-        "address": "0xffffffff8020615d"
+        "address": "0xffffffff802061d5"
       },
       "handle_fixed_user_response_consumption": {
         "present": true,
-        "address": "0xffffffff802061f0"
+        "address": "0xffffffff80206275"
       },
       "validate_ring3_request_frame": {
         "present": true,
-        "address": "0xffffffff802062b9"
+        "address": "0xffffffff802063b6"
       },
       "validate_ring3_response_frame": {
         "present": true,
-        "address": "0xffffffff802062cf"
+        "address": "0xffffffff802063cc"
       },
       "privilege_ring0_continuation": {
         "present": true,
-        "address": "0xffffffff80206d81"
+        "address": "0xffffffff80206c72"
       },
       "privilege_fault_sink": {
         "present": true,
-        "address": "0xffffffff80207782"
+        "address": "0xffffffff8020765e"
       },
       "privilege_double_fault_sink": {
         "present": true,
-        "address": "0xffffffff80207792"
+        "address": "0xffffffff8020766e"
       },
       "observed_governed_gdtr": {
         "present": true,
@@ -536,7 +544,7 @@
       },
       "observed_task_register": {
         "present": true,
-        "address": "0xffffffff802181e0"
+        "address": "0xffffffff802182a0"
       },
       "boot_terminal_halt": {
         "present": true,
@@ -624,63 +632,63 @@
       },
       "privilege_return_handler": {
         "present": true,
-        "address": "0xffffffff80206119"
+        "address": "0xffffffff80206183"
       },
       "handle_fixed_user_request": {
         "present": true,
-        "address": "0xffffffff8020615d"
+        "address": "0xffffffff802061d5"
       },
       "handle_fixed_user_response_consumption": {
         "present": true,
-        "address": "0xffffffff802061f0"
+        "address": "0xffffffff80206275"
       },
       "validate_ring3_request_frame": {
         "present": true,
-        "address": "0xffffffff802062b9"
+        "address": "0xffffffff802063b6"
       },
       "validate_fixed_user_buffer_ranges": {
         "present": true,
-        "address": "0xffffffff8020635e"
+        "address": "0xffffffff8020645b"
       },
       "copy_fixed_user_request_in": {
         "present": true,
-        "address": "0xffffffff802064c4"
+        "address": "0xffffffff802065dd"
       },
       "validate_fixed_user_request": {
         "present": true,
-        "address": "0xffffffff8020651b"
+        "address": "0xffffffff80206634"
       },
       "build_fixed_user_runtime_status_response": {
         "present": true,
-        "address": "0xffffffff802065d5"
+        "address": "0xffffffff802066fe"
       },
       "validate_fixed_user_response": {
         "present": true,
-        "address": "0xffffffff802066ba"
+        "address": "0xffffffff802067e3"
       },
       "copy_fixed_user_response_out": {
         "present": true,
-        "address": "0xffffffff80206771"
+        "address": "0xffffffff8020689a"
       },
       "validate_fixed_user_response_readback": {
         "present": true,
-        "address": "0xffffffff80206800"
+        "address": "0xffffffff80206929"
       },
       "clear_fixed_user_request_buffers": {
         "present": true,
-        "address": "0xffffffff80206b98"
+        "address": "0xffffffff80206b8f"
       },
       "fixed_user_session_storage_is_zero": {
         "present": true,
-        "address": "0xffffffff80206c68"
+        "address": "0xffffffff80206bde"
       },
       "fixed_user_buffers_are_zero": {
         "present": true,
-        "address": "0xffffffff80206ca4"
+        "address": "0xffffffff80206bfc"
       },
       "privilege_ring0_continuation": {
         "present": true,
-        "address": "0xffffffff80206d81"
+        "address": "0xffffffff80206c72"
       },
       "runtime_serial_write_user_request_copy_in_marker": {
         "present": true,
@@ -732,7 +740,7 @@
       },
       "fixed_user_request_success_state": {
         "present": true,
-        "address": "0xffffffff802181d0"
+        "address": "0xffffffff80218290"
       }
     },
     "request_shadow": {
@@ -772,13 +780,37 @@
     "copy_out_memory_move_count": 24,
     "readback_memory_move_count": 24,
     "clear_memory_move_count": 2,
-    "clear_stosq_count": 7,
+    "clear_stosq_count": 3,
     "post_clear_zero_validation_present": true,
     "fixed_continuation_jump_present": true,
     "prohibited_boundary_instructions": []
   },
   "bounded_user_response_consumption": {
     "symbols": {
+      "enter_user_with_clear_registers": {
+        "present": true,
+        "address": "0xffffffff80206a51"
+      },
+      "resume_user_at_fixed_target": {
+        "present": true,
+        "address": "0xffffffff80206a30"
+      },
+      "service_dependent_query": {
+        "present": true,
+        "address": "0xffffffff80207f7d"
+      },
+      "handle_fixed_user_final_consumption": {
+        "present": true,
+        "address": "0xffffffff802062f3"
+      },
+      "validate_final_chain": {
+        "present": true,
+        "address": "0xffffffff802080c8"
+      },
+      "clear_fixed_user_reused_storage": {
+        "present": true,
+        "address": "0xffffffff80206ba7"
+      },
       "user_response_consumer_start": {
         "present": true,
         "address": "0xffffffff8020905b"
@@ -793,59 +825,59 @@
       },
       "privilege_return_handler": {
         "present": true,
-        "address": "0xffffffff80206119"
+        "address": "0xffffffff80206183"
       },
       "handle_fixed_user_request": {
         "present": true,
-        "address": "0xffffffff8020615d"
+        "address": "0xffffffff802061d5"
       },
       "handle_fixed_user_response_consumption": {
         "present": true,
-        "address": "0xffffffff802061f0"
+        "address": "0xffffffff80206275"
       },
       "validate_ring3_response_frame": {
         "present": true,
-        "address": "0xffffffff802062cf"
+        "address": "0xffffffff802063cc"
       },
       "prepare_user_response_resume": {
         "present": true,
-        "address": "0xffffffff802068a6"
+        "address": "0xffffffff802069cf"
       },
       "resume_fixed_user_response_consumer": {
         "present": true,
-        "address": "0xffffffff802069ed"
+        "address": "0xffffffff80206a26"
       },
       "validate_user_visible_response": {
         "present": true,
-        "address": "0xffffffff80206a1c"
+        "address": "0xffffffff80206a7b"
       },
       "copy_fixed_user_consumption_record": {
         "present": true,
-        "address": "0xffffffff80206a2e"
+        "address": "0xffffffff80206a8d"
       },
       "validate_fixed_user_consumption_record": {
         "present": true,
-        "address": "0xffffffff80206a8d"
+        "address": "0xffffffff80206aec"
       },
       "clear_fixed_user_response_transaction": {
         "present": true,
-        "address": "0xffffffff80206b29"
+        "address": "0xffffffff80206b88"
       },
       "fixed_user_session_storage_is_zero": {
         "present": true,
-        "address": "0xffffffff80206c68"
+        "address": "0xffffffff80206bde"
       },
       "fixed_user_response_matches_shadow": {
         "present": true,
-        "address": "0xffffffff802069af"
+        "address": "0xffffffff802069e8"
       },
       "fixed_user_transaction_phase": {
         "present": true,
-        "address": "0xffffffff80218120"
+        "address": "0xffffffff802181e8"
       },
       "fixed_user_transaction_phase_end": {
         "present": true,
-        "address": "0xffffffff80218128"
+        "address": "0xffffffff802181f0"
       },
       "fixed_user_consumption_shadow": {
         "present": true,
@@ -869,14 +901,14 @@
       },
       "privilege_ring0_continuation": {
         "present": true,
-        "address": "0xffffffff80206d81"
+        "address": "0xffffffff80206c72"
       }
     },
     "transaction_phase": {
       "start_symbol": "fixed_user_transaction_phase",
       "end_symbol": "fixed_user_transaction_phase_end",
-      "start_address": "0xffffffff80218120",
-      "end_address": "0xffffffff80218128",
+      "start_address": "0xffffffff802181e8",
+      "end_address": "0xffffffff802181f0",
       "size_bytes": 8,
       "required_size_bytes": 8,
       "required_alignment_bytes": 8,
@@ -897,13 +929,14 @@
     "consumer_record_store_count": 0,
     "consumer_second_interrupt_present": true,
     "resume_iretq_present": true,
-    "total_iretq_count": 2,
+    "total_iretq_count": 1,
     "initial_interrupt_present": true,
     "first_handler_resume_call_order_valid": true,
     "second_handler_call_order_valid": true,
+    "final_handler_call_order_valid": true,
     "record_copy_memory_move_count": 13,
     "response_revalidation_compare_count": 1,
-    "response_clear_stosq_count": 5,
+    "response_clear_stosq_count": 3,
     "response_clear_zero_validation_present": true,
     "fixed_continuation_jump_present": true,
     "prohibited_instructions": []
@@ -912,43 +945,43 @@
     "symbols": {
       "evaluate_bounded_user_argument": {
         "present": true,
-        "address": "0xffffffff80200930"
+        "address": "0xffffffff80200990"
       },
       "validate_fixed_user_argument_result": {
         "present": true,
-        "address": "0xffffffff802066dc"
+        "address": "0xffffffff80206805"
       },
       "runtime_progression_entry": {
         "present": true,
-        "address": "0xffffffff80202800"
+        "address": "0xffffffff80202860"
       },
       "execute_runtime_status_boundaries": {
         "present": true,
-        "address": "0xffffffff802028f0"
+        "address": "0xffffffff80202950"
       },
       "collect_runtime_status": {
         "present": true,
-        "address": "0xffffffff80203090"
+        "address": "0xffffffff802030f0"
       },
       "validate_runtime_status_snapshot": {
         "present": true,
-        "address": "0xffffffff80203550"
+        "address": "0xffffffff802035b0"
       },
       "clear_runtime_status_snapshot": {
         "present": true,
-        "address": "0xffffffff80203680"
+        "address": "0xffffffff802036e0"
       },
       "build_internal_runtime_status_response": {
         "present": true,
-        "address": "0xffffffff80203880"
+        "address": "0xffffffff802038e0"
       },
       "execute_fixed_user_runtime_status_transaction": {
         "present": true,
-        "address": "0xffffffff80205fbf"
+        "address": "0xffffffff8020601f"
       },
       "enter_bounded_ring3_probe": {
         "present": true,
-        "address": "0xffffffff8020607d"
+        "address": "0xffffffff802060dd"
       },
       "runtime_status_snapshot": {
         "present": true,
@@ -956,19 +989,19 @@
       },
       "runtime_status_snapshot_fields_are_valid": {
         "present": true,
-        "address": "0xffffffff80206571"
+        "address": "0xffffffff8020669a"
       },
       "build_fixed_user_runtime_status_response": {
         "present": true,
-        "address": "0xffffffff802065d5"
+        "address": "0xffffffff802066fe"
       },
       "fixed_user_response_fields_are_valid": {
         "present": true,
-        "address": "0xffffffff802066f9"
+        "address": "0xffffffff80206822"
       },
       "fixed_user_response_digest": {
         "present": true,
-        "address": "0xffffffff80206af9"
+        "address": "0xffffffff80206b58"
       },
       "runtime_serial_write_user_runtime_status_service_enter_marker": {
         "present": true,
@@ -1049,19 +1082,24 @@
     "result_validator_present": true
   },
   "fixed_rust_user_execution": {
-    "source_sha256": "2d114a61ebbcb446a56a236a81166eeba73fc929d37cfbc0ab0d660cfd8bbacd",
+    "source_sha256": "73d7f8dcfa3bbd29162fb11b0a1a7172e1d450c988be55a0d998d69b135dc580",
     "object": {
       "architecture": "x86_64",
-      "allocated_bytes": 480,
+      "allocated_bytes": 1112,
       "entrypoints": {
         "kozo_rust_user_request_entry": {
-          "size_bytes": 123,
-          "section_index": 4,
+          "size_bytes": 115,
+          "section_index": 5,
           "offset": 0
         },
         "kozo_rust_user_response_entry": {
-          "size_bytes": 349,
-          "section_index": 5,
+          "size_bytes": 447,
+          "section_index": 6,
+          "offset": 0
+        },
+        "kozo_rust_user_final_entry": {
+          "size_bytes": 542,
+          "section_index": 4,
           "offset": 0
         }
       },
@@ -1071,26 +1109,33 @@
     "linked": {
       "entries": {
         "kozo_rust_user_request_entry": {
-          "address": "0xffffffff802090c8",
-          "size_bytes": 123,
+          "address": "0xffffffff80209316",
+          "size_bytes": 115,
           "inside_user_page": true,
           "matches_object": true
         },
         "kozo_rust_user_response_entry": {
-          "address": "0xffffffff80209143",
-          "size_bytes": 349,
+          "address": "0xffffffff80209389",
+          "size_bytes": 447,
+          "inside_user_page": true,
+          "matches_object": true
+        },
+        "kozo_rust_user_final_entry": {
+          "address": "0xffffffff802090f8",
+          "size_bytes": 542,
           "inside_user_page": true,
           "matches_object": true
         }
       },
       "page_size": 4096,
       "page_flags": 6,
-      "object_sha256": "9610ed2059a5fc63f3d3aa9435ac2ba6bd91e1958d5a75c6a609d1f863ce9ab6"
+      "object_sha256": "3568d61b869dd7a711ae7147e728ebc8d5b882f135d7a7499db5a8dfa28fe31d"
     },
     "machine": {
       "kozo_rust_user_request_entry": {
         "instruction_count": 27,
         "stack_peak_bytes": 56,
+        "checked_result_in_register": false,
         "nested_call_count": 0,
         "cpl_read_present": true,
         "unsupported_instructions": [],
@@ -1100,8 +1145,37 @@
         ]
       },
       "kozo_rust_user_response_entry": {
-        "instruction_count": 73,
+        "instruction_count": 92,
         "stack_peak_bytes": 160,
+        "checked_result_in_register": true,
+        "nested_call_count": 0,
+        "cpl_read_present": true,
+        "unsupported_instructions": [],
+        "compared_stack_offsets": [
+          64,
+          72,
+          80,
+          88,
+          96,
+          104,
+          112,
+          120,
+          128,
+          136,
+          144
+        ],
+        "copy_bounds": [
+          12,
+          65535,
+          12,
+          6,
+          40
+        ]
+      },
+      "kozo_rust_user_final_entry": {
+        "instruction_count": 116,
+        "stack_peak_bytes": 208,
+        "checked_result_in_register": true,
         "nested_call_count": 0,
         "cpl_read_present": true,
         "unsupported_instructions": [],
@@ -1112,24 +1186,31 @@
           32,
           40,
           48,
-          56,
           64,
           72,
           80,
           88,
-          96
+          96,
+          104,
+          112,
+          120,
+          128,
+          136,
+          144
         ],
         "copy_bounds": [
           12,
           65535,
+          48,
           12,
-          6
+          48
         ]
       }
     },
     "adapter_calls": {
       "user_privilege_probe_start": true,
-      "user_response_consumer_start": true
+      "user_response_consumer_start": true,
+      "user_final_consumer_start": true
     }
   },
   "bounded_user_exception_recovery": {
@@ -1141,7 +1222,7 @@
     "authorized_pf_rip": 0,
     "pf_entry_latches_cr2": true,
     "fixture_symbols": [],
-    "user_page_sha256": "687c74c3aa81950cc0309d39bc9033a3ed6306a87daa67aaaa46ac51f5bc7613",
+    "user_page_sha256": "8102ec7682587a809fb86d84cf1a2cd1f6b277ccc70efa3e6e35b9325eaa195e",
     "handler_exact_rip_check": true,
     "handler_enumerated_rflags_check": true,
     "int_0x81_exact_rflags_check": true
@@ -1150,62 +1231,62 @@
     "symbols": {
       "execute_fixed_user_runtime_status_transaction": {
         "present": true,
-        "address": "0xffffffff80205fbf"
+        "address": "0xffffffff8020601f"
       },
       "initialize_fixed_user_execution_context": {
         "present": true,
-        "address": "0xffffffff80206e98"
+        "address": "0xffffffff80206d89"
       },
       "validate_fixed_user_execution_context_ready": {
         "present": true,
-        "address": "0xffffffff80206ec2"
+        "address": "0xffffffff80206db3"
       },
       "activate_fixed_user_execution_context": {
         "present": true,
-        "address": "0xffffffff80206ef2"
+        "address": "0xffffffff80206de3"
       },
       "record_fixed_user_context_transition": {
         "present": true,
-        "address": "0xffffffff80206f17"
+        "address": "0xffffffff80206e08"
       },
       "validate_fixed_user_context_return": {
         "present": true,
-        "address": "0xffffffff80206fa4"
+        "address": "0xffffffff80206e73"
       },
       "commit_fixed_user_context_result": {
         "present": true,
-        "address": "0xffffffff80206fe4"
+        "address": "0xffffffff80206eb3"
       },
       "clear_fixed_user_execution_context": {
         "present": true,
-        "address": "0xffffffff8020704b"
+        "address": "0xffffffff80206f1a"
       },
       "validate_fixed_user_execution_context_cleared": {
         "present": true,
-        "address": "0xffffffff8020707c"
+        "address": "0xffffffff80206f4b"
       },
       "fixed_user_context": {
         "present": true,
-        "address": "0xffffffff80218130"
+        "address": "0xffffffff802181f0"
       },
       "fixed_user_context_end": {
         "present": true,
-        "address": "0xffffffff802181b0"
+        "address": "0xffffffff80218270"
       },
       "fixed_user_context_result": {
         "present": true,
-        "address": "0xffffffff802181b0"
+        "address": "0xffffffff80218270"
       },
       "fixed_user_context_result_end": {
         "present": true,
-        "address": "0xffffffff802181d0"
+        "address": "0xffffffff80218290"
       }
     },
     "context": {
       "start_symbol": "fixed_user_context",
       "end_symbol": "fixed_user_context_end",
-      "start_address": "0xffffffff80218130",
-      "end_address": "0xffffffff802181b0",
+      "start_address": "0xffffffff802181f0",
+      "end_address": "0xffffffff80218270",
       "size_bytes": 128,
       "required_size_bytes": 128,
       "required_alignment_bytes": 16,
@@ -1219,8 +1300,8 @@
     "result": {
       "start_symbol": "fixed_user_context_result",
       "end_symbol": "fixed_user_context_result_end",
-      "start_address": "0xffffffff802181b0",
-      "end_address": "0xffffffff802181d0",
+      "start_address": "0xffffffff80218270",
+      "end_address": "0xffffffff80218290",
       "size_bytes": 32,
       "required_size_bytes": 32,
       "required_alignment_bytes": 8,
@@ -1274,8 +1355,8 @@
         "end_address": "0xffffffff8021b000"
       },
       "fixed_user_transaction_phase": {
-        "start_address": "0xffffffff80218120",
-        "end_address": "0xffffffff80218128"
+        "start_address": "0xffffffff802181e8",
+        "end_address": "0xffffffff802181f0"
       },
       "governed_gdt": {
         "start_address": "0xffffffff80213000",
@@ -1294,7 +1375,7 @@
         "end_address": "0xffffffff802130a8"
       },
       "post_context_runtime_state": {
-        "start_address": "0xffffffff802181d0",
+        "start_address": "0xffffffff80218290",
         "end_address": "0xffffffff80219000"
       },
       "privilege_return_stack": {
@@ -1313,91 +1394,91 @@
     "symbols": {
       "execute_runtime_status_boundaries": {
         "present": true,
-        "address": "0xffffffff802028f0"
+        "address": "0xffffffff80202950"
       },
       "execute_bounded_repeated_user_sessions": {
         "present": true,
-        "address": "0xffffffff80202990"
+        "address": "0xffffffff802029f0"
       },
       "execute_first_bounded_user_session": {
         "present": true,
-        "address": "0xffffffff80202a60"
+        "address": "0xffffffff80202ac0"
       },
       "execute_second_bounded_user_session": {
         "present": true,
-        "address": "0xffffffff80202a90"
+        "address": "0xffffffff80202af0"
       },
       "initialize_repeated_session_coordinator": {
         "present": true,
-        "address": "0xffffffff80203050"
+        "address": "0xffffffff802030b0"
       },
       "execute_fixed_user_session": {
         "present": true,
-        "address": "0xffffffff80202ac0"
+        "address": "0xffffffff80202b20"
       },
       "begin_fixed_user_session": {
         "present": true,
-        "address": "0xffffffff80202bc0"
+        "address": "0xffffffff80202c20"
       },
       "fixed_user_session_succeeds": {
         "present": true,
-        "address": "0xffffffff80202ca0"
+        "address": "0xffffffff80202d00"
       },
       "complete_fixed_user_session": {
         "present": true,
-        "address": "0xffffffff80202d00"
+        "address": "0xffffffff80202d60"
       },
       "prepare_next_fixed_user_session": {
         "present": true,
-        "address": "0xffffffff80202da0"
+        "address": "0xffffffff80202e00"
       },
       "finalize_repeated_session_coordinator": {
         "present": true,
-        "address": "0xffffffff80202e30"
+        "address": "0xffffffff80202e90"
       },
       "reset_completed_fixed_user_session": {
         "present": true,
-        "address": "0xffffffff80202ed0"
+        "address": "0xffffffff80202f30"
       },
       "reset_fixed_user_context_for_reuse": {
         "present": true,
-        "address": "0xffffffff80202f90"
+        "address": "0xffffffff80202ff0"
       },
       "execute_fixed_user_runtime_status_transaction": {
         "present": true,
-        "address": "0xffffffff80205fbf"
+        "address": "0xffffffff8020601f"
       },
       "validate_fixed_user_context_success_result": {
         "present": true,
-        "address": "0xffffffff802076f4"
+        "address": "0xffffffff802075d0"
       },
       "validate_fixed_user_session_cleanup": {
         "present": true,
-        "address": "0xffffffff802075ee"
+        "address": "0xffffffff802074ca"
       },
       "reset_fixed_user_context_result": {
         "present": true,
-        "address": "0xffffffff802075d7"
+        "address": "0xffffffff802074b3"
       },
       "reset_fixed_user_execution_context_for_reuse": {
         "present": true,
-        "address": "0xffffffff8020763a"
+        "address": "0xffffffff80207516"
       },
       "validate_fixed_user_session_reset_state": {
         "present": true,
-        "address": "0xffffffff8020765b"
+        "address": "0xffffffff80207537"
       },
       "validate_fixed_user_session_identity_sequence": {
         "present": true,
-        "address": "0xffffffff802074a2"
+        "address": "0xffffffff8020737e"
       },
       "invalidate_fixed_user_session_state": {
         "present": true,
-        "address": "0xffffffff80207693"
+        "address": "0xffffffff8020756f"
       },
       "execute_first_governed_capability": {
         "present": true,
-        "address": "0xffffffff80202790"
+        "address": "0xffffffff802027f0"
       },
       "repeated_user_session_coordinator": {
         "present": true,
@@ -1427,16 +1508,16 @@
     "later_capability_gate_valid": true,
     "coordinator_backward_branches": [
       {
-        "instruction_address": "0xffffffff802029b7",
-        "target_address": "0xffffffff802029a6"
+        "instruction_address": "0xffffffff80202a17",
+        "target_address": "0xffffffff80202a06"
       },
       {
-        "instruction_address": "0xffffffff802029cb",
-        "target_address": "0xffffffff802029a6"
+        "instruction_address": "0xffffffff80202a2b",
+        "target_address": "0xffffffff80202a06"
       },
       {
-        "instruction_address": "0xffffffff802029d5",
-        "target_address": "0xffffffff802029a6"
+        "instruction_address": "0xffffffff80202a35",
+        "target_address": "0xffffffff80202a06"
       }
     ]
   },
@@ -1449,8 +1530,8 @@
       "offset": "0x1000",
       "virtual_address": "0xffffffff80200000",
       "physical_address": "0x200000",
-      "file_size": "0x82a9",
-      "memory_size": "0x82a9",
+      "file_size": "0x87b9",
+      "memory_size": "0x87b9",
       "alignment": "0x1000"
     },
     {
@@ -1469,8 +1550,8 @@
       "offset": "0xb000",
       "virtual_address": "0xffffffff8020a000",
       "physical_address": "0x20a000",
-      "file_size": "0x1bbc",
-      "memory_size": "0x1bbc",
+      "file_size": "0x1bd4",
+      "memory_size": "0x1bd4",
       "alignment": "0x1000"
     },
     {
@@ -1490,7 +1571,7 @@
       "virtual_address": "0xffffffff8020d000",
       "physical_address": "0x20d000",
       "file_size": "0x0",
-      "memory_size": "0xb228",
+      "memory_size": "0xb2e8",
       "alignment": "0x1000"
     },
     {
