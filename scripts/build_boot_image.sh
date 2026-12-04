@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUNTIME_DIR="${KOZO_RUNTIME_OUTPUT:-$ROOT/artifacts/runtime}"
+[[ "$RUNTIME_DIR" == /* ]] || RUNTIME_DIR="$PWD/$RUNTIME_DIR"
 BOOT_IMAGE_DIR="$RUNTIME_DIR/boot_image"
 WORK_DIR="$BOOT_IMAGE_DIR/work"
 IMAGE_ROOT="$BOOT_IMAGE_DIR/image-root"
@@ -116,12 +117,16 @@ build_kernel_objects() {
   python3 "$ROOT/scripts/build_fixed_rust_user.py" "$WORK_DIR/fixed_user.o" "${rust_options[@]}"
   "$ROOT/scripts/build_odin_object.sh" "$WORK_DIR/kernel.o" "$ROOT/kernel" \
     "-target:$BRIDGE_TARGET" \
-    -disable-red-zone
-  nasm -I "$ROOT/" -f elf64 "$ROOT/kernel/arch/x86_64/boot.asm" -o "$WORK_DIR/boot.o"
-  nasm -I "$ROOT/" -f elf64 "$ROOT/kernel/arch/x86_64/paging.asm" -o "$WORK_DIR/paging.o"
-  nasm -I "$ROOT/" "${assembly_options[@]}" -f elf64 "$ROOT/kernel/arch/x86_64/privilege_transition.asm" -o "$WORK_DIR/privilege_transition.o"
-  nasm -f elf64 "$ROOT/kernel/arch/x86_64/syscall.asm" -o "$WORK_DIR/syscall.o"
-  nasm -f elf64 "$ROOT/kernel/arch/x86_64/memory.asm" -o "$WORK_DIR/memory.o"
+    -disable-red-zone -source-code-locations:filename -thread-count:1
+  # NASM records its source argument verbatim in the ELF symbol table.
+  (
+    cd "$ROOT"
+    nasm -f elf64 kernel/arch/x86_64/boot.asm -o "$WORK_DIR/boot.o"
+    nasm -f elf64 kernel/arch/x86_64/paging.asm -o "$WORK_DIR/paging.o"
+    nasm "${assembly_options[@]}" -f elf64 kernel/arch/x86_64/privilege_transition.asm -o "$WORK_DIR/privilege_transition.o"
+    nasm -f elf64 kernel/arch/x86_64/syscall.asm -o "$WORK_DIR/syscall.o"
+    nasm -f elf64 kernel/arch/x86_64/memory.asm -o "$WORK_DIR/memory.o"
+  )
 }
 
 link_kernel_elf() {
@@ -141,12 +146,12 @@ link_kernel_elf() {
     fi
   fi
   lld -flavor gnu \
-    -nostdlib \
+    -nostdlib --build-id=none --threads=1 \
     -T "$ROOT/linker/kernel.ld" \
     "${fixture_link_options[@]}" \
     -T "$ROOT/linker/exception_sites.ld" \
     -o "$KERNEL_ELF" \
-    "$WORK_DIR"/*.o
+    "$WORK_DIR"/{boot,fixed_user,kernel,memory,paging,privilege_transition,syscall}.o
 }
 
 stage_limine_config() {

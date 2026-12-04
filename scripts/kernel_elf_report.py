@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import struct
@@ -2374,5 +2375,36 @@ def _repo_path(path: Path) -> str:
     return str(path).removeprefix(str(Path.cwd()) + "/")
 
 
+def verify_kernel_determinism(first: Path, second: Path) -> None:
+    from harness.fixed_rust_user import read_sections
+    from harness.user_exception_evidence import image_record, production_image_issue
+
+    root = Path(__file__).resolve().parents[1]
+    if first.samefile(second):
+        raise ValueError("expected two independent build outputs")
+    reference = first.read_bytes()
+    candidate = second.read_bytes()
+    if reference != candidate:
+        raise ValueError("whole kernel ELF differs: " + " != ".join(
+            hashlib.sha256(blob).hexdigest() for blob in (reference, candidate)))
+    for token in (b"/" + b"Users/", b"/home/", b"/tmp/", b"/private/var/", b"/_work/",
+                  b"/runner/", b"/var/tmp/", b"kozo-release-candidate.", bytes(root)):
+        if token in candidate:
+            raise ValueError(f"build path in production ELF: {token!r}")
+    pin = json.loads((root / "contracts/fixed_user_request_boundary_contract.v2.json").read_bytes())["production_user_page"]
+    pages = [s["data"] for s in read_sections(candidate) if s["name"] == pin["section"]]
+    if len(pages) != 1 or len(pages[0]) != pin["size_bytes"] or hashlib.sha256(pages[0]).hexdigest() != pin["sha256"]:
+        raise ValueError("production user page differs from its reviewed pin")
+    issue = production_image_issue(image_record(second))
+    if issue:
+        raise ValueError(issue)
+    print("Identical production kernel ELFs: SHA-256", hashlib.sha256(candidate).hexdigest())
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--compare"]:
+        if len(sys.argv) != 4:
+            raise SystemExit("usage: kernel_elf_report.py --compare RELEASE_ELF CHECKOUT_ELF")
+        verify_kernel_determinism(Path(sys.argv[2]), Path(sys.argv[3]))
+        raise SystemExit(0)
     raise SystemExit(main())

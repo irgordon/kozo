@@ -190,6 +190,8 @@ jobs:
         run: |
           scripts/build_boot_image.sh
           test -s artifacts/runtime/boot_image/kozo.iso
+          python3 scripts/kernel_elf_report.py --compare artifacts/release-candidate/kozo-kernel.elf \
+            artifacts/runtime/boot_image/image-root/boot/kozo/kozo-kernel.elf
           scripts/qemu_smoke.sh
 
       - name: Print CI evidence summary
