@@ -47,6 +47,17 @@ fault site. A disabled #PF site always retains ADR 0023 terminal behavior.
 
 ## Evidence
 
+The earlier [null-read observation (run 46926705753)](https://github.com/irgordon/kozo/actions/runs/46926705753)
+used commit `fc25d1d268812a41a1856a144460116f2ed0ff81` (parent
+`aea6eb2c22a6fc2b1ea1a410878d9c67ada591fc`) to replay the qualified
+`user_pf` fixture ISO, SHA-256
+`55d9075feec5e689da8051fbc634f51c7d08a2a1a14b8c6aae5f7700cee5e60e`.
+XOR zeroed EAX and set ZF and PF immediately before the null read (CR2 = 0).
+The six saved qwords were error `0x4`, RIP `0x4000000000d5`, CS `0x23`,
+RFLAGS `0x10046` (local 11.1.2) or `0x46` (hosted 8.2.2), RSP
+`0x400000002fa0`, and SS `0x1b`. These are historical terminal-control
+measurements, not accepted flags for the clean probe at `0x0000400000004000`.
+
 The isolated observation fixture loads RAX with the probe VA, executes
 `push 2; popfq`, then immediately executes the registered load. There is no
 `nostack` assertion. Both pre-boot gates checked the linked ELF bytes, the
