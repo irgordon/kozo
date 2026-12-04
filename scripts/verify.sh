@@ -28,12 +28,13 @@ VERIFY_TMP=""
 
 mkdir -p "$LOG_DIR" "$ARTIFACTS_DIR"
 
-cleanup() {
+trap '
+  status=$?
+  set +e
   [[ -n "${VERIFY_TMP:-}" && -f "$VERIFY_TMP" ]] && rm -f "$VERIFY_TMP"
-  rm -f "$KERNEL_BUILD_CHECK"
-}
-
-trap cleanup EXIT
+  [[ -n "${KERNEL_BUILD_CHECK:-}" ]] && rm -f "$KERNEL_BUILD_CHECK"
+  exit "$status"
+' EXIT
 
 fail() {
   printf "FAIL: %s\n" "$*" >&2
@@ -92,7 +93,8 @@ run_pinned_cargo() {
 
   rust_bin_dir="$(dirname "$PINNED_RUSTC")"
 
-  env RUSTC="$PINNED_RUSTC" PATH="$rust_bin_dir:$PATH" "$PINNED_CARGO" "$@"
+  run_logged_command "$LOG_DIR/cargo-check.log" \
+    env RUSTC="$PINNED_RUSTC" PATH="$rust_bin_dir:$PATH" "$PINNED_CARGO" "$@"
 }
 
 repo_head_ref() {
@@ -248,8 +250,7 @@ run_logged_command "$LOG_DIR/odin-build.log" \
   "$ROOT/scripts/build_odin_object.sh" "$KERNEL_BUILD_CHECK" "$ROOT/kernel" \
     -target:freestanding_amd64_sysv -disable-red-zone
 
-run_logged_command "$LOG_DIR/cargo-check.log" \
-  run_pinned_cargo check --manifest-path "$ROOT/userspace/core_service/Cargo.toml" --target "$RUST_TARGET"
+run_pinned_cargo check --manifest-path "$ROOT/userspace/core_service/Cargo.toml" --target "$RUST_TARGET"
 
 build_kernel_object_artifact
 

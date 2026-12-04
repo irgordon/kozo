@@ -78,9 +78,11 @@ jobs:
           test -f "$(find "$limine_root" -maxdepth 5 -type f -name limine-bios.sys -print -quit)"
           test -f "$(find "$limine_root" -maxdepth 5 -type f -name limine-uefi-cd.bin -print -quit)"
 
-          echo "LIMINE_DIR=$limine_root" >> "$GITHUB_ENV"
-          echo "LIMINE=$limine_cmd" >> "$GITHUB_ENV"
-          echo "XORRISO=$(command -v xorriso)" >> "$GITHUB_ENV"
+          {
+            echo "LIMINE_DIR=$limine_root"
+            echo "LIMINE=$limine_cmd"
+            echo "XORRISO=$(command -v xorriso)"
+          } >> "$GITHUB_ENV"
 
       - name: Read pinned Rust toolchain
         id: rust-toolchain
