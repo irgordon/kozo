@@ -1,6 +1,6 @@
 {
   "artifact_version": "1",
-  "run_id": "verify-20261203T030806Z",
+  "run_id": "verify-20261205T011459Z",
   "status": "pass",
   "summary_code": "OK",
   "summary_subsystem": "generic",
@@ -511,5 +511,5 @@
     "artifacts/runtime/qemu_smoke.summary.txt",
     "artifacts/logs/dependent-chain.json"
   ],
-  "generated_at": "2026-12-03T03:08:06Z"
+  "generated_at": "2026-12-05T01:14:59Z"
 }
