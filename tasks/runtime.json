@@ -2,7 +2,7 @@
   "artifact_version": "1",
   "task_id": "kozo-v1-4-0-dry-run",
   "task_title": "Qualify six v1.4.0 assets from the closed ADR 0027 runtime",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "current_step_id": 113,
   "replan_required": false,
   "halted": false,
@@ -13,7 +13,7 @@
   "execution": {
     "step_attempt": 1,
     "last_step_started_at": "2026-12-05T14:12:42Z",
-    "last_step_completed_at": "2026-12-05T13:12:53Z"
+    "last_step_completed_at": "2026-12-05T21:59:33Z"
   },
-  "updated_at": "2026-12-05T14:12:42Z"
+  "updated_at": "2026-12-05T21:59:33Z"
 }

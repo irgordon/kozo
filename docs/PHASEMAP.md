@@ -2,10 +2,10 @@
 
 ## Current milestone
 
-* **Release baseline:** [v1.4.0](releases/v1.4.0.md) packages the runtime at
-  `3df51ec`. [v1.3.0](releases/v1.3.0.md) was published 2026-12-04 from
-  `ede190f`; [GitHub Releases](https://github.com/irgordon/kozo/releases)
-  records publication status.
+* **Current published release:** [v1.4.0](https://github.com/irgordon/kozo/releases/tag/v1.4.0)
+  was published 2026-12-05 from `a44d663d` and packages the runtime at
+  `3df51ec`. See the [v1.4.0 notes](releases/v1.4.0.md).
+  [v1.3.0](releases/v1.3.0.md) was published 2026-12-04 from `ede190f`.
 * **Normal production boot on post-v1.3.0 main:** Wire v3 executes two Ring 3
   sessions with three `int 0x81` entries each (six wire frames at `0x2`).
   [ADR 0027](adr/0027-post-session-production-timer.md) then delivers vector

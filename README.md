@@ -13,10 +13,10 @@ that problem by keeping each runtime feature bounded, recording progress over
 the serial port, and checking source, kernel-binary, and QEMU evidence against
 machine-readable rules.
 
-**Release information:** The [v1.4.0 notes](docs/releases/v1.4.0.md) describe
-the timer and reproducible builds at runtime baseline `3df51ec`. Consult
-[GitHub Releases](https://github.com/irgordon/kozo/releases) for publication
-status. [v1.3.0](docs/releases/v1.3.0.md) shipped wire v3 on 2026-12-04.
+**Current published release:** [v1.4.0](https://github.com/irgordon/kozo/releases/tag/v1.4.0)
+was published on 2026-12-05 from `a44d663d`. The [release notes](docs/releases/v1.4.0.md)
+describe the post-session timer and reproducible builds.
+[v1.3.0](docs/releases/v1.3.0.md) shipped wire v3 on 2026-12-04.
 
 Start with the [wiki](docs/wiki/README.md), which routes users, maintainers,
 and engineers to the right level of detail.
