@@ -389,8 +389,10 @@ or the commit timestamp in a Git checkout. Callers that export source
 without Git metadata must pass the epoch, as above. CI compares complete
 installed ISOs from the release workspace and checkout before QEMU boot.
 ELF and ISO byte identity is scoped to identical inputs and toolchain
-versions, not different xorriso or Limine versions. The release archive is
-intentionally run-specific: its manifest includes the original verification
+versions, not different xorriso or Limine versions. CI reuses the static EFI
+CD image from the digest-pinned Limine binary archive. Do not regenerate the
+FAT image when comparing builds. The release archive is intentionally
+run-specific: its manifest includes the original verification
 record and tool logs, not normalized substitutes.
 
 Validate the external outputs independently:

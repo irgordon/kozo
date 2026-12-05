@@ -185,7 +185,7 @@ From a clean commit:
 
 ```bash
 release_output="$(mktemp -d)"
-scripts/build_release_candidate.sh \
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct HEAD)" scripts/build_release_candidate.sh \
   --version 1.1.0 \
   --output "$release_output"
 ```

@@ -59,6 +59,7 @@ jobs:
         env:
           LIMINE_VERSION: v12.3.3
           LIMINE_TARBALL_SHA256: 9e97c9fedc714daa5d7fd2b66a32d85df6bcbf3452657fd26bebad7c8b423009
+          LIMINE_BINARY_SHA256: 41ad4e454d79ada4094e5ec4cc49a0a0d90e6f79179ef0c7fe12c2849028361a
         run: |
           set -euo pipefail
           limine_release="${LIMINE_VERSION#v}"
@@ -75,10 +76,15 @@ jobs:
             ./configure \
               --enable-bios \
               --enable-bios-cd \
-              --enable-uefi-x86-64 \
-              --enable-uefi-cd
+              --enable-uefi-x86-64
           )
           make -C "$limine_root"
+
+          # A fresh mtools build can vary even with identical EFI executables.
+          binary_tarball="$RUNNER_TEMP/limine-binary.tar.xz"
+          curl -fsSL "${limine_url%/*}/limine-binary.tar.xz" -o "$binary_tarball"
+          printf "%s  %s\n" "$LIMINE_BINARY_SHA256" "$binary_tarball" | sha256sum -c -
+          tar -xJOf "$binary_tarball" limine-binary/limine-uefi-cd.bin > "$limine_root/bin/limine-uefi-cd.bin"
 
           limine_cmd="$(find "$limine_root" -maxdepth 5 -type f -name limine -perm -111 -print -quit)"
           test -n "$limine_cmd"
