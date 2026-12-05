@@ -122,7 +122,7 @@ timer_fixture_start:
     mov dword [rbx + 0x380], 0
     test dword [rbx + 0x210], 1
     jnz timer_violation
-    mov rax, USER_PROBE_CODE_VA + (timer_canary_entry - user_probe_code_start)
+    mov rax, __timer_canary_user_entry
     mov [rel timer_window+24], rax
 %ifndef KOZO_TIMER_UNARMED
 %ifndef KOZO_TIMER_SPOOF
@@ -191,7 +191,7 @@ timer_fixture_completion:
     jne timer_violation
     cmp qword [rel timer_window+16], 3
     jne timer_violation
-    mov rax, USER_PROBE_CODE_VA + (timer_canary_completed - user_probe_code_start)
+    mov rax, __timer_canary_user_completed
     cmp [rsp], rax
     jne timer_violation
     cmp qword [rsp+8], USER_CODE_SELECTOR

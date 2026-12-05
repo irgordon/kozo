@@ -24,12 +24,18 @@ SECTIONS
     __rust_user_code_start = .;
     KEEP(*fixed_user.o(.text .text.* .rodata .rodata.*))
     __rust_user_code_end = .;
+    KEEP(*(.user_timer_canary))
+    __user_timer_canary_end = .;
+    ASSERT((__user_timer_canary_end - __user_probe_code_backing_start) <= 4K,
+           "Timer canary exceeds the fixed one-page budget")
     ASSERT((__rust_user_code_end - __user_probe_code_backing_start) <= 4K,
            "Rust user executable exceeds the fixed one-page budget")
     . = __user_probe_code_backing_start + 4K;
     user_probe_code_end = .;
   }
   __user_probe_code_backing_end = .;
+  __timer_canary_user_entry = 0x400000000000 + (timer_canary_entry - __user_probe_code_backing_start);
+  __timer_canary_user_completed = 0x400000000000 + (timer_canary_completed - __user_probe_code_backing_start);
   PROVIDE(__kozo_authorized_ud2_rip = 0);
   PROVIDE(__kozo_authorized_pf_rip = 0);
 

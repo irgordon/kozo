@@ -282,7 +282,10 @@ user_final_consumer_start:
 user_final_consumer_interrupt_return:
     ud2
 user_final_consumer_end:
-%ifdef KOZO_TIMER_FIXTURE
+
+section .user_timer_canary progbits alloc exec nowrite align=1
+global timer_canary_entry, timer_canary_completed
+extern __timer_canary_user_entry, __timer_canary_user_completed
 timer_canary_entry:
 %ifdef KOZO_TIMER_SPOOF
     int 0x20
@@ -309,7 +312,6 @@ timer_canary_entry:
     int KOZO_PRIVILEGE_RETURN_VECTOR
 timer_canary_completed:
     ud2
-%endif
 
 section .bss
 alignb 16
