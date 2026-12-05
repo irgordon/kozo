@@ -1,10 +1,25 @@
 # KOZO Phase Map
 
-Bounded Ring 3 Exception Recovery: implemented and hosted accepted through
+## Current milestone
+
+* **Published:** [v1.3.0](https://github.com/irgordon/kozo/releases/tag/v1.3.0)
+  is the current final release, published 2026-12-04 from `ede190f`.
+* **Normal production boot:** Wire v3 executes two Ring 3 sessions with three
+  `int 0x81` entries each (six total). The 52 ordered markers end at
+  `KOZO_RUNTIME_RETURN_OK`.
+* **After v1.3.0:** `main` accepted whole-ELF determinism under the tested
+  toolchain at `eea0dad`. [ADR 0026](adr/0026-bounded-cpl3-timer-delivery.md)
+  landed at `b9cbab8`: fixtures on QEMU 8.2.2 and 11.1.2 prove vector
+  `0x20` delivery from CPL3, timer disarm, EOI and return to CPL3. The
+  timer is neither armed nor active during normal wire-v3 boot.
+
+## Historical milestones
+
+Bounded Ring 3 Exception Recovery was implemented and hosted accepted through
 CI `39076469379`, lint `39076469371`, and portability `39076469433`.
-Downloaded QEMU 8.2.2 controls and checksums validate. Normal runtime remains two
-Rust sessions, four int 0x81 transitions and 52 success occurrences. Current
-published v1.1.0 is immutable and predates this work.
+Downloaded QEMU 8.2.2 controls and checksums validated that milestone.
+Its wire-v2 baseline used two Rust sessions and four interrupt entries.
+The immutable v1.1.0 release predates this work.
 The QEMU saved-frame compatibility amendment passes local 11.1.2 and hosted
 8.2.2 evidence; neither result changes the immutable release.
 
@@ -15,14 +30,14 @@ Scope: Release phase sequencing for the path to a scoped KOZO v1.0.0
 Post-v1.1.0 capability: First Bounded Rust Userspace Execution is implemented
 and hosted accepted on main. CI `38809437466`, lint `38809437455`, and
 portability `38809437557` pass, including downloaded artifact validation.
-The published release remains v1.1.0; no new release or subsequent capability
-is authorized by this phase.
+At that milestone v1.1.0 was the published release; the phase did not
+authorize a release or subsequent capability.
 
 ---
 
 # 1. Purpose
 
-This document defines the release phase sequence from the current governed prototype toward a scoped KOZO v1.0.0 release.
+The original phase sequence below records the path from the governed prototype to v1.0.0.
 
 It exists to make release planning explicit, reviewable, and evidence-driven.
 
@@ -101,11 +116,11 @@ Detailed evidence rules are owned by `docs/RELEASE_EVIDENCE.md`.
 
 ---
 
-# 6. Current Planning State
+# 6. Historical Planning State
 
-## Current Proven State
+## Evidence at Those Milestones
 
-The current local generated evidence proves:
+The recorded evidence established:
 
 * The accepted v0.8.9 baseline passes 67 checks with 0 failures, QEMU outcome
   pass, blocker none, and all 41 ordered runtime markers.
@@ -174,7 +189,7 @@ deletion, ruleset, or other repository policy is required by this phase.
 The immutable `v1.0.0-rc.1` annotated tag and GitHub prerelease are published.
 Post-promotion checks reproduced the accepted hosted hashes, QEMU result, 41
 markers, and user path. No reproducible final-release blocker was found.
-Final `v1.1.0` is the current non-draft, non-prerelease GitHub release. Its
+Final `v1.1.0` was published as a non-draft, non-prerelease GitHub release. Its
 tag, notes, and six assets are immutable. The v1.0.1, v1.0.0, and RC records
 remain unchanged.
 

@@ -13,29 +13,30 @@ that problem by keeping each runtime feature bounded, recording progress over
 the serial port, and checking source, kernel-binary, and QEMU evidence against
 machine-readable rules.
 
-**Published releases:** [KOZO on GitHub](https://github.com/irgordon/kozo/releases)
-
-See the [v1.3.0 notes](docs/releases/v1.3.0.md) for the wire-3 runtime and its limits.
-
-v1.0.2 was intentionally skipped. The new fixed execution context and bounded
-repeated session are feature additions, so they are published in v1.1.0.
+**Current final release:** [v1.3.0](https://github.com/irgordon/kozo/releases/tag/v1.3.0),
+published 2026-12-04 from `ede190f`. See the [release notes](docs/releases/v1.3.0.md)
+for the wire-v3 runtime and its limits.
 
 Start with the [wiki](docs/wiki/README.md), which routes users, maintainers,
-and engineers to the right level of detail. The
-[v1.1.0 release notes](docs/releases/v1.1.0.md) and
-[release evidence](docs/releases/v1.1.0-evidence.md) describe the published
-feature release. v1.0.1 remains an immutable historical patch release.
+and engineers to the right level of detail.
 
 ## What Works Today
 
 KOZO currently boots on the governed x86-64 QEMU path, prepares a controlled
 stack and memory region, initializes required CPU math state, activates
-KOZO-owned page tables, executes two sequential fixed user sessions with fresh
+KOZO-owned page tables, executes two sequential Ring 3 sessions with fresh
 kernel identities and verified reset between them, completes two internal
 kernel operations, and stops in a deterministic halt loop.
 
-The accepted run contains 52 ordered progress markers and passes 67 verification
-checks. These are narrow proof claims. KOZO does not yet provide general
+Normal wire-v3 boot makes three `int 0x81` entries per session, six in total.
+Its 52 ordered markers end at `KOZO_RUNTIME_RETURN_OK`; governed verification
+passes 67 checks. Post-v1.3.0 `main` also verifies whole-kernel ELF byte
+identity across independent builds under the tested toolchain (`eea0dad`).
+[ADR 0026](docs/adr/0026-bounded-cpl3-timer-delivery.md) (`b9cbab8`) proves
+one external CPL3 timer interrupt, disarm, EOI and return in fixtures on
+QEMU 8.2.2 and 11.1.2. Normal boot does not arm or exercise that timer.
+
+KOZO does not yet provide general
 userspace, processes, a scheduler, a filesystem, Linux or POSIX compatibility,
 or production readiness.
 
@@ -77,7 +78,8 @@ under `docs`.
 
 ## Release Status
 
-`v1.1.0` is published as the current final feature release. Its
+`v1.0.2` was intentionally skipped. The [v1.1.0 release](docs/releases/v1.1.0.md)
+introduced the fixed execution context and bounded repeated sessions. Its
 [release evidence](docs/releases/v1.1.0-evidence.md) records the immutable tag,
 hosted asset hashes, and downloaded-ISO runtime result.
 
