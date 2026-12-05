@@ -938,6 +938,11 @@ enter_bounded_ring3_probe:
 privilege_return_handler:
 %ifdef KOZO_TIMER_FIXTURE
     jmp timer_fixture_completion
+%else
+    cmp qword [rel timer_window+16], 3
+    je post_session_timer_completion
+    cmp qword [rel timer_window], 0
+    jne timer_violation
 %endif
     cld
     mov ax, KERNEL_DATA_SELECTOR

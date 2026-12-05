@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Post-session CPL3 timer delivery",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "architecture",
+    "scope",
+    "vector",
+    "gate",
+    "frame_bytes",
+    "interrupted_user",
+    "controller",
+    "window_stages",
+    "required_entries",
+    "register_push_order",
+    "first_canary",
+    "seed",
+    "profiles",
+    "controls",
+    "historical_contract",
+    "post_session"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "architecture": {
+      "type": "string",
+      "const": "x86_64"
+    },
+    "scope": {
+      "type": "string",
+      "const": "production_post_session_and_fixture_controls"
+    },
+    "vector": {
+      "type": "integer",
+      "const": 32
+    },
+    "gate": {
+      "type": "object",
+      "const": {
+        "type": 14,
+        "dpl": 0,
+        "ist": 0
+      }
+    },
+    "frame_bytes": {
+      "type": "integer",
+      "const": 160
+    },
+    "interrupted_user": {
+      "type": "object",
+      "const": {
+        "cs": 35,
+        "ss": 27,
+        "rsp": "0x0000400000002ff0",
+        "rip": "timer_canary_entry",
+        "completion_rip": "timer_canary_completed",
+        "preserve_frame": true
+      }
+    },
+    "controller": {
+      "type": "object",
+      "const": {
+        "physical_base": "0xfee00000",
+        "leaf": "supervisor_rw_uc_nx",
+        "mode": "one_shot",
+        "pending_before_entry": true,
+        "disarm_before_eoi": true,
+        "readback_isr_cleared": true
+      }
+    },
+    "window_stages": {
+      "type": "array",
+      "const": [
+        "inactive",
+        "frame_verified",
+        "disarmed",
+        "eoi_verified",
+        "completion_consumed"
+      ]
+    },
+    "required_entries": {
+      "type": "integer",
+      "const": 1
+    },
+    "register_push_order": {
+      "type": "array",
+      "const": [
+        "rax",
+        "rbx",
+        "rcx",
+        "rdx",
+        "rbp",
+        "rsi",
+        "rdi",
+        "r8",
+        "r9",
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15"
+      ]
+    },
+    "first_canary": {
+      "type": "string",
+      "const": "0x51ac000000000001"
+    },
+    "seed": {
+      "type": "string",
+      "const": "0xa97"
+    },
+    "profiles": {
+      "type": "object",
+      "const": {
+        "8.2.2": {
+          "timer_flags": "0xa97",
+          "completion_flags": "0xa97"
+        },
+        "11.1.2": {
+          "timer_flags": "0x10a97",
+          "completion_flags": "0x10a97"
+        }
+      }
+    },
+    "controls": {
+      "type": "array",
+      "const": [
+        "RETURN",
+        "SPOOF",
+        "UNARMED",
+        "EXHAUSTED",
+        "CPL0"
+      ]
+    },
+    "historical_contract": {
+      "type": "string",
+      "const": "contracts/bounded_timer_delivery_contract.v0.json"
+    },
+    "post_session": {
+      "type": "object",
+      "const": {
+        "required_completed_sessions": 2,
+        "wire_entries": 6,
+        "separate_completion_vector": 129,
+        "total_int81_entries": 7,
+        "entry_page_offset": 1352,
+        "completion_page_offset": 1443,
+        "canary_end_offset": 1445,
+        "capture_bytes": 136,
+        "apic_unmapped": true,
+        "continuation_invalidated": true,
+        "stage_closed": 4,
+        "markers": [
+          "KOZO_POST_SESSION_TIMER_COMPLETE",
+          "KOZO_POST_SESSION_TIMER_SCRUBBED"
+        ]
+      }
+    }
+  }
+}

@@ -69,9 +69,44 @@ section .rodata
 timer_origin_text: db 'KOZO_TIMER_RING0_VIOLATION',10,0
 timer_violation_text: db 'KOZO_TIMER_VIOLATION',10,0
 
-%ifdef KOZO_TIMER_FIXTURE
+section .bss
+alignb 8
+post_timer_return_stack: resq 1
+
 section .text
+global execute_post_session_timer
+execute_post_session_timer:
+    call enter_post_session_timer
+.returned:
+    ret
+enter_post_session_timer:
+    cmp qword [rel timer_window], 0
+    jne timer_violation
+    cmp qword [rel timer_window+8], 0
+    jne timer_violation
+    cmp qword [rel timer_window+16], 0
+    jne timer_violation
+    cmp qword [rel post_timer_return_stack], 0
+    jne timer_violation
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    mov [rel post_timer_return_stack], rsp
+    mov rdi, USER_INITIAL_RSP - 136
+    mov ecx, 17
+    xor eax, eax
+    cld
+    rep stosq
+    mov rdi, USER_INITIAL_RSP - 136
+    mov ecx, 17
+    repe scasq
+    jne timer_violation
+%ifdef KOZO_TIMER_FIXTURE
 timer_fixture_start:
+%endif
     pushfq
     pop rax
     test eax, 0x200
@@ -181,7 +216,10 @@ timer_fixture_start:
     mov r15, 0x51ac00000000000f
     iretq
 
+%ifdef KOZO_TIMER_FIXTURE
 timer_fixture_completion:
+%endif
+post_session_timer_completion:
     lea rax, [rel privilege_return_stack_top - 40]
     cmp rsp, rax
     jne timer_violation
@@ -219,10 +257,72 @@ timer_fixture_completion:
     inc rax
     add rdi, 8
     loop .next
+%ifdef KOZO_TIMER_FIXTURE
     mov qword [rel timer_window], 0
     mov qword [rel timer_window+16], 4
     lea rsi, [rel timer_return_text]
     jmp timer_diagnostic
 section .rodata
 timer_return_text: db 'KOZO_TIMER_CPL3_RETURN_OK',10,0
+%else
+    mov ax, KERNEL_DATA_SELECTOR
+    mov ss, ax
+    mov ds, ax
+    mov es, ax
+    lea rsi, [rel timer_completed_text]
+    call timer_write_marker
+    mov rdi, USER_INITIAL_RSP - 136
+    mov ecx, 17
+    xor eax, eax
+    cld
+    rep stosq
+    mov rdi, USER_INITIAL_RSP - 136
+    mov ecx, 17
+    repe scasq
+    jne timer_violation
+    mov qword [rel governed_kernel_pt + 511*8], 0
+    mov rdi, 0xffffffff803ff000
+    invlpg [rdi]
+    cmp qword [rel governed_kernel_pt + 511*8], 0
+    jne timer_violation
+    mov qword [rel timer_window], 0
+    mov qword [rel timer_window+16], 4
+    mov rbx, [rel post_timer_return_stack]
+    test rbx, 7
+    jnz timer_violation
+    cmp rbx, [rel runtime_bootstrap_context+16]
+    jb timer_violation
+    mov rax, [rel runtime_bootstrap_context+24]
+    sub rax, 56
+    cmp rbx, rax
+    ja timer_violation
+    lea rax, [rel execute_post_session_timer.returned]
+    cmp [rbx+48], rax
+    jne timer_violation
+    mov qword [rel post_timer_return_stack], 0
+    lea rsi, [rel timer_scrubbed_text]
+    call timer_write_marker
+    mov rsp, rbx
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    xor eax, eax
+    ret
+timer_write_marker:
+    cld
+    mov dx, 0x3f8
+.next:
+    lodsb
+    test al, al
+    jz .done
+    out dx, al
+    jmp .next
+.done:
+    ret
+section .rodata
+timer_completed_text: db 'KOZO_POST_SESSION_TIMER_COMPLETE',13,10,0
+timer_scrubbed_text: db 'KOZO_POST_SESSION_TIMER_SCRUBBED',13,10,0
 %endif

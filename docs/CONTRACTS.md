@@ -3,6 +3,9 @@
 `contracts/bounded_timer_delivery_contract.v0.json` records the ADR 0026
 fixture vector, frame geometry, register order, canaries, admission budget,
 and exact host-profile flag pairings. It does not supersede wire format 3.
+Its v1 successor governs the separately gated production completion after
+both wire-3 sessions. Neither the wire budget nor its flags are inherited
+by that completion.
 
 Version: 1
 Status: Authoritative

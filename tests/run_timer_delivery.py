@@ -63,7 +63,7 @@ def capture(case, debug, process, symbols):
     regs = at("handle_bounded_timer")
     require(regs["RDI"] == stack-160 and regs["RDI"] % 16 == 0, "Wrong aligned handler argument")
     require(qwords(process, regs["RDI"], 20) == tuple(reversed(CANARIES))+frame, "Incorrect push order")
-    if case != "RETURN":
+    if case not in ("RETURN", "POST_SESSION"):
         require(before[0] == int(case=="EXHAUSTED"), "Incorrect negative control setup")
         at("timer_violation")
         require(state()==before, "Rejected handler changed window")
@@ -82,7 +82,13 @@ def capture(case, debug, process, symbols):
     require(witness[:4]==(1,1,3,user("timer_canary_entry")) and witness[5]&1 and not witness[6]&1 and
             witness[7:9]==(0x10020,0) and not witness[9]&1, "Disarm/EOI witness mismatch")
     require(qwords(process,symbols["timer_window"]+80,20)==tuple(reversed(CANARIES))+frame,"Odin snapshot mismatch")
-    at("timer_terminal_stop")
+    if case == "POST_SESSION":
+        at("execute_post_session_timer.returned")
+        require(not any(memory(process, USER_RSP-136, 136)), "Post-session stack capture still live")
+        require(qwords(process,symbols["governed_kernel_pt"]+511*8,1)==(0,), "APIC window remains mapped")
+        require(qwords(process,symbols["post_timer_return_stack"],1)==(0,), "Continuation remains live")
+    else:
+        at("timer_terminal_stop")
     require(state()[:3]==(0,1,4),"Completion not consumed")
     return dict(timer_frame=frame,completion_frame=completion,post_capture=post,controller=witness,
                 pending_supervisor_flags=pending_flags,pending_entries=pending_count,apic_pte=hex(pte))

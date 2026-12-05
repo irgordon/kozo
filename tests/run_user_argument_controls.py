@@ -59,7 +59,7 @@ def validate_outcome(metadata, expected_pass):
     markers = metadata['observed_markers']
     if expected_pass:
         assert metadata['outcome'] == 'pass', metadata
-        assert len(markers) == 52 and metadata['completed_session_count'] == 2, metadata
+        assert len(markers) == 54 and metadata['completed_session_count'] == 2, metadata
         assert markers[-1] == 'KOZO_RUNTIME_RETURN_OK', metadata
     else:
         assert metadata['outcome'] == 'blocked', metadata

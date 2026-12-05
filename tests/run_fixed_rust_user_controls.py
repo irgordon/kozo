@@ -80,7 +80,7 @@ def outcome_issue(metadata, serial, status, failure_code, completed_sessions):
         return 'Unexpected completed session count'
     if failure_code is None:
         if status != 0 or metadata['outcome'] != 'pass' or markers != list(get_smoke_marker_order()):
-            return 'Valid Rust program did not complete all 52 markers'
+            return 'Valid Rust program did not complete all 54 markers'
         if rejection_codes(serial) or markers[-1] != 'KOZO_RUNTIME_RETURN_OK':
             return 'Valid Rust program emitted failure or omitted the final marker'
     else:

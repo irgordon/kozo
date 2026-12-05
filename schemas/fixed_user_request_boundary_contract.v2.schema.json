@@ -34,10 +34,10 @@
       "additionalProperties": false,
       "required": ["reference_commit", "section", "size_bytes", "sha256"],
       "properties": {
-        "reference_commit": {"type": "string", "const": "db65b915f3caae49e71feef130dc79808473cdb9"},
+        "reference_commit": {"type": "string", "const": "b5f1379e337e6c98b555ba837bcf242b5d26d05c"},
         "section": {"type": "string", "const": ".user_probe_code"},
         "size_bytes": {"type": "integer", "const": 4096},
-        "sha256": {"type": "string", "const": "8102ec7682587a809fb86d84cf1a2cd1f6b277ccc70efa3e6e35b9325eaa195e"}
+        "sha256": {"type": "string", "const": "f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23"}
       }
     },
     "byte_order": {"type": "string", "const": "little"},

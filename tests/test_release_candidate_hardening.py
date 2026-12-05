@@ -83,7 +83,7 @@ class ReleaseBundleTests(unittest.TestCase):
             "run_governed_verification",
             "ensure_verification_passed",
             '[[ "$verificationCheckCount" == "67" ]]',
-            '[[ "$markerCount" == "52" ]]',
+            '[[ "$markerCount" == "54" ]]',
         )
         for value in required:
             self.assertIn(value, self.script)

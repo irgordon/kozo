@@ -10,6 +10,13 @@ CPL0 uses a software invocation in the supervisor to test the origin guard.
 Only RETURN may emit the fixture success diagnostic. These checks supplement
 the production verifier; they do not add a production boot marker.
 
+ADR 0027 production verification observes the accepted two-session wire path
+before separately observing the timer and its completion. Six synchronous
+frames must retain flags 0x2. The timer and seventh interrupt have their own
+profile-specific frame rules. At supervisor continuation the 136-byte stack
+capture, temporary APIC leaf and saved timer stack pointer must all be zero.
+The complete and scrubbed markers occur once each, before internal dispatch.
+
 Version: 1
 Status: Authoritative
 Scope: Harness, validator, verification, evidence, and proof-state rules
@@ -380,7 +387,7 @@ SOURCE_DATE_EPOCH="$(git log -1 --format=%ct HEAD)" scripts/build_release_candid
 ```
 
 The command verifies an archived copy of `HEAD`, requires 67 passing checks,
-QEMU outcome `pass`, blocker `none`, and 52 markers, then validates the explicit
+QEMU outcome `pass`, blocker `none`, and 54 markers, then validates the explicit
 file manifest, metadata, legal files, checksums, archive listing, clean
 extraction, and prohibited-file policy.
 

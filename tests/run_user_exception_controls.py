@@ -58,10 +58,10 @@ def main():
     if options.replay:
         replay_hosted_fixture(options.replay, options.output, options.expected_control)
         return
-    page_inputs = (options.baseline_kernel, options.wire2_kernel, options.wire3_reference_kernel)
+    page_inputs = (options.baseline_kernel, options.wire2_kernel, options.wire3_prefix_kernel, options.wire3_reference_kernel)
     if any(page_inputs):
         if not all(page_inputs):
-            raise ValueError('Page qualification requires all three independent reference builds')
+            raise ValueError('Page qualification requires all versioned reference builds')
         compare_production_page(*page_inputs, options.output)
     selected = options.control or (TERMINAL_NEGATIVES if options.terminal_negatives else CONTROLS)
     results = [execute_control(options.output, name) for name in selected]
@@ -124,7 +124,7 @@ def execute_control(output, name):
     return evidence
 
 
-def compare_production_page(baseline, wire2_kernel, wire3_reference, output):
+def compare_production_page(baseline, wire2_kernel, wire3_prefix, wire3_reference, output):
     from harness.user_exception_evidence import image_record, production_image_issue
     from harness.validators_impl.schema import validate_named_document
     wire = json.loads((ROOT / 'contracts/fixed_user_request_boundary_contract.v2.json').read_text())
@@ -139,6 +139,22 @@ def compare_production_page(baseline, wire2_kernel, wire3_reference, output):
     before, v2, reference, after = map(page, (baseline, wire2_kernel, wire3_reference, current))
     if before != v2:
         raise ValueError('Wire-2 production user page differs from rebuilt starting baseline')
+    previous = page(wire3_prefix)
+    if hashlib.sha256(previous).hexdigest() != '8102ec7682587a809fb86d84cf1a2cd1f6b277ccc70efa3e6e35b9325eaa195e':
+        raise ValueError('Historical wire-3 page differs from its reviewed reference')
+    if previous[:0x548] != after[:0x548] or after[0x5a5:] != bytes([0xcc]) * 2651:
+        raise ValueError('Canary insertion changed the wire-3 prefix or trailing fill')
+    def offsets(elf):
+        symbols = {s['name']: s['value'] for s in read_symbols(read_sections(elf.read_bytes()))}
+        return {name: addr-symbols['user_probe_code_start'] for name,addr in symbols.items()}
+    old, new = offsets(wire3_prefix), offsets(current)
+    for name in ('kozo_rust_user_request_entry','kozo_rust_user_response_entry','kozo_rust_user_final_entry',
+                 '__rust_user_code_start','__rust_user_code_end','user_privilege_probe_after_interrupt',
+                 'user_response_consumer_interrupt_return','user_final_consumer_interrupt_return'):
+        if old[name] != new[name]:
+            raise ValueError('Wire-3 symbol moved: '+name)
+    if (new['timer_canary_entry'],new['timer_canary_completed'],new['__user_timer_canary_end']) != (0x548,0x5a3,0x5a5):
+        raise ValueError('Post-session canary geometry changed')
     if reference != after or hashlib.sha256(reference).hexdigest() != pin['sha256']:
         raise ValueError('Wire-3 production user page differs from independently reviewed pin')
     for elf in (wire2_kernel, wire3_reference, current):
@@ -149,6 +165,7 @@ def compare_production_page(baseline, wire2_kernel, wire3_reference, output):
                     wire2_production_commit='678838b3ea62642e5f4ad14d0547edfc91a40c31',
                     wire2_page_sha256=hashlib.sha256(v2).hexdigest(),
                     wire3_reference_commit=pin['reference_commit'],
+                    preserved_wire3_prefix_bytes=1352, trailing_int3_bytes=2651,
                     production_page_sha256=hashlib.sha256(after).hexdigest(),
                     byte_identical=True, fixture_hooks_absent=True, authorized_rip=0, authorized_pf_rip=0)
     (output / 'production-page.json').write_text(json.dumps(evidence, indent=2) + '\n')
@@ -545,6 +562,7 @@ def parse_options():
     selection.add_argument('--terminal-negatives', action='store_true')
     parser.add_argument('--baseline-kernel', type=Path)
     parser.add_argument('--wire2-kernel', type=Path)
+    parser.add_argument('--wire3-prefix-kernel', type=Path)
     parser.add_argument('--wire3-reference-kernel', type=Path)
     parser.add_argument('--replay', type=Path)
     parser.add_argument('--expected-control', choices=('session_1', 'session_2'))

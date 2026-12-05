@@ -431,8 +431,8 @@ def _runtime_issue(evidence) -> FixedUserContextEvidenceIssue | None:
     observed = tuple(evidence.metadata.get("observed_markers", ()))
     if evidence.metadata.get("outcome") != "pass" or evidence.metadata.get("blocker_category") not in (None, "", "none"):
         return _issue("runtime_outcome_invalid", "qemu_smoke.outcome", "QEMU context evidence must pass without a blocker")
-    if len(expected) != 52 or observed != expected:
-        return _issue("marker_sequence_changed", "qemu_smoke.observed_markers", "The exact 52-occurrence marker sequence must be present")
+    if len(expected) != 54 or observed != expected:
+        return _issue("marker_sequence_changed", "qemu_smoke.observed_markers", "The exact 54-occurrence marker sequence must be present")
     if any(not marker_occurs_as_governed(evidence.serial, marker, expected) for marker in set(expected)):
         return _issue("runtime_marker_invalid", "qemu_smoke.serial", "Every governed marker must have its required occurrence count")
     return None

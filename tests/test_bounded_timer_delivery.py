@@ -1,11 +1,27 @@
 import copy
+import json
 import unittest
 
 from harness.validators_impl.schema import validate_named_document
-from tests.run_timer_delivery import CANARIES, CONTRACT, REGS, SEED
+from tests.run_timer_delivery import CANARIES, CONTRACT, REGS, ROOT, SEED
 
 
 class TimerContractTests(unittest.TestCase):
+    def test_post_session_boundary_preserves_wire_budget(self):
+        c = json.loads((ROOT / "contracts/bounded_timer_delivery_contract.v1.json").read_text())
+        wire = json.loads((ROOT / "contracts/bounded_repeated_user_session_contract.v1.json").read_text())
+        validate_named_document("bounded_timer_delivery_contract_v1", c)
+        phase = c["post_session"]
+        self.assertEqual(phase["required_completed_sessions"], wire["authority"]["required_session_count"])
+        self.assertEqual(phase["wire_entries"], wire["session"]["total_transition_count"])
+        self.assertEqual(phase["total_int81_entries"], phase["wire_entries"] + 1)
+        self.assertEqual(c["profiles"], CONTRACT["profiles"])
+        self.assertEqual(phase["capture_bytes"], (len(REGS)+2)*8)
+        for key, value in (("wire_entries",7), ("capture_bytes",128), ("apic_unmapped",False)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                validate_named_document("bounded_timer_delivery_contract_v1",
+                                        c | {"post_session": phase | {key:value}})
+
     def test_geometry_and_canaries(self):
         self.assertEqual(set(REGS), set("rax rbx rcx rdx rbp rsi rdi r8 r9 r10 r11 r12 r13 r14 r15".split()))
         self.assertEqual(len(set(CANARIES)), 15)

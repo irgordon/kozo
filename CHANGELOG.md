@@ -1,5 +1,11 @@
 # Changelog
 
+## Post-session production timer
+
+* ADR 0027 runs one timer window after the two wire-v3 sessions finalize.
+  A separate completion validates and scrubs the stack capture before the
+  kernel resumes its internal capabilities. No release version changes.
+
 ## Bounded CPL3 timer delivery
 
 * ADR 0026 defines a fixture-only one-shot xAPIC interrupt returning to a

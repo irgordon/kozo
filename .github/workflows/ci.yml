@@ -259,7 +259,7 @@ jobs:
       - name: Rebuild versioned production user page references
         run: |
           reference="$(jq -er .production_user_page.reference_commit contracts/fixed_user_request_boundary_contract.v2.json)"
-          for revision in 99d3912a63fbb614f853b83992ec5387b92c7e54 678838b3ea62642e5f4ad14d0547edfc91a40c31 "$reference"; do
+          for revision in 99d3912a63fbb614f853b83992ec5387b92c7e54 678838b3ea62642e5f4ad14d0547edfc91a40c31 db65b915f3caae49e71feef130dc79808473cdb9 "$reference"; do
             source_dir="$RUNNER_TEMP/user-page-$revision"
             mkdir "$source_dir"
             git fetch --no-tags --depth=1 origin "$revision"
@@ -277,6 +277,7 @@ jobs:
             --output artifacts/user-exception-controls \
             --baseline-kernel "$RUNNER_TEMP/user-page-99d3912a63fbb614f853b83992ec5387b92c7e54/$kernel" \
             --wire2-kernel "$RUNNER_TEMP/user-page-678838b3ea62642e5f4ad14d0547edfc91a40c31/$kernel" \
+            --wire3-prefix-kernel "$RUNNER_TEMP/user-page-db65b915f3caae49e71feef130dc79808473cdb9/$kernel" \
             --wire3-reference-kernel "$RUNNER_TEMP/user-page-$reference/$kernel"
           python3 tests/run_user_exception_controls.py --terminal-negatives \
             --output artifacts/terminal-cleanup-controls

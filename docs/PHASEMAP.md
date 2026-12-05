@@ -5,13 +5,14 @@
 * **Published:** [v1.3.0](https://github.com/irgordon/kozo/releases/tag/v1.3.0)
   is the current final release, published 2026-12-04 from `ede190f`.
 * **Normal production boot:** Wire v3 executes two Ring 3 sessions with three
-  `int 0x81` entries each (six total). The 52 ordered markers end at
+  `int 0x81` entries each (six wire entries). ADR 0027 adds one separate
+  post-session timer completion on the development branch. Its 54 markers end at
   `KOZO_RUNTIME_RETURN_OK`.
 * **After v1.3.0:** `main` accepted whole-ELF determinism under the tested
   toolchain at `eea0dad`. [ADR 0026](adr/0026-bounded-cpl3-timer-delivery.md)
   landed at `b9cbab8`: fixtures on QEMU 8.2.2 and 11.1.2 prove vector
   `0x20` delivery from CPL3, timer disarm, EOI and return to CPL3. The
-  timer is neither armed nor active during normal wire-v3 boot.
+  timer remains inactive during both wire-v3 sessions.
 
 ## Historical milestones
 

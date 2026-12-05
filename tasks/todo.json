@@ -1,8 +1,8 @@
 {
-  "task_title": "Qualify one fixture-only CPL3 external timer return",
+  "task_title": "Qualify a single production post-session timer completion",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "complete",
+  "plan_status": "approved",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -3928,6 +3928,58 @@
       ],
       "verification_refs": ["verification.tests_run[178]", "verification.actual_behavior[86]"],
       "failure_count": 1
+    },
+    {
+      "id": 112,
+      "title": "Qualify post-session return, stack scrub, window closure and normal continuation",
+      "status": "pending",
+      "kind": "edit",
+      "files_expected": [
+        ".github/workflows/ci.yml",
+        "CHANGELOG.md",
+        "README.md",
+        "artifacts/latest_verify.json",
+        "artifacts/runtime/boot_blocker_report.json",
+        "artifacts/runtime/kernel_elf_report.json",
+        "artifacts/runtime/qemu_smoke.log",
+        "artifacts/runtime/qemu_smoke.metadata.json",
+        "artifacts/runtime/qemu_smoke.summary.txt",
+        "contracts/bounded_timer_delivery_contract.v1.json",
+        "contracts/fixed_user_request_boundary_contract.v2.json",
+        "contracts/runtime_evidence_taxonomy.v0.json",
+        "docs/CONTRACTS.md",
+        "docs/INVARIANTS.md",
+        "docs/PHASEMAP.md",
+        "docs/VALIDATION.md",
+        "docs/adr/0027-post-session-production-timer.md",
+        "docs/generated/governance_index.md",
+        "harness/user_exception_evidence.py",
+        "harness/validators_impl/bounded_repeated_user_session_evidence.py",
+        "harness/validators_impl/fixed_user_execution_context_evidence.py",
+        "harness/validators_impl/runtime_evidence_taxonomy.py",
+        "harness/validators_impl/schema.py",
+        "kernel/arch/x86_64/bounded_timer.inc",
+        "kernel/arch/x86_64/privilege_transition.asm",
+        "kernel/runtime_progression.odin",
+        "linker/kernel.ld",
+        "schemas/bounded_timer_delivery_contract.v1.schema.json",
+        "schemas/fixed_user_request_boundary_contract.v2.schema.json",
+        "scripts/build_release_candidate.sh",
+        "scripts/qemu_smoke.sh",
+        "tasks/runtime.json",
+        "tasks/todo.json",
+        "tests/run_dependent_service_chain.py",
+        "tests/run_fixed_rust_user_controls.py",
+        "tests/run_timer_delivery.py",
+        "tests/run_user_argument_controls.py",
+        "tests/run_user_exception_controls.py",
+        "tests/test_bounded_repeated_user_session_evidence.py",
+        "tests/test_bounded_timer_delivery.py",
+        "tests/test_release_candidate_hardening.py",
+        "tests/test_runtime_marker_occurrences.py"
+      ],
+      "verification_refs": ["verification.tests_run[179]"],
+      "failure_count": 0
     }
   ],
   "expected_outputs": [
@@ -4908,6 +4960,11 @@
         "tool": "QMP bounded timer controls",
         "command": "python3 tests/run_timer_delivery.py --profile 11.1.2 --output <isolated-directory>",
         "status": "five_local_controls_passed_on_registered_profile"
+      },
+      {
+        "tool": "post-session QMP verification",
+        "command": "tests/run_dependent_service_chain.py --boot-image <image> --output <evidence>",
+        "status": "local_11.1.2_six_wire_frames_timer_and_completion_frames_and_scrub_observed"
       }
     ],
     "logs": [

@@ -83,6 +83,7 @@ foreign runtime_privilege_bridge {
 	bounded_user_exception_is_complete :: proc "c" () -> u32 ---
 	write_user_boundary_failure :: proc "c" (failure_code: u32) ---
 	execute_fixed_user_runtime_status_transaction :: proc "c" () -> u32 ---
+	execute_post_session_timer :: proc "c" () -> u32 ---
 	validate_fixed_user_context_success_result :: proc "c" () -> u32 ---
 	validate_fixed_user_session_cleanup :: proc "c" () -> u32 ---
 	reset_fixed_user_context_result :: proc "c" () -> u32 ---
@@ -169,6 +170,11 @@ execute_runtime_status_boundaries :: proc "contextless" () -> u32 {
 	if transaction_status != RUNTIME_PROGRESSION_OK {
 		clear_runtime_status_snapshot()
 		return transaction_status
+	}
+	timer_status := execute_post_session_timer()
+	if timer_status != RUNTIME_PROGRESSION_OK {
+		clear_runtime_status_snapshot()
+		return timer_status
 	}
 	capability_status := execute_first_governed_capability()
 	if !clear_runtime_status_snapshot() {

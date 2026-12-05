@@ -114,10 +114,16 @@ def observe(connection, process, symbols):
                               (symbols['fixed_user_request_shadow'],
                                symbols['chain_shadows_end'] - symbols['fixed_user_request_shadow'])):
             require(not any(memory(process, address, size)), f'Cleanup readback failed at {address:#x}')
+    from tests.run_timer_delivery import capture
+    stop_at(connection, process, symbols['execute_post_session_timer'])
+    terminal = (1, 32, 2, 0, 2, 6, 0, 0)
+    require(struct.unpack('<8I', memory(process, symbols['repeated_user_session_coordinator'], 32)) == terminal,
+            'Timer started before session finalization')
+    timer = capture("POST_SESSION",connection,process,symbols)
     stop_at(connection, process, symbols['boot_terminal_halt'])
     final = struct.unpack('<8I', memory(process, symbols['repeated_user_session_coordinator'], 32))
     require(final == (1, 32, 2, 0, 2, 6, 0, 0), 'Invalid terminal coordinator')
-    return dict(entries=evidence, coordinator=final)
+    return dict(entries=evidence, coordinator=final, post_session_timer=timer)
 
 
 def negative_controls(output):
@@ -212,9 +218,19 @@ def main():
         negative_controls(args.output)
         return
     result = observe_guest(args.boot_image, observe)
+    from harness.validators_impl.schema import validate_named_document
+    contract = json.loads((ROOT / 'contracts/bounded_timer_delivery_contract.v1.json').read_bytes())
+    validate_named_document('bounded_timer_delivery_contract_v1', contract)
+    profile = ".".join(str(result["qmp"]["qemu"][k]) for k in ("major","minor","micro"))
+    expected = contract["profiles"][profile]
+    timer = result["post_session_timer"]
+    for frame, rule in (("timer_frame","timer_flags"),("completion_frame","completion_flags")):
+        require(timer[frame][2] == int(expected[rule],16), f"Incorrect {profile} {frame} flags")
+    for frame, offset in (("timer_frame","entry_page_offset"),("completion_frame","completion_page_offset")):
+        require(timer[frame][0] == 0x400000000000 + contract["post_session"][offset], "Unexpected timer code offset")
     require(result['serial'].splitlines()[-1] == 'KOZO_RUNTIME_RETURN_OK', 'Missing final marker')
     args.output.write_text(json.dumps(result, indent=2) + '\n')
-    print('Verified six CPL3 entries, six exact interrupt frames and both dependent queries.')
+    print('Verified six wire-3 frames, post-session timer delivery, completion and scrub.')
 
 
 if __name__ == '__main__':

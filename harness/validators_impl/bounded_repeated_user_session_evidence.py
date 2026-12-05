@@ -313,12 +313,12 @@ def _runtime_issue(evidence):
     observed = evidence.metadata.get("observed_markers")
     if evidence.metadata.get("outcome") != "pass" or evidence.metadata.get("blocker_category") not in (None, "", "none"):
         return _issue("runtime_outcome_invalid", "qemu_smoke.outcome", "Repeated-session QEMU evidence must pass without a blocker")
-    if observed != list(expected) or len(expected) != 52:
-        return _issue("marker_sequence_invalid", "qemu_smoke.observed_markers", "QEMU metadata must preserve the exact 52 marker occurrences")
+    if observed != list(expected) or len(expected) != 54:
+        return _issue("marker_sequence_invalid", "qemu_smoke.observed_markers", "QEMU metadata must preserve the exact 54 marker occurrences")
     expected_counts = marker_occurrence_counts(expected)
     metadata_fields = {
-        "expected_marker_count": 52,
-        "observed_marker_count": 52,
+        "expected_marker_count": 54,
+        "observed_marker_count": 54,
         "marker_occurrence_counts": expected_counts,
         "completed_session_count": 2,
         "active_or_failed_session_ordinal": 0,

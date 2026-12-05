@@ -102,7 +102,7 @@ class BoundedRepeatedUserSessionEvidenceTests(unittest.TestCase):
     def test_requires_later_capability_gate(self):
         self.assert_reason(self.validate_fixture(report=lambda value: set_record(value, "later_capability_gate_valid", False)), "elf_flow_invalid")
 
-    def test_requires_exact_52_occurrences(self):
+    def test_requires_exact_54_occurrences(self):
         self.assert_reason(self.validate_fixture(metadata=lambda value: value | {"observed_markers": value["observed_markers"][:-1]}), "marker_sequence_invalid")
 
     def test_rejects_deduplicated_occurrences(self):
@@ -197,8 +197,8 @@ def current_metadata():
         "outcome": "pass",
         "blocker_category": "none",
         "observed_markers": markers,
-        "expected_marker_count": 52,
-        "observed_marker_count": 52,
+        "expected_marker_count": 54,
+        "observed_marker_count": 54,
         "marker_occurrence_counts": marker_occurrence_counts(markers),
         "completed_session_count": 2,
         "active_or_failed_session_ordinal": 0,

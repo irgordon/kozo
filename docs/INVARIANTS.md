@@ -593,11 +593,11 @@ permits one failure-only supervisor return for the mutually exclusive, verified
 user read-fault fixture, after revocation and CR2-shadow clearance. Neither
 exception may return to CPL3.
 
-[ADR 0026](adr/0026-bounded-cpl3-timer-delivery.md) permits a separate
-fixture-only maskable external interrupt window. Production installs the
-DPL0 interrupt gate but cannot arm that window. A single hardware vector
+[ADR 0027](adr/0027-post-session-production-timer.md) promotes the separate
+maskable external interrupt window first qualified by ADR 0026. Only after
+both wire sessions finalize may production arm that window. A single hardware vector
 0x20 may return only to the interrupted fixed CPL3 canary after verified
-disarm and EOI. The fixture-only completion site grants no transaction or
+disarm and EOI. The dedicated timer completion site grants no transaction or
 fault-recovery authority. The production int 0x81 frame remains exactly
 RFLAGS 0x2. IF=0 excludes maskable interrupts, not NMIs or synchronous faults.
 

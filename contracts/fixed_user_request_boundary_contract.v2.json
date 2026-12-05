@@ -6,10 +6,10 @@
   "historical_contract": "contracts/fixed_user_request_boundary_contract.v1.json",
   "wire_format_version": 3,
   "production_user_page": {
-    "reference_commit": "db65b915f3caae49e71feef130dc79808473cdb9",
+    "reference_commit": "b5f1379e337e6c98b555ba837bcf242b5d26d05c",
     "section": ".user_probe_code",
     "size_bytes": 4096,
-    "sha256": "8102ec7682587a809fb86d84cf1a2cd1f6b277ccc70efa3e6e35b9325eaa195e"
+    "sha256": "f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23"
   },
   "byte_order": "little",
   "user_data_page": {

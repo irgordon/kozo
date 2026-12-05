@@ -29,12 +29,14 @@ kernel identities and verified reset between them, completes two internal
 kernel operations, and stops in a deterministic halt loop.
 
 Normal wire-v3 boot makes three `int 0x81` entries per session, six in total.
-Its 52 ordered markers end at `KOZO_RUNTIME_RETURN_OK`; governed verification
+On the ADR 0027 development path, a separate timer completion follows those
+six entries. Its 54 ordered markers end at `KOZO_RUNTIME_RETURN_OK`; governed verification
 passes 67 checks. Post-v1.3.0 `main` also verifies whole-kernel ELF byte
 identity across independent builds under the tested toolchain (`eea0dad`).
 [ADR 0026](docs/adr/0026-bounded-cpl3-timer-delivery.md) (`b9cbab8`) proves
 one external CPL3 timer interrupt, disarm, EOI and return in fixtures on
-QEMU 8.2.2 and 11.1.2. Normal boot does not arm or exercise that timer.
+QEMU 8.2.2 and 11.1.2. [ADR 0027](docs/adr/0027-post-session-production-timer.md)
+uses that window once after session finalization, not in the published v1.3.0 image.
 
 KOZO does not yet provide general
 userspace, processes, a scheduler, a filesystem, Linux or POSIX compatibility,

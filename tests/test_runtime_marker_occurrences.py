@@ -17,8 +17,8 @@ class RuntimeMarkerOccurrenceTests(unittest.TestCase):
     def setUp(self):
         self.expected = get_smoke_marker_order()
 
-    def test_exact_52_marker_sequence_is_complete(self):
-        self.assertEqual(len(self.expected), 52)
+    def test_exact_54_marker_sequence_is_complete(self):
+        self.assertEqual(len(self.expected), 54)
         self.assertTrue(marker_sequence_is_complete(self.expected, self.expected))
 
     def test_duplicate_transaction_blocks_are_preserved(self):

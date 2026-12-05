@@ -52,6 +52,8 @@ Observed Markers
   - KOZO_FIXED_USER_REQUEST_OK
   - KOZO_RING3_PROBE_OK
   - KOZO_RING0_RETURN_OK
+  - KOZO_POST_SESSION_TIMER_COMPLETE
+  - KOZO_POST_SESSION_TIMER_SCRUBBED
   - KOZO_CAPABILITY_DISPATCH_ENTER
   - KOZO_RUNTIME_STATUS_QUERY_OK
   - KOZO_FIRST_CAPABILITY_OK
@@ -69,7 +71,7 @@ Validator: qemu_smoke_evidence
 Metadata
 QEMU exit code: 124
 Timed out: True
-Serial log bytes: 2676
+Serial log bytes: 2744
 Stderr log bytes: 80
 
 Evidence References
@@ -79,8 +81,6 @@ artifacts/runtime/qemu_smoke.metadata.json
 artifacts/runtime/boot_blocker_report.json
 
 Last 50 serial lines
-KOZO_EARLY_2_SERIAL_INIT_OK
-KOZO_BOOT_SMOKE_OK
 KOZO_STACK_INIT_OK
 KOZO_MEMORY_INIT_OK
 KOZO_CPU_EXT_STATE_INIT_START
@@ -122,6 +122,8 @@ KOZO_FIXED_USER_RESPONSE_OK
 KOZO_FIXED_USER_REQUEST_OK
 KOZO_RING3_PROBE_OK
 KOZO_RING0_RETURN_OK
+KOZO_POST_SESSION_TIMER_COMPLETE
+KOZO_POST_SESSION_TIMER_SCRUBBED
 KOZO_CAPABILITY_DISPATCH_ENTER
 KOZO_RUNTIME_STATUS_QUERY_OK
 KOZO_FIRST_CAPABILITY_OK
@@ -131,4 +133,4 @@ KOZO_SECOND_CAPABILITY_OK
 KOZO_RUNTIME_RETURN_OK
 
 Last 50 stderr lines
-qemu-system-x86_64: terminating on signal 15 from pid 23953 (<unknown process>)
+qemu-system-x86_64: terminating on signal 15 from pid 94616 (<unknown process>)
