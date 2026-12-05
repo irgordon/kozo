@@ -2376,7 +2376,7 @@ def _repo_path(path: Path) -> str:
 
 
 def verify_kernel_determinism(first: Path, second: Path) -> None:
-    from harness.fixed_rust_user import read_sections
+    from harness.fixed_rust_user import read_sections, read_symbols
     from harness.user_exception_evidence import image_record, production_image_issue
 
     root = Path(__file__).resolve().parents[1]
@@ -2392,7 +2392,11 @@ def verify_kernel_determinism(first: Path, second: Path) -> None:
         if token in candidate:
             raise ValueError(f"build path in production ELF: {token!r}")
     pin = json.loads((root / "contracts/fixed_user_request_boundary_contract.v2.json").read_bytes())["production_user_page"]
-    pages = [s["data"] for s in read_sections(candidate) if s["name"] == pin["section"]]
+    sections = read_sections(candidate)
+    symbols = {s["name"] for s in read_symbols(sections)}
+    if not {"bounded_timer_interrupt", "handle_bounded_timer", "timer_window"} <= symbols:
+        raise ValueError("production ELF lacks closed timer boundary")
+    pages = [s["data"] for s in sections if s["name"] == pin["section"]]
     if len(pages) != 1 or len(pages[0]) != pin["size_bytes"] or hashlib.sha256(pages[0]).hexdigest() != pin["sha256"]:
         raise ValueError("production user page differs from its reviewed pin")
     issue = production_image_issue(image_record(second))

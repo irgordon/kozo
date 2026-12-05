@@ -1,5 +1,9 @@
 # KOZO Contracts
 
+`contracts/bounded_timer_delivery_contract.v0.json` records the ADR 0026
+fixture vector, frame geometry, register order, canaries, admission budget,
+and exact host-profile flag pairings. It does not supersede wire format 3.
+
 Version: 1
 Status: Authoritative
 Scope: Contract purpose, contract source paths, and contract authority

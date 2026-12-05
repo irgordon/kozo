@@ -170,7 +170,7 @@ def before_failure_reset(connection, process, symbols):
     return dict(context=list(struct.unpack('<32I', memory(process, symbols['fixed_user_context'], 128))))
 
 
-def observe_guest(image, probe):
+def observe_guest(image, probe, trace=None):
     elf = image / 'image-root/boot/kozo/kozo-kernel.elf'
     symbols = {s['name']: s['value'] for s in read_symbols(read_sections(elf.read_bytes()))}
     with tempfile.TemporaryDirectory(prefix='kozo-chain-', dir='/tmp') as directory:
@@ -181,6 +181,8 @@ def observe_guest(image, probe):
                '-display', 'none', '-accel', 'tcg', '-machine', 'q35', '-cpu', 'qemu64',
                '-m', '256M', '-no-reboot', '-no-shutdown', '-serial', 'file:' + str(serial),
                '-cdrom', str(image / 'kozo.iso')]
+        if trace is not None:
+            cmd.extend(['-d', 'int,cpu_reset', '-D', str(trace)])
         with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as process:
             try:
                 greeting = json.loads(process.stdout.readline())

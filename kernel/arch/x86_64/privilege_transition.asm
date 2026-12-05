@@ -282,6 +282,34 @@ user_final_consumer_start:
 user_final_consumer_interrupt_return:
     ud2
 user_final_consumer_end:
+%ifdef KOZO_TIMER_FIXTURE
+timer_canary_entry:
+%ifdef KOZO_TIMER_SPOOF
+    int 0x20
+    ud2
+%endif
+    mov [rsp - 128], rax
+    mov [rsp - 120], rbx
+    mov [rsp - 112], rcx
+    mov [rsp - 104], rdx
+    mov [rsp - 96], rbp
+    mov [rsp - 88], rsi
+    mov [rsp - 80], rdi
+    mov [rsp - 72], r8
+    mov [rsp - 64], r9
+    mov [rsp - 56], r10
+    mov [rsp - 48], r11
+    mov [rsp - 40], r12
+    mov [rsp - 32], r13
+    mov [rsp - 24], r14
+    mov [rsp - 16], r15
+    mov [rsp - 136], rsp
+    pushfq
+    lea rsp, [rsp + 8]
+    int KOZO_PRIVILEGE_RETURN_VECTOR
+timer_canary_completed:
+    ud2
+%endif
 
 section .bss
 alignb 16
@@ -495,6 +523,11 @@ load_governed_tss:
 
 ; Populates vector 0x81 and fixed non-recovering fault sinks.
 initialize_governed_idt:
+    mov edi, 0x20
+    lea rsi, [rel bounded_timer_interrupt]
+    mov edx, INTERRUPT_GATE_DPL0
+    xor ecx, ecx
+    call set_idt_gate
     mov edi, KOZO_PRIVILEGE_RETURN_VECTOR
     lea rsi, [rel privilege_return_handler]
     mov edx, INTERRUPT_GATE_DPL3
@@ -878,6 +911,9 @@ enter_bounded_ring3_probe:
     jnz .done
 %endif
     call runtime_serial_write_ring3_enter_marker
+%ifdef KOZO_TIMER_FIXTURE
+    jmp timer_fixture_start
+%endif
     mov ax, USER_DATA_SELECTOR
     mov ds, ax
     mov es, ax
@@ -898,6 +934,9 @@ enter_bounded_ring3_probe:
     ret
 
 privilege_return_handler:
+%ifdef KOZO_TIMER_FIXTURE
+    jmp timer_fixture_completion
+%endif
     cld
     mov ax, KERNEL_DATA_SELECTOR
     mov ss, ax
@@ -2482,3 +2521,4 @@ privilege_double_fault_sink:
 %include "kernel/arch/x86_64/exception_recovery.inc"
 %include "kernel/arch/x86_64/dependent_service_chain.inc"
 %include "kernel/arch/x86_64/terminal_cleanup.inc"
+%include "kernel/arch/x86_64/bounded_timer.inc"

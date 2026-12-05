@@ -143,6 +143,7 @@ def inspect_image_record(kernel):
                    for name, size in protected)
     fixture_symbols = sorted(name for name in symbols if
         'user_exception_fixture' in name or 'kozo_rust_user_fault_' in name or 'chain_fixture_' in name or
+        name.startswith(('timer_fixture_', 'timer_canary_', 'timer_return_text')) or
         name in {'pf_authorized_probe_rip', 'pf_recovery_stage', 'pf_cr2_shadow', 'bounded_pf_verify'})
     pf_entry = symbols['terminal_pf_entry']
     text = sections[pf_entry['section']]

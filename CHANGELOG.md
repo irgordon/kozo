@@ -1,5 +1,11 @@
 # Changelog
 
+## Bounded CPL3 timer delivery
+
+* ADR 0026 defines a fixture-only one-shot xAPIC interrupt returning to a
+  fixed CPL3 canary. Production installs a fail-closed supervisor gate but
+  does not arm a timer or change the v1.3.0 wire protocol.
+
 ## v1.3.0 - 2026-12-03
 
 **Status:** Runtime baseline: `449473a82abad1cc942cd5f3a0b7b933508ef508`.

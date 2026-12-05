@@ -205,6 +205,21 @@ jobs:
         run: |
           python3 tests/run_fixed_rust_user_controls.py --output artifacts/rust-user-controls
 
+      - name: Qualify bounded CPL3 timer fixtures
+        run: |
+          python3 tests/run_timer_delivery.py --profile 8.2.2 --output "$RUNNER_TEMP/timer-controls"
+
+      - name: Upload timer fixture readbacks
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kozo-timer-delivery
+          path: |
+            ${{ runner.temp }}/timer-controls/*/capture.json
+            ${{ runner.temp }}/timer-controls/*/interrupts.log
+            ${{ runner.temp }}/timer-controls/*/build.log
+          if-no-files-found: error
+
       - name: Observe the dependent service chain and its terminal controls
         env:
           KOZO_HOSTED_UBUNTU_24_04: "1"

@@ -80,6 +80,14 @@ prepare_directories() {
 
 build_kernel_objects() {
   local rust_options=() assembly_options=()
+  if [[ -n "${KOZO_TIMER_CONTROL:-}" ]]; then
+    [[ -n "${KOZO_RUNTIME_OUTPUT:-}" && -z "${KOZO_FAULT_SESSION:-}" ]] || fail "Timer controls require isolated output"
+    case "$KOZO_TIMER_CONTROL" in
+      RETURN|SPOOF|UNARMED|EXHAUSTED|CPL0)
+        assembly_options+=(-DKOZO_TIMER_FIXTURE "-DKOZO_TIMER_${KOZO_TIMER_CONTROL}") ;;
+      *) fail "Unknown timer control" ;;
+    esac
+  fi
   if [[ -n "${KOZO_FAULT_SESSION:-}" ]]; then
     [[ "$KOZO_FAULT_SESSION" == 1 || "$KOZO_FAULT_SESSION" == 2 ]] || fail "Invalid fixture session"
     [[ -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Fault fixtures require an isolated output"

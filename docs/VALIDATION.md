@@ -1,5 +1,15 @@
 # KOZO Validation
 
+The ADR 0026 control runner (`tests/run_timer_delivery.py`) builds each
+fixture ELF twice. It correlates TCG vector traces with QMP reads of the
+160-byte saved frame, restored CPL3 registers, post-return capture and
+supervisor ISR/IRR/LVT evidence. RETURN must close the one-shot window;
+SPOOF must produce #GP(0x102), not a hardware timer entry. UNARMED and
+EXHAUSTED exercise the actual hardware interrupt with an invalid window;
+CPL0 uses a software invocation in the supervisor to test the origin guard.
+Only RETURN may emit the fixture success diagnostic. These checks supplement
+the production verifier; they do not add a production boot marker.
+
 Version: 1
 Status: Authoritative
 Scope: Harness, validator, verification, evidence, and proof-state rules

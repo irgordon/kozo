@@ -1,19 +1,19 @@
 {
   "artifact_version": "1",
-  "task_id": "kozo-v1-3-0-dry-run",
-  "task_title": "Qualify the v1.3.0 dry-run package",
+  "task_id": "kozo-bounded-cpl3-timer",
+  "task_title": "Qualify one fixture-only CPL3 external timer return",
   "plan_status": "approved",
-  "current_step_id": 110,
+  "current_step_id": 111,
   "replan_required": false,
   "halted": false,
   "failure_state": {
-    "last_failed_step": 109,
+    "last_failed_step": 111,
     "failure_count": 1
   },
   "execution": {
     "step_attempt": 1,
-    "last_step_started_at": "2026-12-03T02:33:03Z",
+    "last_step_started_at": "2026-12-05T01:00:00Z",
     "last_step_completed_at": "2026-12-03T03:25:16Z"
   },
-  "updated_at": "2026-12-03T03:25:16Z"
+  "updated_at": "2026-12-05T01:10:27Z"
 }
