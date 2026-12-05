@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export LC_ALL=C TZ=UTC
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUNTIME_DIR="${KOZO_RUNTIME_OUTPUT:-$ROOT/artifacts/runtime}"
@@ -212,7 +213,38 @@ stage_limine_artifacts() {
 }
 
 create_bootable_iso() {
+  local epoch_fields iso_date disk_guid
+  if [[ -z "${SOURCE_DATE_EPOCH+x}" ]]; then
+    [[ "$(git -C "$ROOT" rev-parse --show-toplevel)" == "$ROOT" ]] || fail "Export SOURCE_DATE_EPOCH when building outside the source Git checkout"
+    SOURCE_DATE_EPOCH="$(git -C "$ROOT" log -1 --format=%ct HEAD)"
+  fi
+  [[ "$SOURCE_DATE_EPOCH" =~ ^[0-9]+$ ]] || fail "Invalid SOURCE_DATE_EPOCH"
+  export SOURCE_DATE_EPOCH
+  epoch_fields="$(python3 - "$IMAGE_ROOT" <<'PY'
+import os
+import sys
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+root = Path(sys.argv[1])
+epoch = int(os.environ["SOURCE_DATE_EPOCH"])
+when = datetime.fromtimestamp(epoch, timezone.utc)
+if when.year > 2155:
+    sys.exit("Epoch outside ISO directory-record date range")
+for path in [*root.rglob("*"), root]:
+    if path.is_symlink() or not (path.is_file() or path.is_dir()):
+        sys.exit(f"Unexpected ISO staging entry: {path}")
+    path.chmod(0o755 if path.is_dir() else 0o644)
+    os.utime(path, (epoch, epoch), follow_symlinks=False)
+print(when.strftime("%Y%m%d%H%M%S00"), uuid.uuid5(uuid.NAMESPACE_URL, f"kozo-iso-gpt:{epoch}"))
+PY
+)"
+  read -r iso_date disk_guid <<<"$epoch_fields"
   "$XORRISO_CMD" -as mkisofs \
+    --modification-date="$iso_date" --set_all_file_dates "$iso_date" \
+    --gpt_disk_guid "$disk_guid" -uid 0 -gid 0 \
+    -V KOZO -publisher KOZO -preparer KOZO -appid KOZO \
     -R \
     -J \
     -joliet-long \
@@ -270,6 +302,26 @@ install_limine_bootloader() {
   else
     "$LIMINE_CMD" bios-install "$BOOT_ISO"
   fi
+  # Limine's hybrid conversion chooses a fresh MBR disk ID; leave boot code
+  # and all partition entries exactly as installed.
+  python3 - "$BOOT_ISO" <<'PY'
+import hashlib
+import os
+import sys
+
+epoch = int(os.environ["SOURCE_DATE_EPOCH"])
+digest = hashlib.sha256(f"kozo-mbr-sig:{epoch}".encode("ascii")).digest()
+signature = (int.from_bytes(digest[:4], "little") or 1).to_bytes(4, "little")
+with open(sys.argv[1], "r+b") as image:
+    mbr = image.read(512)
+    if mbr[510:] != b"\x55\xaa" or not any(mbr[446:510]):
+        sys.exit("Limine did not produce a partitioned MBR")
+    image.seek(440)
+    image.write(signature)
+    image.seek(0)
+    if image.read(512) != mbr[:440] + signature + mbr[444:]:
+        sys.exit("Unexpected MBR signature readback")
+PY
 }
 
 write_manifest() {

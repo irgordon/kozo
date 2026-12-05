@@ -51,6 +51,9 @@ jobs:
         run: |
           xorriso -version
           python3 -m unittest tests.test_iso_mastering
+          # Exported source trees have no .git directory.
+          epoch="$(git log -1 --format=%ct HEAD)"
+          echo "SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH-$epoch}" >> "$GITHUB_ENV"
 
       - name: Acquire pinned Limine tooling
         env:
@@ -193,10 +196,13 @@ jobs:
 
       - name: Build governed boot image preflight
         run: |
+          sleep 2
           scripts/build_boot_image.sh
           test -s artifacts/runtime/boot_image/kozo.iso
           python3 scripts/kernel_elf_report.py --compare artifacts/release-candidate/kozo-kernel.elf \
             artifacts/runtime/boot_image/image-root/boot/kozo/kozo-kernel.elf
+          cmp artifacts/release-candidate/kozo.iso artifacts/runtime/boot_image/kozo.iso
+          sha256sum artifacts/release-candidate/kozo.iso artifacts/runtime/boot_image/kozo.iso
           scripts/qemu_smoke.sh
 
       - name: Print CI evidence summary

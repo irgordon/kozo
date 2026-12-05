@@ -374,7 +374,7 @@ threshold and rejects missing offsets, early stores, early or missing
 From a clean commit, run:
 
 ```bash
-scripts/build_release_candidate.sh \
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct HEAD)" scripts/build_release_candidate.sh \
   --version "$(cat release/version.txt)" \
   --output /tmp/kozo-release
 ```
@@ -383,6 +383,15 @@ The command verifies an archived copy of `HEAD`, requires 67 passing checks,
 QEMU outcome `pass`, blocker `none`, and 52 markers, then validates the explicit
 file manifest, metadata, legal files, checksums, archive listing, clean
 extraction, and prohibited-file policy.
+
+The ISO builder uses an explicit nonnegative integer `SOURCE_DATE_EPOCH`,
+or the commit timestamp in a Git checkout. Callers that export source
+without Git metadata must pass the epoch, as above. CI compares complete
+installed ISOs from the release workspace and checkout before QEMU boot.
+ELF and ISO byte identity is scoped to identical inputs and toolchain
+versions, not different xorriso or Limine versions. The release archive is
+intentionally run-specific: its manifest includes the original verification
+record and tool logs, not normalized substitutes.
 
 Validate the external outputs independently:
 
