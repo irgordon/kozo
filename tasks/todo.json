@@ -2,7 +2,7 @@
   "task_title": "Qualify one fixture-only CPL3 external timer return",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -3880,7 +3880,7 @@
     {
       "id": 110,
       "title": "Qualify six v1.3.0 assets from the frozen runtime without publication",
-      "status": "pending",
+      "status": "done",
       "kind": "edit",
       "files_expected": [
         ".github/workflows/ci.yml", "CHANGELOG.md", "README.md", "docs/ROADMAP.md",
@@ -3890,13 +3890,13 @@
         "artifacts/runtime/boot_blocker_report.json", "artifacts/runtime/kernel_elf_report.json",
         "artifacts/runtime/qemu_smoke.metadata.json", "artifacts/runtime/qemu_smoke.summary.txt"
       ],
-      "verification_refs": ["verification.tests_run[177]"],
+      "verification_refs": ["verification.tests_run[177]", "verification.actual_behavior[85]"],
       "failure_count": 0
     },
     {
       "id": 111,
       "title": "Qualify bounded timer delivery without arming the production path",
-      "status": "pending",
+      "status": "done",
       "kind": "edit",
       "files_expected": [
         ".github/workflows/ci.yml",
@@ -3926,7 +3926,7 @@
         "tests/run_timer_delivery.py",
         "tests/test_bounded_timer_delivery.py"
       ],
-      "verification_refs": ["verification.tests_run[178]"],
+      "verification_refs": ["verification.tests_run[178]", "verification.actual_behavior[86]"],
       "failure_count": 1
     }
   ],
@@ -5083,7 +5083,9 @@
       "Published v1.0.1 accepts the exact Odin output and supported .o or legacy .obj variation at one helper boundary, rejects uncertain output provenance, and preserves the v1.0.0 runtime; local, hosted, release-asset, and downloaded-ISO acceptance pass.",
       "The fixed context uses exact static geometry, direct fixed-page bindings, a deterministic non-pointer identity, reserved-field validation, lifecycle transitions, phase/count coupling, a hard two-transition budget, and cleanup readback before normal continuation.",
       "Local QEMU executes all 41 accepted markers through KOZO_RUNTIME_RETURN_OK; the ELF report proves context and result placement in disjoint higher-half supervisor RW-NX .bss storage.",
-      "Hosted CI run 31563696881, lint run 31563696973, and portability run 31563697127 accept the implementation on main; immutable v1.0.1 predates it, no published release contains it, and no next capability is selected."
+      "Hosted CI run 31563696881, lint run 31563696973, and portability run 31563697127 accept the implementation on main; immutable v1.0.1 predates it, no published release contains it, and no next capability is selected.",
+      "Step 110: Six assets qualified on main at ede190fa1d8c7fbcbbd863227a30566a32d358f4. Subsequent publication receipt: v1.3.0, unsigned annotated tag c0932d3082f98343bd6596bae44e7996fc808822, published 2026-12-04T04:22:55Z. Downloaded SHA256SUMS digest cdacc10865e8da75285e6c4127812cd77d161002f6de583ee6ed66a16c5a334d; final inventory 6 published releases and 36 assets.",
+      "Step 111: ADR 0026 qualified at b9cbab8594cb48360e5b7b5e348b8dfef24d95fd, branch CI 47460203218 and post-push main CI 47463411495. Local QEMU 11.1.2 and hosted QEMU 8.2.2 passed RETURN, SPOOF, UNARMED, EXHAUSTED and CPL0. The RETURN canary preserved all 15 GPRs and yielded a CPL3 PUSHFQ image of 0xa97; timer and completion frames held 0x10a97 locally and 0xa97 on hosted QEMU. Normal boot did not arm the timer: 67 checks, 0 failures, 52 ordered markers ending in KOZO_RUNTIME_RETURN_OK. Production ELF SHA-256 054c3364573d138173aad0b871fa86fef32fdb71583bb9fa7130b4a1273bbdc1 is qualification evidence, not a permanent ELF pin."
     ],
     "baseline_reference": "kozo-trap-path-v1"
   },
