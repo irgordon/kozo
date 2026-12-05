@@ -2,7 +2,7 @@
   "task_title": "Qualify a single production post-session timer completion",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -3932,7 +3932,7 @@
     {
       "id": 112,
       "title": "Qualify post-session return, stack scrub, window closure and normal continuation",
-      "status": "pending",
+      "status": "done",
       "kind": "edit",
       "files_expected": [
         ".github/workflows/ci.yml",
@@ -3978,7 +3978,7 @@
         "tests/test_release_candidate_hardening.py",
         "tests/test_runtime_marker_occurrences.py"
       ],
-      "verification_refs": ["verification.tests_run[179]"],
+      "verification_refs": ["verification.tests_run[179]", "verification.actual_behavior[87]"],
       "failure_count": 0
     }
   ],
@@ -4964,7 +4964,7 @@
       {
         "tool": "post-session QMP verification",
         "command": "tests/run_dependent_service_chain.py --boot-image <image> --output <evidence>",
-        "status": "local_11.1.2_six_wire_frames_timer_and_completion_frames_and_scrub_observed"
+        "status": "passed_on_hosted_8.2.2_and_local_11.1.2"
       }
     ],
     "logs": [
@@ -5142,7 +5142,8 @@
       "Local QEMU executes all 41 accepted markers through KOZO_RUNTIME_RETURN_OK; the ELF report proves context and result placement in disjoint higher-half supervisor RW-NX .bss storage.",
       "Hosted CI run 31563696881, lint run 31563696973, and portability run 31563697127 accept the implementation on main; immutable v1.0.1 predates it, no published release contains it, and no next capability is selected.",
       "Step 110: Six assets qualified on main at ede190fa1d8c7fbcbbd863227a30566a32d358f4. Subsequent publication receipt: v1.3.0, unsigned annotated tag c0932d3082f98343bd6596bae44e7996fc808822, published 2026-12-04T04:22:55Z. Downloaded SHA256SUMS digest cdacc10865e8da75285e6c4127812cd77d161002f6de583ee6ed66a16c5a334d; final inventory 6 published releases and 36 assets.",
-      "Step 111: ADR 0026 qualified at b9cbab8594cb48360e5b7b5e348b8dfef24d95fd, branch CI 47460203218 and post-push main CI 47463411495. Local QEMU 11.1.2 and hosted QEMU 8.2.2 passed RETURN, SPOOF, UNARMED, EXHAUSTED and CPL0. The RETURN canary preserved all 15 GPRs and yielded a CPL3 PUSHFQ image of 0xa97; timer and completion frames held 0x10a97 locally and 0xa97 on hosted QEMU. Normal boot did not arm the timer: 67 checks, 0 failures, 52 ordered markers ending in KOZO_RUNTIME_RETURN_OK. Production ELF SHA-256 054c3364573d138173aad0b871fa86fef32fdb71583bb9fa7130b4a1273bbdc1 is qualification evidence, not a permanent ELF pin."
+      "Step 111: ADR 0026 qualified at b9cbab8594cb48360e5b7b5e348b8dfef24d95fd, branch CI 47460203218 and post-push main CI 47463411495. Local QEMU 11.1.2 and hosted QEMU 8.2.2 passed RETURN, SPOOF, UNARMED, EXHAUSTED and CPL0. The RETURN canary preserved all 15 GPRs and yielded a CPL3 PUSHFQ image of 0xa97; timer and completion frames held 0x10a97 locally and 0xa97 on hosted QEMU. Normal boot did not arm the timer: 67 checks, 0 failures, 52 ordered markers ending in KOZO_RUNTIME_RETURN_OK. Production ELF SHA-256 054c3364573d138173aad0b871fa86fef32fdb71583bb9fa7130b4a1273bbdc1 is qualification evidence, not a permanent ELF pin.",
+      "Step 112: ADR 0027 qualified on main at 07ab0178514a261747425e5a82b2cdac3b346115. The active production user-page pin is SHA-256 f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23 from approved reference b5f1379e337e6c98b555ba837bcf242b5d26d05c. Branch CI 47493215950 and post-push main CI 47494890340 passed 67/67 checks with 54 ordered markers ending in KOZO_RUNTIME_RETURN_OK. Hosted QEMU 8.2.2 and the local QEMU 11.1.2 replay of the downloaded hosted ISO preserved six wire-v3 frames at 0x2. The timer and seventh int 0x81 completion frames both saved 0xa97 on 8.2.2 and 0x10a97 on 11.1.2; both profiles recorded PUSHFQ == 0xa97 and verified the 136-byte stack scrub. Hosted ELF SHA-256 3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97 and bootable ISO SHA-256 e1f03da14096fd7f709801cfb165d90547e821a027f8d59c4e2d6ede7d12bd66 are qualification evidence, not permanent contract pins."
     ],
     "baseline_reference": "kozo-trap-path-v1"
   },

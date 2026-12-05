@@ -2,8 +2,11 @@
 
 ## Status
 
-Accepted design; implementation qualification is separate. Baseline:
-`2e6f3adae37f9a2b3b257df1fdb7a7f7706ac53c`. This is not a release.
+Accepted. Qualified on main at `07ab0178514a261747425e5a82b2cdac3b346115`
+against reviewed page reference `b5f1379e337e6c98b555ba837bcf242b5d26d05c`.
+[Step 112 in the task ledger](../../tasks/todo.json) records branch CI
+`47493215950`, main CI `47494890340`, and the dual-profile ISO replay
+evidence. Baseline: `2e6f3adae37f9a2b3b257df1fdb7a7f7706ac53c`. This is not a release.
 
 ## Context
 
