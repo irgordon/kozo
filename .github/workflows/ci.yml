@@ -47,6 +47,11 @@ jobs:
             xz-utils \
             xorriso
 
+      - name: Verify xorriso hybrid mastering flags
+        run: |
+          xorriso -version
+          python3 -m unittest tests.test_iso_mastering
+
       - name: Acquire pinned Limine tooling
         env:
           LIMINE_VERSION: v12.3.3
