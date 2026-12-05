@@ -1,8 +1,8 @@
 {
-  "task_title": "Qualify a single production post-session timer completion",
+  "task_title": "Qualify six v1.4.0 assets from the closed ADR 0027 runtime",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "complete",
+  "plan_status": "approved",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -3980,6 +3980,21 @@
       ],
       "verification_refs": ["verification.tests_run[179]", "verification.actual_behavior[87]"],
       "failure_count": 0
+    },
+    {
+      "id": 113,
+      "title": "Qualify the v1.4.0 bundle and replay the hosted ISO without publication",
+      "status": "pending",
+      "kind": "edit",
+      "files_expected": [
+        ".github/workflows/ci.yml", "CHANGELOG.md", "README.md", "docs/PHASEMAP.md",
+        "docs/ROADMAP.md", "docs/VALIDATION.md", "docs/releases/v1.4.0.md",
+        "docs/generated/governance_index.md", "release/version.txt",
+        "release/release_files.v1.json", "tests/test_release_candidate_hardening.py",
+        "tasks/todo.json", "tasks/runtime.json"
+      ],
+      "verification_refs": ["verification.tests_run[180]"],
+      "failure_count": 0
     }
   ],
   "expected_outputs": [
@@ -4965,6 +4980,11 @@
         "tool": "post-session QMP verification",
         "command": "tests/run_dependent_service_chain.py --boot-image <image> --output <evidence>",
         "status": "passed_on_hosted_8.2.2_and_local_11.1.2"
+      },
+      {
+        "tool": "release package checks",
+        "command": "python3 -m unittest tests.test_release_candidate_hardening",
+        "status": "15_passed"
       }
     ],
     "logs": [

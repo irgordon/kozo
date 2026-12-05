@@ -13,9 +13,10 @@ that problem by keeping each runtime feature bounded, recording progress over
 the serial port, and checking source, kernel-binary, and QEMU evidence against
 machine-readable rules.
 
-**Current final release:** [v1.3.0](https://github.com/irgordon/kozo/releases/tag/v1.3.0),
-published 2026-12-04 from `ede190f`. See the [release notes](docs/releases/v1.3.0.md)
-for the wire-v3 runtime and its limits.
+**Release information:** The [v1.4.0 notes](docs/releases/v1.4.0.md) describe
+the timer and reproducible builds at runtime baseline `3df51ec`. Consult
+[GitHub Releases](https://github.com/irgordon/kozo/releases) for publication
+status. [v1.3.0](docs/releases/v1.3.0.md) shipped wire v3 on 2026-12-04.
 
 Start with the [wiki](docs/wiki/README.md), which routes users, maintainers,
 and engineers to the right level of detail.

@@ -408,7 +408,7 @@ Validate the external outputs independently:
 cd /tmp/kozo-release
 shasum -a 256 -c SHA256SUMS
 python3 -m json.tool release_metadata.json
-tar -tf kozo-v1.3.0.tar.xz
+tar -tf kozo-v1.4.0.tar.xz
 ```
 
 Use `sha256sum -c` on hosts that do not provide `shasum`.

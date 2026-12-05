@@ -12,9 +12,9 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 
 ## Current version
 
-* Version: `v1.3.0`
-* Date: `2026-12-03`
-* Status: Runtime baseline: `449473a82abad1cc942cd5f3a0b7b933508ef508`.
+* Version: `v1.4.0`
+* Date: `2026-12-05`
+* Status: Runtime baseline: `3df51ec51ec917032e27b9f39c95619a66d1cde6`.
 
 ## Verification status
 

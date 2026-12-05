@@ -1,5 +1,29 @@
 # KOZO Roadmap
 
+## After v1.4.0: ADR 0028 fixture planning
+
+These boundaries are for a future fixture, not v1.4.0 behavior:
+
+* Keep the shared CR3 and the single stack page at `0x400000002000`. Check
+  disjoint 136-byte captures ending at RSP A (`0x400000002ff0`) and RSP B
+  (`0x4000000027f0`); their start offsets within the page are `0xf68` and
+  `0x768`. Keep `0x400000004000` non-present for ADR 0024. This proves
+  separation of saved state, not memory isolation between contexts.
+* Save the outgoing 160-byte interrupt frame in supervisor storage. Validate
+  the incoming frame and copy it over the frame on the known return stack;
+  use the same GPR restore and iretq path. Do not pivot the Ring 0 stack.
+* Deliver tick 1 pending at A's entry. Mask/stop, EOI, and verify ISR clear
+  before rearming; require a fresh IRR[32] 0-to-1 transition under a bounded
+  IF=0 poll before returning to B. Tick 2 saves B, exhausts the budget,
+  masks/stops, acknowledges, verifies ISR clear, and restores A. After A
+  captures and completes, explicitly resume B with the window closed for
+  its capture and completion. This last resume is not a third interrupt.
+* Seed distinct GPRs, RSPs, and arithmetic flag words for A and B (IF and
+  reserved bit 1 set). Observe both ticks and both completion frames on
+  QEMU 8.2.2 and 11.1.2 before specifying exact profile-specific flags.
+
+## Release history
+
 v1.3.0 uses the runtime accepted at `449473a82abad1cc942cd5f3a0b7b933508ef508`:
 fixture-only Ring 3 page-fault recovery (ADR 0024) and the production
 wire-version-3 dependent service chain (ADR 0025).

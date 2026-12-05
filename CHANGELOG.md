@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.4.0 - 2026-12-05
+
+**Status:** Runtime baseline: `3df51ec51ec917032e27b9f39c95619a66d1cde6`.
+
+* Normal boot delivers one CPL3 timer interrupt after both wire-v3 sessions.
+  The kernel and bootable ISO have whole-file reproducibility checks; the
+  archive retains run-specific evidence. See the [v1.4.0 notes](docs/releases/v1.4.0.md)
+  for qualification boundaries, tooling changes, and page-fault provenance.
+
 ## Post-session production timer
 
 * ADR 0027 runs one timer window after the two wire-v3 sessions finalize.
