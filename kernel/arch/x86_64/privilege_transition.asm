@@ -936,6 +936,9 @@ enter_bounded_ring3_probe:
     ret
 
 privilege_return_handler:
+%ifdef KOZO_TIMER_SWITCH_OBSERVE
+    jmp switch_completion_entry
+%endif
 %ifdef KOZO_TIMER_FIXTURE
     jmp timer_fixture_completion
 %else
@@ -2529,3 +2532,6 @@ privilege_double_fault_sink:
 %include "kernel/arch/x86_64/dependent_service_chain.inc"
 %include "kernel/arch/x86_64/terminal_cleanup.inc"
 %include "kernel/arch/x86_64/bounded_timer.inc"
+%ifdef KOZO_TIMER_SWITCH_OBSERVE
+%include "kernel/arch/x86_64/switch_observe.inc"
+%endif

@@ -41,6 +41,8 @@ one external CPL3 timer interrupt, disarm, EOI and return in fixtures on
 QEMU 8.2.2 and 11.1.2. [ADR 0027](docs/adr/0027-post-session-production-timer.md)
 uses that window once after session finalization, not in the published v1.3.0 image.
 Negative fault and timer-spoof probes remain fixture-only.
+ADR 0028 separately qualifies two-context timer frame selection in fixtures;
+normal boot still uses only the single post-session timer window.
 
 KOZO does not yet provide general
 userspace, processes, a scheduler, a filesystem, Linux or POSIX compatibility,

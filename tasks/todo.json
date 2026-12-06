@@ -1,8 +1,8 @@
 {
-  "task_title": "Qualify six v1.4.0 assets from the closed ADR 0027 runtime",
+  "task_title": "Qualify fixture-only bounded two-context CPL3 timer switching",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "complete",
+  "plan_status": "approved",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -3994,6 +3994,25 @@
         "tasks/todo.json", "tasks/runtime.json"
       ],
       "verification_refs": ["verification.tests_run[180]", "verification.actual_behavior[88]", "verification.actual_behavior[89]"],
+      "failure_count": 0
+    },
+    {
+      "id": 114,
+      "title": "Qualify ADR 0028 two-context switch fixtures on both registered QEMU profiles",
+      "status": "pending",
+      "kind": "edit",
+      "files_expected": [
+        ".github/workflows/ci.yml", "README.md", "docs/CONTRACTS.md", "docs/PHASEMAP.md",
+        "docs/ROADMAP.md", "docs/adr/0028-bounded-two-context-switch.md",
+        "docs/generated/governance_index.md", "contracts/bounded_context_switch_contract.v0.json",
+        "schemas/bounded_context_switch_contract.v0.schema.json",
+        "harness/validators_impl/schema.py", "kernel/arch/x86_64/bounded_timer.inc",
+        "kernel/arch/x86_64/privilege_transition.asm", "kernel/arch/x86_64/switch_observe.inc",
+        "scripts/build_boot_image.sh", "tests/observe_switch.py",
+        "tests/run_context_switch.py", "tests/test_bounded_context_switch.py",
+        "tasks/todo.json", "tasks/runtime.json"
+      ],
+      "verification_refs": [],
       "failure_count": 0
     }
   ],

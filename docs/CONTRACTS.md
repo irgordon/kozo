@@ -1,5 +1,10 @@
 # KOZO Contracts
 
+`contracts/bounded_context_switch_contract.v0.json` governs ADR 0028's
+fixture-only, two-context shared-CR3 timer switch and exact host-profile
+saved-frame observations. It does not alter the production timer, fixed user
+mapping, or wire-v3 service budgets.
+
 `contracts/bounded_timer_delivery_contract.v0.json` records the ADR 0026
 fixture vector, frame geometry, register order, canaries, admission budget,
 and exact host-profile flag pairings. It does not supersede wire format 3.

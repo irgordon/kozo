@@ -26,10 +26,16 @@ bounded_timer_interrupt:
     jne timer_violation
     test spl, 15
     jnz timer_violation
+%ifdef KOZO_TIMER_SWITCH_OBSERVE
+    jmp switch_tick
+%endif
     mov rdi, rsp
     call handle_bounded_timer
     test eax, eax
     jnz timer_violation
+%ifdef KOZO_TIMER_SWITCH_OBSERVE
+switch_restore:
+%endif
     pop r15
     pop r14
     pop r13
@@ -106,6 +112,17 @@ enter_post_session_timer:
     jne timer_violation
 %ifdef KOZO_TIMER_FIXTURE
 timer_fixture_start:
+%ifdef KOZO_TIMER_SWITCH_OBSERVE
+    cld
+    mov rdi, USER_INITIAL_RSP - 0xff0
+    xor eax, eax
+    mov ecx, 512
+    rep stosq
+    lea rsi, [rel switch_seed_b]
+    lea rdi, [rel switch_slot_b]
+    mov ecx, 20
+    rep movsq
+%endif
 %endif
     pushfq
     pop rax
@@ -158,6 +175,9 @@ timer_fixture_start:
     test dword [rbx + 0x210], 1
     jnz timer_violation
     mov rax, __timer_canary_user_entry
+%ifdef KOZO_TIMER_SWITCH_OBSERVE
+    add rax, switch_canary_a_entry - timer_canary_entry
+%endif
     mov [rel timer_window+24], rax
 %ifndef KOZO_TIMER_UNARMED
 %ifndef KOZO_TIMER_SPOOF

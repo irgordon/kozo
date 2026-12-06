@@ -1,9 +1,9 @@
 {
   "artifact_version": "1",
-  "task_id": "kozo-v1-4-0-dry-run",
-  "task_title": "Qualify six v1.4.0 assets from the closed ADR 0027 runtime",
-  "plan_status": "complete",
-  "current_step_id": 113,
+  "task_id": "kozo-adr0028-two-context-switch",
+  "task_title": "Qualify fixture-only bounded two-context CPL3 timer switching",
+  "plan_status": "approved",
+  "current_step_id": 114,
   "replan_required": false,
   "halted": false,
   "failure_state": {

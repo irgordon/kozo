@@ -222,6 +222,37 @@ jobs:
         run: |
           python3 tests/run_fixed_rust_user_controls.py --output artifacts/rust-user-controls
 
+      - name: Observe fixture-only two-context switches
+        run: |
+          image=artifacts/runtime/boot_image/image-root/boot/kozo/kozo-kernel.elf
+          echo "3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97  $image" | sha256sum -c -
+          jq -e '.bounded_user_exception_recovery.user_page_sha256 == "f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23"' artifacts/runtime/kernel_elf_report.json
+          out="$RUNNER_TEMP/switch-observation"
+          KOZO_RUNTIME_OUTPUT="$out" KOZO_TIMER_CONTROL=SWITCH_OBSERVE scripts/build_boot_image.sh
+          python3 tests/observe_switch.py "$out/boot_image" "$out/hosted.json" 8.2.2
+
+      - name: Qualify bounded two-context switch controls
+        run: |
+          python3 tests/run_context_switch.py --profile 8.2.2 --output "$RUNNER_TEMP/switch-controls"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: adr0028-switch-controls
+          path: |
+            ${{ runner.temp }}/switch-controls/*/capture.json
+            ${{ runner.temp }}/switch-controls/*/interrupts.log
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: adr0028-switch-observation
+          path: |
+            ${{ runner.temp }}/switch-observation/hosted.json
+            ${{ runner.temp }}/switch-observation/hosted.trace
+            ${{ runner.temp }}/switch-observation/boot_image/kozo.iso
+            ${{ runner.temp }}/switch-observation/boot_image/image-root/boot/kozo/kozo-kernel.elf
+          if-no-files-found: error
+
       - name: Qualify bounded CPL3 timer fixtures
         run: |
           python3 tests/run_timer_delivery.py --profile 8.2.2 --output "$RUNNER_TEMP/timer-controls"

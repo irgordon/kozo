@@ -84,8 +84,10 @@ build_kernel_objects() {
   if [[ -n "${KOZO_TIMER_CONTROL:-}" ]]; then
     [[ -n "${KOZO_RUNTIME_OUTPUT:-}" && -z "${KOZO_FAULT_SESSION:-}" ]] || fail "Timer controls require isolated output"
     case "$KOZO_TIMER_CONTROL" in
-      RETURN|SPOOF|UNARMED|EXHAUSTED|CPL0)
+      RETURN|SPOOF|UNARMED|EXHAUSTED|CPL0|SWITCH_OBSERVE)
         assembly_options+=(-DKOZO_TIMER_FIXTURE "-DKOZO_TIMER_${KOZO_TIMER_CONTROL}") ;;
+      SWITCH|SWITCH_BUDGET_EXCEEDED|SWITCH_INVALID_SLOT|SWITCH_WRONG_ORDER|SWITCH_SENTINEL_CORRUPT)
+        assembly_options+=(-DKOZO_TIMER_FIXTURE -DKOZO_TIMER_SWITCH_OBSERVE "-DKOZO_TIMER_${KOZO_TIMER_CONTROL}") ;;
       *) fail "Unknown timer control" ;;
     esac
   fi

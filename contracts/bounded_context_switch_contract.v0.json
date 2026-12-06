@@ -1,0 +1,42 @@
+{
+  "version": 0,
+  "adr": "0028",
+  "scope": "fixture_only_shared_cr3",
+  "base_commit": "32d76eca025a4dadedf22f2856b43c8ff3c693ef",
+  "observation_commit": "4234ab0263c04aa28db7b720e0f710e7fb62b8f3",
+  "observation_run": 47586861441,
+  "observation_iso_sha256": "1f932637d7488260782fd20cd18df41a70e4bcb09a53ce5c040f7eceda72d639",
+  "vector": 32,
+  "frame_bytes": 160,
+  "capture_bytes": 136,
+  "hardware_ticks": 2,
+  "software_completions": 2,
+  "user_stack_page": ["0x400000002000", "0x400000003000"],
+  "capture_a": ["0x400000002f68", "0x400000002ff0"],
+  "capture_b": ["0x400000002768", "0x4000000027f0"],
+  "zero_ranges": [
+    ["0x400000002000", "0x400000002768"],
+    ["0x4000000027f0", "0x400000002f68"],
+    ["0x400000002ff0", "0x400000003000"]
+  ],
+  "nonpresent_pf_probe": "0x400000004000",
+  "seed_a": "0xa97",
+  "seed_b": "0x242",
+  "guest_saved_flags_a": ["0xa97", "0x10a97"],
+  "guest_saved_flags_b": ["0x242", "0x10242"],
+  "pushfq_a": "0xa97",
+  "pushfq_b": "0x242",
+  "profiles": {
+    "8.2.2": {"saved_a": "0xa97", "saved_b": "0x242"},
+    "11.1.2": {"saved_a": "0x10a97", "saved_b": "0x10242"}
+  },
+  "controls": [
+    "SWITCH",
+    "SWITCH_BUDGET_EXCEEDED",
+    "SWITCH_INVALID_SLOT",
+    "SWITCH_WRONG_ORDER",
+    "SWITCH_SENTINEL_CORRUPT"
+  ],
+  "production_elf_sha256": "3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97",
+  "production_page_sha256": "f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23"
+}

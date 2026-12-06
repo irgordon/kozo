@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fixture-only bounded two-context timer switch",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version", "adr", "scope", "base_commit", "observation_commit",
+    "observation_run", "observation_iso_sha256", "vector", "frame_bytes",
+    "capture_bytes", "hardware_ticks", "software_completions", "user_stack_page",
+    "capture_a", "capture_b", "zero_ranges", "nonpresent_pf_probe", "seed_a",
+    "seed_b", "guest_saved_flags_a", "guest_saved_flags_b", "pushfq_a",
+    "pushfq_b", "profiles", "controls", "production_elf_sha256", "production_page_sha256"
+  ],
+  "properties": {
+    "version": {"const": 0},
+    "adr": {"const": "0028"},
+    "scope": {"const": "fixture_only_shared_cr3"},
+    "base_commit": {"const": "32d76eca025a4dadedf22f2856b43c8ff3c693ef"},
+    "observation_commit": {"const": "4234ab0263c04aa28db7b720e0f710e7fb62b8f3"},
+    "observation_run": {"const": 47586861441},
+    "observation_iso_sha256": {"const": "1f932637d7488260782fd20cd18df41a70e4bcb09a53ce5c040f7eceda72d639"},
+    "vector": {"const": 32},
+    "frame_bytes": {"const": 160},
+    "capture_bytes": {"const": 136},
+    "hardware_ticks": {"const": 2},
+    "software_completions": {"const": 2},
+    "user_stack_page": {"const": ["0x400000002000", "0x400000003000"]},
+    "capture_a": {"const": ["0x400000002f68", "0x400000002ff0"]},
+    "capture_b": {"const": ["0x400000002768", "0x4000000027f0"]},
+    "zero_ranges": {"const": [["0x400000002000", "0x400000002768"], ["0x4000000027f0", "0x400000002f68"], ["0x400000002ff0", "0x400000003000"]]},
+    "nonpresent_pf_probe": {"const": "0x400000004000"},
+    "seed_a": {"const": "0xa97"},
+    "seed_b": {"const": "0x242"},
+    "guest_saved_flags_a": {"const": ["0xa97", "0x10a97"]},
+    "guest_saved_flags_b": {"const": ["0x242", "0x10242"]},
+    "pushfq_a": {"const": "0xa97"},
+    "pushfq_b": {"const": "0x242"},
+    "profiles": {"const": {"8.2.2": {"saved_a": "0xa97", "saved_b": "0x242"}, "11.1.2": {"saved_a": "0x10a97", "saved_b": "0x10242"}}},
+    "controls": {"const": ["SWITCH", "SWITCH_BUDGET_EXCEEDED", "SWITCH_INVALID_SLOT", "SWITCH_WRONG_ORDER", "SWITCH_SENTINEL_CORRUPT"]},
+    "production_elf_sha256": {"const": "3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97"},
+    "production_page_sha256": {"const": "f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23"}
+  }
+}

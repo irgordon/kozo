@@ -2,7 +2,7 @@
 
 ## After v1.4.0: ADR 0028 fixture planning
 
-These boundaries are for a future fixture, not v1.4.0 behavior:
+These boundaries govern the ADR 0028 fixture, not v1.4.0 behavior:
 
 * Keep the shared CR3 and the single stack page at `0x400000002000`. Check
   disjoint 136-byte captures ending at RSP A (`0x400000002ff0`) and RSP B
