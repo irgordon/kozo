@@ -69,7 +69,7 @@ def main():
         image = root / "boot_image"
         trace = root / "interrupts.log"
         evidence = observe_guest(image, capture if case == "SWITCH"
-                                 else lambda *a: rejected(case, *a), trace)
+                                 else lambda *a: rejected(case, *a), trace, use_gdb=False)
         v = evidence["qmp"]["qemu"]
         require(".".join(str(v[k]) for k in ("major", "minor", "micro")) == args.profile,
                 "Unexpected QMP version")

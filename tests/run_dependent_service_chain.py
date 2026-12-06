@@ -176,27 +176,32 @@ def before_failure_reset(connection, process, symbols):
     return dict(context=list(struct.unpack('<32I', memory(process, symbols['fixed_user_context'], 128))))
 
 
-def observe_guest(image, probe, trace=None):
+def observe_guest(image, probe, trace=None, *, use_gdb=True):
     elf = image / 'image-root/boot/kozo/kozo-kernel.elf'
     symbols = {s['name']: s['value'] for s in read_symbols(read_sections(elf.read_bytes()))}
     with tempfile.TemporaryDirectory(prefix='kozo-chain-', dir='/tmp') as directory:
         endpoint = str(Path(directory) / 'debug')
         serial = Path(directory) / 'serial.log'
         cmd = [os.environ.get('KOZO_QEMU_BIN') or shutil.which('qemu-system-x86_64'), '-S',
-               '-gdb', f'unix:{endpoint},server=on,wait=off', '-qmp', 'stdio', '-monitor', 'none',
+               '-qmp', 'stdio', '-monitor', 'none',
                '-display', 'none', '-accel', 'tcg', '-machine', 'q35', '-cpu', 'qemu64',
                '-m', '256M', '-no-reboot', '-no-shutdown', '-serial', 'file:' + str(serial),
                '-cdrom', str(image / 'kozo.iso')]
+        if use_gdb:
+            cmd.extend(['-gdb', f'unix:{endpoint},server=on,wait=off'])
         if trace is not None:
             cmd.extend(['-d', 'int,cpu_reset', '-D', str(trace)])
         with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as process:
             try:
                 greeting = json.loads(process.stdout.readline())
                 qmp_command(process, 'qmp_capabilities')
-                with socket.socket(socket.AF_UNIX) as debug:
-                    debug.settimeout(20)
-                    debug.connect(endpoint)
-                    result = probe(debug, process, symbols)
+                if use_gdb:
+                    with socket.socket(socket.AF_UNIX) as debug:
+                        debug.settimeout(20)
+                        debug.connect(endpoint)
+                        result = probe(debug, process, symbols)
+                else:
+                    result = probe(None, process, symbols)
                 qmp_command(process, 'quit')
                 process.wait(timeout=5)
             finally:

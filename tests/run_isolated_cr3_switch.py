@@ -132,7 +132,8 @@ if __name__=="__main__":
             with (out/"build.log").open("w") as log:
                 subprocess.run(["bash","scripts/build_boot_image.sh"],cwd=ROOT,check=True,stdout=log,stderr=subprocess.STDOUT,
                                env=os.environ|{"KOZO_TIMER_CONTROL":case,"KOZO_RUNTIME_OUTPUT":str(out)})
-        evidence=observe_guest(image,lambda _,proc,syms:examine(case,args.profile,proc,syms),out/"interrupts.log")
+        evidence=observe_guest(image,lambda _,proc,syms:examine(case,args.profile,proc,syms),
+                               out/"interrupts.log",use_gdb=False)
         if case=="CR3_SWITCH":
             trace=(out/"interrupts.log").read_text()
             require(re.findall(r"\bv=(20|81)\b.*?\bi=[01] cpl=3\b",trace)==["20","20","81","81"],

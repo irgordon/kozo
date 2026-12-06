@@ -4038,6 +4038,9 @@
         "tasks/runtime.json",
         "tasks/todo.json",
         "tests/run_isolated_cr3_switch.py",
+        "tests/observe_switch.py",
+        "tests/run_context_switch.py",
+        "tests/run_dependent_service_chain.py",
         "tests/test_isolated_cr3_switch.py"
       ],
       "verification_refs": ["verification.tests_run[182]"],

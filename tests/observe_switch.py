@@ -72,7 +72,7 @@ if __name__ == "__main__":
     p.add_argument("profile", choices=("8.2.2","11.1.2"))
     args = p.parse_args()
     trace = args.output.with_suffix(".trace")
-    data = observe_guest(args.image, capture, trace)
+    data = observe_guest(args.image, capture, trace, use_gdb=False)
     require("KOZO_SWITCH_OBS_CLOSED" in data["serial"], "Missing closure marker")
     events = trace.read_text()
     for vector, software in (("20",0),("81",1)):
