@@ -4012,7 +4012,7 @@
         "tests/run_context_switch.py", "tests/test_bounded_context_switch.py",
         "tasks/todo.json", "tasks/runtime.json"
       ],
-      "verification_refs": [],
+      "verification_refs": ["verification.tests_run[181]"],
       "failure_count": 0
     }
   ],
@@ -4989,6 +4989,11 @@
         "tool": "release package checks",
         "command": "python3 -m unittest tests.test_release_candidate_hardening",
         "status": "15_passed"
+      },
+      {
+        "tool": "fixture-only two-context switch controls",
+        "command": "python3 tests/run_context_switch.py --profile 11.1.2 --output <isolated-directory>",
+        "status": "five_local_controls_passed_hosted_8.2.2_pending"
       },
       {
         "tool": "QMP bounded timer controls",
