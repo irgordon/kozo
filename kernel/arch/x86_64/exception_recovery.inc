@@ -25,6 +25,9 @@ bounded_user_exception_record_end:
 
 section .text
 bounded_user_exception_handler:
+%ifdef KOZO_SC_SCE_DISABLED_UD
+    jmp syscall_ud_entry
+%endif
     cli
     cld
     mov ax, KERNEL_DATA_SELECTOR
@@ -663,6 +666,13 @@ reject_user_exception:
 %endif
     cmp ebx, TERMINAL_REVOKE
     je terminal_cleaned_halt
+%ifdef KOZO_SC_SCE_DISABLED_UD
+    cmp qword [rel sc_rejection],5
+    jne user_exception_emergency_halt
+    mov qword [rel sc_phase],4
+    lea rsi,[rel sc_bad_ud]
+    jmp timer_diagnostic
+%endif
     test ebx, ebx
     jz boot_terminal_halt
     lea rsi, [rel user_exception_reject_text]

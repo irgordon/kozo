@@ -22,8 +22,8 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 * Summary code: `OK`
 * Total checks: 67
 * Failed checks: 0
-* Run ID: `verify-20261205T071203Z`
-* Generated at: `2026-12-05T07:12:03Z`
+* Run ID: `verify-20261206T190549Z`
+* Generated at: `2026-12-06T19:05:49Z`
 
 ## Registered validators
 
@@ -107,6 +107,7 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 | `contracts/bounded_privilege_transition_probe_contract.v0.json` | `0` | bounded privilege transition probe contract.v0 |
 | `contracts/bounded_repeated_user_session_contract.v0.json` | `1` | bounded repeated user session contract.v0 |
 | `contracts/bounded_repeated_user_session_contract.v1.json` | `2` | bounded repeated user session contract.v1 |
+| `contracts/bounded_syscall_contract.v0.json` | `0` | bounded syscall contract.v0 |
 | `contracts/bounded_timer_delivery_contract.v0.json` | `0` | bounded timer delivery contract.v0 |
 | `contracts/bounded_timer_delivery_contract.v1.json` | `1` | bounded timer delivery contract.v1 |
 | `contracts/bounded_user_exception_recovery_contract.v0.json` | `0` | bounded user exception recovery contract.v0 |
@@ -147,6 +148,7 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 | `schemas/bounded_privilege_transition_probe_contract.schema.json` | KOZO bounded privilege-transition probe contract |
 | `schemas/bounded_repeated_user_session_contract.schema.json` | KOZO bounded repeated user session contract |
 | `schemas/bounded_repeated_user_session_contract.v1.schema.json` | KOZO bounded repeated user session contract.v1 |
+| `schemas/bounded_syscall_contract.v0.schema.json` | Fixed fixture SYSCALL/SYSRET boundary |
 | `schemas/bounded_timer_delivery_contract.schema.json` | Bounded CPL3 external timer delivery |
 | `schemas/bounded_timer_delivery_contract.v1.schema.json` | Post-session CPL3 timer delivery |
 | `schemas/bounded_user_exception_recovery_contract.schema.json` | bounded_user_exception_recovery_contract.schema.json |

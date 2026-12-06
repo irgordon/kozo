@@ -81,6 +81,14 @@ prepare_directories() {
 
 build_kernel_objects() {
   local rust_options=() assembly_options=()
+  if [[ -n "${KOZO_SYSCALL_CONTROL:-}" ]]; then
+    [[ -n "${KOZO_RUNTIME_OUTPUT:-}" && -z "${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}" ]] || fail "Syscall controls require isolated output and exclusive control"
+    case "$KOZO_SYSCALL_CONTROL" in
+      OBSERVE|ROUNDTRIP|NONCANONICAL_RCX|RSP_OUT_OF_BOUNDS|RSP_MISALIGNED|UNSAFE_R11_IOPL|SCE_DISABLED_UD)
+        assembly_options+=(-DKOZO_OBSERVE_SYSCALL "-DKOZO_SC_${KOZO_SYSCALL_CONTROL}") ;;
+      *) fail "Unknown syscall control" ;;
+    esac
+  fi
   if [[ -n "${KOZO_TIMER_CONTROL:-}" ]]; then
     [[ -n "${KOZO_RUNTIME_OUTPUT:-}" && -z "${KOZO_FAULT_SESSION:-}" ]] || fail "Timer controls require isolated output"
     case "$KOZO_TIMER_CONTROL" in

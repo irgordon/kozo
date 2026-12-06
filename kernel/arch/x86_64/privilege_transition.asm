@@ -287,6 +287,11 @@ section .user_timer_canary progbits alloc exec nowrite align=1
 global timer_canary_entry, timer_canary_completed
 extern __timer_canary_user_entry, __timer_canary_user_completed
 timer_canary_entry:
+%ifdef KOZO_OBSERVE_SYSCALL
+syscall_probe_call_rip:
+    syscall
+syscall_probe_return_rip:
+%endif
 %ifdef KOZO_TIMER_SPOOF
     int 0x20
     ud2
@@ -913,6 +918,9 @@ enter_bounded_ring3_probe:
     jnz .done
 %endif
     call runtime_serial_write_ring3_enter_marker
+%ifdef KOZO_OBSERVE_SYSCALL
+    jmp syscall_observe_start
+%endif
 %ifdef KOZO_TIMER_FIXTURE
     jmp timer_fixture_start
 %endif
@@ -936,6 +944,9 @@ enter_bounded_ring3_probe:
     ret
 
 privilege_return_handler:
+%ifdef KOZO_OBSERVE_SYSCALL
+    jmp syscall_observe_done
+%endif
 %ifdef KOZO_TIMER_SWITCH_OBSERVE
     jmp switch_completion_entry
 %endif
@@ -2532,6 +2543,9 @@ privilege_double_fault_sink:
 %include "kernel/arch/x86_64/dependent_service_chain.inc"
 %include "kernel/arch/x86_64/terminal_cleanup.inc"
 %include "kernel/arch/x86_64/bounded_timer.inc"
+%ifdef KOZO_OBSERVE_SYSCALL
+%include "kernel/arch/x86_64/syscall_observe.inc"
+%endif
 %ifdef KOZO_TIMER_SWITCH_OBSERVE
 %include "kernel/arch/x86_64/switch_observe.inc"
 %endif

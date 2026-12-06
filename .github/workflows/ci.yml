@@ -270,6 +270,22 @@ jobs:
         run: |
           python3 tests/run_timer_delivery.py --profile 8.2.2 --output "$RUNNER_TEMP/timer-controls"
 
+      - name: Qualify bounded syscall controls
+        run: |
+          out="$RUNNER_TEMP/syscall-observation"
+          python3 tests/run_bounded_syscall.py --profile 8.2.2 --output "$out"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: adr0030-syscall-controls
+          path: |
+            ${{ runner.temp }}/syscall-observation/*/capture.json
+            ${{ runner.temp }}/syscall-observation/*/dump.json
+            ${{ runner.temp }}/syscall-observation/*/interrupts.log
+            ${{ runner.temp }}/syscall-observation/ROUNDTRIP/boot_image/kozo.iso
+            ${{ runner.temp }}/syscall-observation/ROUNDTRIP/boot_image/image-root/boot/kozo/kozo-kernel.elf
+
       - name: Upload timer fixture readbacks
         if: always()
         uses: actions/upload-artifact@v7

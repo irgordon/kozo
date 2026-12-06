@@ -1,9 +1,9 @@
 {
   "artifact_version": "1",
-  "task_id": "kozo-adr0029-isolated-cr3-switch",
-  "task_title": "Qualify fixture-only isolated CR3 switching and physical stack readback",
-  "plan_status": "complete",
-  "current_step_id": 115,
+  "task_id": "kozo-adr0030-bounded-syscall",
+  "task_title": "Qualify a fixture-only fixed SYSCALL and SYSRET round trip",
+  "plan_status": "approved",
+  "current_step_id": 116,
   "replan_required": false,
   "halted": false,
   "failure_state": {

@@ -1,5 +1,9 @@
 # KOZO Contracts
 
+`contracts/bounded_syscall_contract.v0.json` owns ADR 0030's opt-in
+fixed SYSCALL round trip, pre-return rejection predicates, and measured
+QEMU profile words. It grants no production syscall entry or fault recovery.
+
 `contracts/bounded_context_switch_contract.v0.json` governs ADR 0028's
 fixture-only, two-context shared-CR3 timer switch and exact host-profile
 saved-frame observations. It does not alter the production timer, fixed user

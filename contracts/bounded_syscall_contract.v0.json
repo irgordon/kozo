@@ -1,0 +1,58 @@
+{
+  "version": 0,
+  "scope": "fixture_only",
+  "controls": [
+    "ROUNDTRIP",
+    "NONCANONICAL_RCX",
+    "RSP_OUT_OF_BOUNDS",
+    "RSP_MISALIGNED",
+    "UNSAFE_R11_IOPL",
+    "SCE_DISABLED_UD"
+  ],
+  "symbols": {
+    "lstar": "syscall_lstar_entry",
+    "call": "syscall_probe_call_rip",
+    "return": "syscall_probe_return_rip",
+    "completion": "timer_canary_completed"
+  },
+  "cr4_clear": [
+    "PGE",
+    "PCIDE",
+    "SMAP"
+  ],
+  "msrs": {
+    "STAR": "0x0010000800000000",
+    "CSTAR": "0x0",
+    "FMASK": "0x47700",
+    "EFER": "baseline SCE 0 -> 1 -> 0 (positive path)"
+  },
+  "guest": {
+    "entry": [
+      "0x2",
+      "0x897"
+    ],
+    "r11": "0xe97",
+    "pushfq": "0xe97",
+    "completion": [
+      "0xe97",
+      "0x10e97"
+    ]
+  },
+  "profiles": {
+    "8.2.2": [
+      "0x2",
+      "0xe97",
+      "0xe97",
+      "0xe97"
+    ],
+    "11.1.2": [
+      "0x2",
+      "0xe97",
+      "0xe97",
+      "0xe97"
+    ]
+  },
+  "user_rsp": "0x400000002ff0",
+  "capture_bytes": 136,
+  "terminal_cld": true
+}
