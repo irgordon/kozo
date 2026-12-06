@@ -37,6 +37,9 @@ terminal_gp_entry:
     jmp terminal_check_frame
 terminal_pf_entry:
     mov r14, cr2
+%ifdef KOZO_TIMER_CR3_UNMAPPED_DATA_PF
+    jmp isolated_pf
+%endif
     mov ebx, 14
 terminal_check_frame:
     cli

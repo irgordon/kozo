@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fixture-only bounded isolated CR3 switch",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "scope",
+    "frame_bytes",
+    "tcb_bytes",
+    "capture_bytes",
+    "user_rsp",
+    "absent_b",
+    "shared_supervisor_pml4",
+    "user_pml4",
+    "forbidden_cr4",
+    "user_global",
+    "root_sequence",
+    "profiles",
+    "pushfq",
+    "controls"
+  ],
+  "properties": {
+    "version": {
+      "const": 0
+    },
+    "scope": {
+      "const": "fixture_only_two_roots"
+    },
+    "frame_bytes": {
+      "const": 160
+    },
+    "tcb_bytes": {
+      "const": 168
+    },
+    "capture_bytes": {
+      "const": 136
+    },
+    "user_rsp": {
+      "const": "0x400000002ff0"
+    },
+    "absent_b": {
+      "const": [
+        "0x400000001000",
+        "0x400000004000"
+      ]
+    },
+    "shared_supervisor_pml4": {
+      "const": 511
+    },
+    "user_pml4": {
+      "const": 128
+    },
+    "forbidden_cr4": {
+      "const": [
+        "PGE",
+        "PCIDE",
+        "SMAP"
+      ]
+    },
+    "user_global": {
+      "const": false
+    },
+    "root_sequence": {
+      "const": [
+        "B",
+        "A",
+        "B",
+        "A",
+        "B",
+        "A"
+      ]
+    },
+    "profiles": {
+      "const": {
+        "8.2.2": [
+          "0xa97",
+          "0x242"
+        ],
+        "11.1.2": [
+          "0x10a97",
+          "0x10242"
+        ]
+      }
+    },
+    "pushfq": {
+      "const": [
+        "0xa97",
+        "0x242"
+      ]
+    },
+    "controls": {
+      "const": [
+        "CR3_SWITCH",
+        "CR3_CROSS_ROOT",
+        "CR3_SHARED_STACK_PFN",
+        "CR3_PTE_GLOBAL_OR_LOWBITS",
+        "CR3_UNMAPPED_DATA_PF"
+      ]
+    }
+  }
+}

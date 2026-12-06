@@ -1,0 +1,49 @@
+{
+  "version": 0,
+  "scope": "fixture_only_two_roots",
+  "frame_bytes": 160,
+  "tcb_bytes": 168,
+  "capture_bytes": 136,
+  "user_rsp": "0x400000002ff0",
+  "absent_b": [
+    "0x400000001000",
+    "0x400000004000"
+  ],
+  "shared_supervisor_pml4": 511,
+  "user_pml4": 128,
+  "forbidden_cr4": [
+    "PGE",
+    "PCIDE",
+    "SMAP"
+  ],
+  "user_global": false,
+  "root_sequence": [
+    "B",
+    "A",
+    "B",
+    "A",
+    "B",
+    "A"
+  ],
+  "profiles": {
+    "8.2.2": [
+      "0xa97",
+      "0x242"
+    ],
+    "11.1.2": [
+      "0x10a97",
+      "0x10242"
+    ]
+  },
+  "pushfq": [
+    "0xa97",
+    "0x242"
+  ],
+  "controls": [
+    "CR3_SWITCH",
+    "CR3_CROSS_ROOT",
+    "CR3_SHARED_STACK_PFN",
+    "CR3_PTE_GLOBAL_OR_LOWBITS",
+    "CR3_UNMAPPED_DATA_PF"
+  ]
+}

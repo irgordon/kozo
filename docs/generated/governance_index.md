@@ -102,6 +102,7 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 | Path | Version | Role |
 | --- | --- | --- |
 | `contracts/bounded_context_switch_contract.v0.json` | `0` | bounded context switch contract.v0 |
+| `contracts/bounded_isolated_cr3_switch_contract.v0.json` | `0` | bounded isolated cr3 switch contract.v0 |
 | `contracts/bounded_page_fault_contract.v0.json` | `0` | bounded page fault contract.v0 |
 | `contracts/bounded_privilege_transition_probe_contract.v0.json` | `0` | bounded privilege transition probe contract.v0 |
 | `contracts/bounded_repeated_user_session_contract.v0.json` | `1` | bounded repeated user session contract.v0 |
@@ -141,6 +142,7 @@ This index is not authoritative. Checked-in contracts, schemas, validators, gene
 | --- | --- |
 | `schemas/agent_context.schema.json` | agent_context.schema.json |
 | `schemas/bounded_context_switch_contract.v0.schema.json` | Fixture-only bounded two-context timer switch |
+| `schemas/bounded_isolated_cr3_switch_contract.v0.schema.json` | Fixture-only bounded isolated CR3 switch |
 | `schemas/bounded_page_fault_contract.schema.json` | bounded_page_fault_contract.schema.json |
 | `schemas/bounded_privilege_transition_probe_contract.schema.json` | KOZO bounded privilege-transition probe contract |
 | `schemas/bounded_repeated_user_session_contract.schema.json` | KOZO bounded repeated user session contract |

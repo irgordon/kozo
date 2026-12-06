@@ -232,8 +232,21 @@ jobs:
           python3 tests/observe_switch.py "$out/boot_image" "$out/hosted.json" 8.2.2
 
       - name: Qualify bounded two-context switch controls
+        run: python3 tests/run_context_switch.py --profile 8.2.2 --output "$RUNNER_TEMP/switch-controls"
+
+      - name: Qualify isolated CR3 fixtures
         run: |
-          python3 tests/run_context_switch.py --profile 8.2.2 --output "$RUNNER_TEMP/switch-controls"
+          python3 tests/run_isolated_cr3_switch.py --profile 8.2.2 --output "$RUNNER_TEMP/isolated-roots"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: adr0029-isolated-roots
+          path: |
+            ${{ runner.temp }}/isolated-roots/*/capture.json
+            ${{ runner.temp }}/isolated-roots/*/interrupts.log
+            ${{ runner.temp }}/isolated-roots/CR3_SWITCH/boot_image/kozo.iso
+            ${{ runner.temp }}/isolated-roots/CR3_SWITCH/boot_image/image-root/boot/kozo/kozo-kernel.elf
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
         with:

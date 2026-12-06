@@ -85,6 +85,7 @@ SECTIONS
     *(.paging_tables)
   }
   __kernel_loaded_image_end = .;
+  ASSERT(__kernel_loaded_image_end < 0xffffffff803ff000, "image overlaps reserved xAPIC leaf")
 
   ASSERT((user_probe_code_end - user_probe_code_start) == 4K,
          "user probe code backing must be one page")

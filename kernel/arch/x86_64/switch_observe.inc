@@ -2,6 +2,14 @@
 section .user_timer_canary
 %macro switch_canary 1
 switch_canary_%1_entry:
+%ifdef KOZO_TIMER_CR3_UNMAPPED_DATA_PF
+%ifidni %1,b
+    mov rax, 0x400000001000
+isolated_bad_read:
+    mov al,[rax]
+    ud2
+%endif
+%endif
     mov [rsp - 128], rax
     mov [rsp - 120], rbx
     mov [rsp - 112], rcx
@@ -38,12 +46,22 @@ switch_canary b
 section .rodata
 align 8
 switch_seed_a: switch_seed 0, switch_canary_a_entry, 0xa97, USER_INITIAL_RSP
+%ifdef KOZO_ISOLATED_ROOTS
+switch_seed_b: switch_seed 0x5555555555555555, switch_canary_b_entry, 0x242, USER_INITIAL_RSP
+%else
 switch_seed_b: switch_seed 0x5555555555555555, switch_canary_b_entry, 0x242, USER_INITIAL_RSP-0x800
+%endif
 switch_ok: db 'KOZO_SWITCH_OBS_CLOSED',10,0
 section .bss
 alignb 16
 switch_slot_a: resq 20
+%ifdef KOZO_ISOLATED_ROOTS
+    resq 1
+%endif
 switch_slot_b: resq 20
+%ifdef KOZO_ISOLATED_ROOTS
+    resq 1
+%endif
 switch_completions: resq 40
 switch_phase: resq 1
 switch_apic: resd 16
@@ -82,6 +100,13 @@ section .text
 %macro select_switch_frame 3
     lea rbp, [rel %1]
     validate_switch_frame rbp, %2, %3
+%ifdef KOZO_ISOLATED_ROOTS
+    mov eax, 0
+%ifidni %1,switch_slot_b
+    inc eax
+%endif
+    call isolated_select
+%endif
     mov rsi, rbp
     mov rdi, rsp
     mov ecx, 20
@@ -90,6 +115,9 @@ section .text
 %endmacro
 
 switch_tick:
+%ifdef KOZO_ISOLATED_ROOTS
+    call isolated_entry
+%endif
     mov rbx, 0xffffffff803ff000
     mov r8, [rel switch_phase]
 %ifdef KOZO_TIMER_SWITCH_BUDGET_EXCEEDED
@@ -214,6 +242,9 @@ switch_completion_entry:
     cmp rax,rsp
     jne timer_violation
     mov rbx,0xffffffff803ff000
+%ifdef KOZO_ISOLATED_ROOTS
+    call isolated_entry
+%endif
     cmp qword [rel switch_phase],2
     jb timer_violation
     cmp dword [rbx+0x320],0x10020
@@ -225,6 +256,10 @@ switch_completion_entry:
     validate_switch_frame rsp, switch_seed_a, switch_canary_a_completed
     save_switch_frame switch_completions
     validate_capture switch_seed_a
+%ifdef KOZO_ISOLATED_ROOTS
+    zero_range 0,0xf68
+    zero_range 0xff0,0x1000
+%endif
     mov qword [rel switch_phase],3
     select_switch_frame switch_slot_b, switch_seed_b, switch_canary_b_entry
 .finish:
@@ -233,15 +268,27 @@ switch_completion_entry:
     validate_switch_frame rsp, switch_seed_b, switch_canary_b_completed
     save_switch_frame switch_completions+160
     validate_capture switch_seed_b
+%ifdef KOZO_ISOLATED_ROOTS
+    zero_range 0,0xf68
+    zero_range 0xff0,0x1000
+    mov rax,[rel isolated_roots]
+    call isolated_load
+    zero_range 0,0xf68
+%endif
     validate_capture switch_seed_a
 %ifdef KOZO_TIMER_SWITCH_SENTINEL_CORRUPT
     mov rdi, USER_INITIAL_RSP-0x700
     mov byte [rdi], 1
 %endif
+%ifndef KOZO_ISOLATED_ROOTS
     zero_range 0,0x768
     zero_range 0x7f0,0xf68
+%endif
     zero_range 0xff0,0x1000
     mov qword [rel switch_phase],4
     mov qword [rel timer_window],0
     lea rsi,[rel switch_ok]
     jmp timer_diagnostic
+%ifdef KOZO_ISOLATED_ROOTS
+%include "kernel/arch/x86_64/isolated_cr3.inc"
+%endif

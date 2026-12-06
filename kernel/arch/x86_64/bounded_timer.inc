@@ -118,6 +118,9 @@ timer_fixture_start:
     xor eax, eax
     mov ecx, 512
     rep stosq
+%ifdef KOZO_ISOLATED_ROOTS
+    call isolated_setup
+%endif
     lea rsi, [rel switch_seed_b]
     lea rdi, [rel switch_slot_b]
     mov ecx, 20

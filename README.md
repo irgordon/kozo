@@ -43,6 +43,8 @@ uses that window once after session finalization, not in the published v1.3.0 im
 Negative fault and timer-spoof probes remain fixture-only.
 ADR 0028 separately qualifies two-context timer frame selection in fixtures;
 normal boot still uses only the single post-session timer window.
+The ADR 0029 fixture selects distinct CR3 roots and verifies separate
+physical stacks at the same user address. It is not enabled in normal boot.
 
 KOZO does not yet provide general
 userspace, processes, a scheduler, a filesystem, Linux or POSIX compatibility,

@@ -1,9 +1,9 @@
 {
   "artifact_version": "1",
-  "task_id": "kozo-adr0028-two-context-switch",
-  "task_title": "Qualify fixture-only bounded two-context CPL3 timer switching",
-  "plan_status": "complete",
-  "current_step_id": 114,
+  "task_id": "kozo-adr0029-isolated-cr3-switch",
+  "task_title": "Qualify fixture-only isolated CR3 switching and physical stack readback",
+  "plan_status": "approved",
+  "current_step_id": 115,
   "replan_required": false,
   "halted": false,
   "failure_state": {
@@ -12,8 +12,8 @@
   },
   "execution": {
     "step_attempt": 1,
-    "last_step_started_at": "2026-12-05T14:12:42Z",
+    "last_step_started_at": "2026-12-06T07:07:22Z",
     "last_step_completed_at": "2026-12-06T06:24:22Z"
   },
-  "updated_at": "2026-12-06T06:24:22Z"
+  "updated_at": "2026-12-06T07:07:22Z"
 }

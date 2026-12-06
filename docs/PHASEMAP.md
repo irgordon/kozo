@@ -2,6 +2,10 @@
 
 ## Current milestone
 
+The [ADR 0029 fixture](adr/0029-isolated-cr3-context-switch.md) tests two
+physical roots and distinct stack backing at an identical user VA. It
+does not change production mappings or the normal boot sequence.
+
 ADR 0028 adds a fixture-only A-to-B-to-A timer frame-switch proof on
 post-v1.4.0 `main`. It is not part of the published release
 or normal 54-marker boot.
