@@ -2,8 +2,9 @@
 
 ## Status
 
-Accepted for fixture qualification. Baseline: `832ffc9e`. Normal boot and
-the production user page do not enable this path.
+Accepted and fixture-qualified on main at `b324655dc4b1aad890f33ca6f594c7a10ef73d4c`.
+See [step 116, `verification.tests_run[183]`](../../tasks/todo.json) for the receipt.
+Normal boot and the production user page do not enable this path.
 
 ## Evidence and decision
 
