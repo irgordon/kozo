@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for fixture qualification. The published v1.4.0 runtime and normal
+Accepted and fixture-qualified on main at `1fb8dc4d`; see [step 114, `verification.tests_run[181]`](../../tasks/todo.json). The published v1.4.0 runtime and normal
 54-marker boot remain unchanged. Baseline: `32d76eca025a4dadedf22f2856b43c8ff3c693ef`.
 
 ## Context and observation

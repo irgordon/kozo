@@ -3,7 +3,7 @@
 ## Current milestone
 
 ADR 0028 adds a fixture-only A-to-B-to-A timer frame-switch proof on
-post-v1.4.0 development branches. It is not part of the published release
+post-v1.4.0 `main`. It is not part of the published release
 or normal 54-marker boot.
 
 * **Current published release:** [v1.4.0](https://github.com/irgordon/kozo/releases/tag/v1.4.0)

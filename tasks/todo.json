@@ -2,7 +2,7 @@
   "task_title": "Qualify fixture-only bounded two-context CPL3 timer switching",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -3999,7 +3999,7 @@
     {
       "id": 114,
       "title": "Qualify ADR 0028 two-context switch fixtures on both registered QEMU profiles",
-      "status": "pending",
+      "status": "done",
       "kind": "edit",
       "files_expected": [
         ".github/workflows/ci.yml", "README.md", "docs/CONTRACTS.md", "docs/PHASEMAP.md",
@@ -4991,11 +4991,6 @@
         "status": "15_passed"
       },
       {
-        "tool": "fixture-only two-context switch controls",
-        "command": "python3 tests/run_context_switch.py --profile 11.1.2 --output <isolated-directory>",
-        "status": "five_local_controls_passed_hosted_8.2.2_pending"
-      },
-      {
         "tool": "QMP bounded timer controls",
         "command": "python3 tests/run_timer_delivery.py --profile 11.1.2 --output <isolated-directory>",
         "status": "five_local_controls_passed_on_registered_profile"
@@ -5009,6 +5004,11 @@
         "tool": "release package checks",
         "command": "python3 -m unittest tests.test_release_candidate_hardening",
         "status": "15_passed"
+      },
+      {
+        "tool": "fixture-only two-context switch controls",
+        "command": "python3 tests/run_context_switch.py --profile <registered-version> --output <isolated-directory>",
+        "status": "SWITCH and all four rejection controls passed on hosted QEMU 8.2.2 and local QEMU 11.1.2. Integrated main commit: 1fb8dc4dcf74e31a4e2daf8d6db019d5c3b82883. Observation: 4234ab0263c04aa28db7b720e0f710e7fb62b8f3, CI 47586861441, fixture ISO SHA-256 1f932637d7488260782fd20cd18df41a70e4bcb09a53ce5c040f7eceda72d639. Branch CI 47614051729 and main CI 47616391056 passed; main lint 47616391062 and portability 47616391095 passed. With the fixture disabled, 67/67 checks passed with 54 ordered markers ending in KOZO_RUNTIME_RETURN_OK. Production qualification evidence (SHA-256): ELF 3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97, user page f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23, branch and main ISO for commit 1fb8dc4d 834af015cc8856bd39056a5f2fc306c2fd05daf4e3a896150de642e075f5b5b8."
       }
     ],
     "logs": [
