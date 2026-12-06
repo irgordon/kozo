@@ -2,7 +2,7 @@
   "task_title": "Qualify fixture-only isolated CR3 switching and physical stack readback",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -4018,7 +4018,7 @@
     {
       "id": 115,
       "title": "Qualify fixture-only isolated CR3 switching and physical stack readback",
-      "status": "pending",
+      "status": "done",
       "kind": "edit",
       "files_expected": [
         ".github/workflows/ci.yml",
@@ -5044,7 +5044,7 @@
       {
         "tool": "isolated CR3 controls and QMP physical walks",
         "command": "python3 tests/run_isolated_cr3_switch.py --profile <registered-version> --output <isolated-directory>",
-        "status": "five_local_controls_passed_on_11.1.2_hosted_pending"
+        "status": "Qualified on main at b54d878c9a3fb4c3c6086b6f3480a36c3d60ab3b. Branch CI 47622431967, lint 47622438209, portability 47622443962; post-push main CI 47628421666, lint 47628421681, portability 47628421635: all passed. Hosted QEMU 8.2.2 and local QEMU 11.1.2 replayed CR3_SWITCH ISO SHA-256 7ccf262c05b167966c21d5fa99a3827631f7e69b356500e9e2d353e18844010e. At identical RSP 0x400000002ff0, QMP physical walks found PML4 A/B at 0x0ff2d000/0x0ff25000 and distinct stack frames at 0x0ff2c000/0x0ff29000; all four entries had CR4=0x620. Tick and completion RFLAGS for A/B were 0xa97/0x242 on 8.2.2 and 0x10a97/0x10242 on 11.1.2; PUSHFQ captured 0xa97/0x242 on both. Both profiles passed the wrong-root, shared-stack-PFN, global-PTE and unmapped-data rejection controls, including B's real CPL3 #PF with CR2=0x400000001000 and EC=0x4. Production qualification evidence: 67/67 checks, 54 ordered markers ending in KOZO_RUNTIME_RETURN_OK; SHA-256 ELF 3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97, user page f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23, b54d878c branch/main ISO 7ac76ecfde46a45e4e3935d89d27289f5d4d74a0541fa0cacb35931de7f6da94."
       }
     ],
     "logs": [

@@ -2,8 +2,9 @@
 
 ## Status
 
-Accepted for fixture qualification from `37a0c353`. Not part of v1.4.0
-or normal boot.
+Accepted and fixture-qualified on main at `b54d878c9a3fb4c3c6086b6f3480a36c3d60ab3b`.
+See [step 115, `verification.tests_run[182]`](../../tasks/todo.json) for the receipt.
+This fixture is not part of v1.4.0 or normal boot.
 
 ## Decision
 
