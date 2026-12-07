@@ -1,5 +1,9 @@
 # KOZO Contracts
 
+`contracts/bounded_isolated_syscall_service_contract.v0.json` owns ADR 0032's
+fixture-only fixed service slots, ownership controls and profile-paired
+flags. It does not supersede wire v3 or ADR 0029's non-present data leaf.
+
 `contracts/bounded_isolated_syscall_contract.v0.json` governs ADR 0031's
 fixture-only return ownership, full-word root checks and profile-specific
 flag receipts. It changes neither normal boot nor the standalone fixtures.

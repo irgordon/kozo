@@ -273,6 +273,20 @@ jobs:
       - name: Qualify isolated syscall ownership
         run: python3 tests/run_isolated_syscall.py --profile 8.2.2 --output "$RUNNER_TEMP/owner-controls"
 
+      - name: Qualify owned service transactions
+        run: python3 tests/run_owned_syscall_service.py --output "$RUNNER_TEMP/owned-service" --profile 8.2.2
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: adr0032-owned-service
+          path: |
+            ${{ runner.temp }}/owned-service/*/capture.json
+            ${{ runner.temp }}/owned-service/*/capture.trace
+            ${{ runner.temp }}/owned-service/OWNED_SERVICE_ROUNDTRIP/boot_image/kozo.iso
+            ${{ runner.temp }}/owned-service/OWNED_SERVICE_ROUNDTRIP/boot_image/image-root/boot/kozo/kozo-kernel.elf
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:

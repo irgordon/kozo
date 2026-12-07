@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fixed isolated syscall data ownership",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "scope",
+    "base",
+    "span_bytes",
+    "offsets",
+    "headers",
+    "operands",
+    "invalid_operand",
+    "witnesses",
+    "owner",
+    "controls",
+    "markers",
+    "profiles",
+    "stack_rsp",
+    "image_ceiling",
+    "pf_regression"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 0
+    },
+    "scope": {
+      "type": "string",
+      "const": "fixture_only"
+    },
+    "base": {
+      "type": "string",
+      "const": "0x400000001000"
+    },
+    "span_bytes": {
+      "type": "integer",
+      "const": 32
+    },
+    "offsets": {
+      "type": "array",
+      "const": [
+        0,
+        128,
+        256
+      ]
+    },
+    "headers": {
+      "type": "array",
+      "const": [
+        "0x000200014b5a3332",
+        "0x0000000152533332",
+        "0x0000000157543332"
+      ]
+    },
+    "operands": {
+      "type": "array",
+      "const": [
+        41,
+        1729
+      ]
+    },
+    "invalid_operand": {
+      "type": "integer",
+      "const": 65536
+    },
+    "witnesses": {
+      "type": "array",
+      "const": [
+        [
+          13010,
+          13172
+        ],
+        [
+          21450,
+          28364
+        ]
+      ]
+    },
+    "owner": {
+      "type": "array",
+      "const": [
+        "context",
+        "live_cr3",
+        "data_pa",
+        "populated"
+      ]
+    },
+    "controls": {
+      "type": "array",
+      "const": [
+        "OWNED_SERVICE_ROUNDTRIP",
+        "WRONG_OWNER_COPYIN",
+        "WRONG_OWNER_COPYOUT",
+        "INVALID_OPERAND_NO_COPYOUT"
+      ]
+    },
+    "markers": {
+      "type": "array",
+      "const": [
+        "KOZO_ISOLATED_SYSCALL_CLOSED",
+        "REJECT_WRONG_REQUEST_OWNER",
+        "REJECT_WRONG_RESPONSE_OWNER",
+        "REJECT_INVALID_OPERAND_NO_COPYOUT"
+      ]
+    },
+    "profiles": {
+      "type": "object",
+      "const": {
+        "8.2.2": [
+          2,
+          3735,
+          3735,
+          3735,
+          3735,
+          2,
+          582,
+          582,
+          582
+        ],
+        "11.1.2": [
+          2,
+          3735,
+          3735,
+          3735,
+          69271,
+          2,
+          582,
+          582,
+          582
+        ]
+      }
+    },
+    "stack_rsp": {
+      "type": "string",
+      "const": "0x400000002ff0"
+    },
+    "image_ceiling": {
+      "type": "string",
+      "const": "0xffffffff803ff000"
+    },
+    "pf_regression": {
+      "type": "string",
+      "const": "CR3_UNMAPPED_DATA_PF"
+    }
+  }
+}

@@ -1,5 +1,14 @@
 # KOZO Roadmap
 
+## Path to a minimal functional GUI
+
+| Milestone | Observable exit criterion |
+| --- | --- |
+| Owned transaction ([ADR 0032](adr/0032-owned-syscall-service.md), fixture only) | Two isolated callers consume their own results. A wrong-owner copy-out leaves B's destination untouched; ADR 0029's original unmapped-data probe still faults. |
+| Stateful Rust CPL3 client (future supported boot path) | One compiled client retains state across at least two service calls, with explicit lifetime, cleanup and fail-closed revocation. No general loader or scheduler is implied. |
+| Owned surface (future) | A bounded client update changes the presented pixels, verified by host display readback. An out-of-bounds update leaves the displayed frame unchanged. |
+| Minimal interactive GUI (future) | An emulated hardware input event reaches the intended client and causes a distinct presented frame; a second event is handled without rebooting. |
+
 ## After v1.4.0: Accepted post-release fixtures (ADRs 0028–0031)
 
 These fixtures leave the published v1.4.0 image and normal 54-marker boot unchanged:

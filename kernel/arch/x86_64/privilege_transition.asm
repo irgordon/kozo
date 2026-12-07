@@ -287,10 +287,19 @@ section .user_timer_canary progbits alloc exec nowrite align=1
 global timer_canary_entry, timer_canary_completed
 extern __timer_canary_user_entry, __timer_canary_user_completed
 timer_canary_entry:
+%ifdef KOZO_OWNED_SERVICE
+%include "kernel/arch/x86_64/service_user.inc"
+service_entry_a:
+    service_request 41,0x51ac
+syscall_site_a:
+%endif
 %ifdef KOZO_OBSERVE_SYSCALL
 syscall_probe_call_rip:
     syscall
 syscall_probe_return_rip:
+%ifdef KOZO_OWNED_SERVICE
+return_rip_a:
+%endif
 %endif
 %ifdef KOZO_TIMER_SPOOF
     int 0x20
@@ -314,6 +323,9 @@ syscall_probe_return_rip:
     mov [rsp - 136], rsp
     pushfq
     lea rsp, [rsp + 8]
+%ifdef KOZO_OWNED_SERVICE
+    service_consume
+%endif
     int KOZO_PRIVILEGE_RETURN_VECTOR
 timer_canary_completed:
     ud2
@@ -2548,6 +2560,9 @@ privilege_double_fault_sink:
 %ifdef KOZO_ISOLATED_SYSCALL
 %include "kernel/arch/x86_64/isolated_cr3.inc"
 %include "kernel/arch/x86_64/isolated_syscall.inc"
+%ifdef KOZO_OWNED_SERVICE
+%include "kernel/arch/x86_64/owned_service.inc"
+%endif
 %endif
 %endif
 %ifdef KOZO_TIMER_SWITCH_OBSERVE

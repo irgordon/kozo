@@ -22,7 +22,7 @@ CONTRACT=json.loads((ROOT/"contracts/bounded_isolated_syscall_contract.v0.json")
 validate_named_document("bounded_isolated_syscall",CONTRACT)
 
 
-def capture(_, proc, sym):
+def capture(_, proc, sym, *, service=False):
     monitor = lambda cmd: qmp_command(proc, "human-monitor-command", {"command-line":cmd})
     qmp_command(proc, "cont")
     deadline = time.monotonic()+12
@@ -37,6 +37,9 @@ def capture(_, proc, sym):
                  owner_candidates=8,owner_frames=10,owner_tick_frame=5,owner_pending=1,
                  owner_pending_flags=1,isolated_roots=2,isolated_load_count=1,isolated_loads=6,
                  owner_ud_fault_verified=1,owner_ud_teardown_verified=1,owner_ud_frame=5)
+    if service:
+        sizes.update(svc_requests=16,svc_responses=16,svc_calls=2,svc_status=2,svc_results=2,svc_b_zero=2,
+                     svc_selected_owner=4)
     d={k:qwords(proc,sym[k],n) for k,n in sizes.items()}
     def physical(pa,n):
         raw=b""
@@ -56,6 +59,9 @@ def capture(_, proc, sym):
             pa=entries[idx]&MASK
             if not pa: break
         walks.append(dict(root=hex(root),tables=pages,stack_pa=hex(pa),stack=physical(pa,4096).hex() if pa else ""))
+        if service and len(pages)==4:
+            data_pa=int(pages[-1].get(1,"0"),16)&MASK
+            walks[-1].update(data_pa=hex(data_pa),data=physical(data_pa,4096).hex() if data_pa else "")
     user=lambda k:0x400000000000+sym[k]-sym["user_probe_code_start"]
     sites=[[user(CONTRACT["contexts"][ctx][k]) for k in ("call","ret","completion")] for ctx in ("a","b")]
     return dict(raw=d,walks=walks,regs=regs,sites=sites,spin=user(CONTRACT["spin"]),
@@ -70,7 +76,7 @@ def check_path(serial,trace,mode):
     require([(v,int(i)) for v,i in re.findall(r"\bv=(\w\w)\b.*?\bi=([01]) cpl=3\b",trace)]==expected,"Wrong CPL3 vector sequence")
 
 
-def validate(data,trace,profile,mode):
+def validate(data,trace,profile,mode,*,service=False):
     d=data["raw"]
     a,b=d["isolated_roots"]
     checks=(a,a,a,0 if mode==4 else b,(a if mode==3 else 0 if mode==4 else b),0 if mode else b,a,0 if mode else a)
@@ -99,7 +105,7 @@ def validate(data,trace,profile,mode):
         require(len(tables)==4 and set(tables[0])=={128,511} and tables[0][511]==wa["tables"][0][511]
                 and set(tables[1])==set(tables[2])=={0},"Unexpected hierarchy")
         leaf=tables[3]
-        require(set(leaf)==({0,1,2} if i==0 else {0,2}) and int(leaf[2],16)&~(MASK|0x60)==0x8000000000000007
+        require(set(leaf)==({0,1,2} if i==0 or service else {0,2}) and int(leaf[2],16)&~(MASK|0x60)==0x8000000000000007
                 and int(leaf[0],16)&~0x60==int(wa["tables"][3][0],16)&~0x60,"User mappings")
         call,ret,done=data["sites"][i]
         entry=d["owner_entries"][15*i:15*i+15]
@@ -123,8 +129,9 @@ def validate(data,trace,profile,mode):
     tick=d["owner_tick_frame"]
     require(tick==(data["spin"],35,tick[2],USER_RSP,27) and tick[2]&~0x10000==0xe97,"Spin frame")
     pins=CONTRACT["profile_flags"][profile]
-    require([int(x,16) for x in data["flags"][:5]]==pins[:5],"A/spin profile flags")
-    if not mode:
+    if not service:
+        require([int(x,16) for x in data["flags"][:5]]==pins[:5],"A/spin profile flags")
+    if not mode and not service:
         require([int(x,16) for x in data["flags"][5:]]==pins[5:],"B profile flags")
     check_path(data["serial"],trace,mode)
     require(".".join(str(data["qmp"]["qemu"][k]) for k in ("major","minor","micro"))==profile,"Profile")

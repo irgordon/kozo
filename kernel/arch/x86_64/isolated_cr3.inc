@@ -74,6 +74,22 @@ isolated_setup:
     install_table isolated_pml4+128*8,isolated_pdpt
     install_table isolated_pdpt,isolated_pd
     install_table isolated_pd,isolated_pt
+%ifdef KOZO_OWNED_SERVICE
+    install_table isolated_pt+8,isolated_data_b_page
+    bts qword [rel isolated_pt+8],63
+    mov rax,[rel isolated_pt+8]
+    xor rax,[rel governed_user_pt+8]
+    mov rdx,0x000ffffffffff000
+    test rax,rdx
+    jz isolated_bad_pfn
+    lea rdi,[rel isolated_data_b_page]
+    xor eax,eax
+    mov ecx,512
+    rep stosq
+    mov rdi,SERVICE_VA
+    mov ecx,512
+    rep stosq
+%endif
     mov rax,[rel governed_pml4+128*8]
     or rax,[rel governed_user_pdpt]
     or rax,[rel governed_user_pd]

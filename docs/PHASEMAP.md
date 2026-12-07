@@ -2,6 +2,10 @@
 
 ## Current milestone
 
+[ADR 0032](adr/0032-owned-syscall-service.md) qualifies fixed per-context
+request dispatch, response copy-out and consumption in an isolated fixture.
+It neither changes normal boot nor supplies a graphical application.
+
 [ADR 0031](adr/0031-isolated-cr3-syscall-ownership.md) checks per-context
 SYSRET return-record ownership across isolated roots. [ADR 0030](adr/0030-bounded-syscall-sysret.md)
 checks a fixed MSR-governed SYSCALL/SYSRET round trip and pre-return

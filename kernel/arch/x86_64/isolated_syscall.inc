@@ -1,8 +1,20 @@
 ; Only the isolated-syscall fixture links this single-CPU coordinator.
 section .user_timer_canary
 owner_spin: jmp short owner_spin
+%ifdef KOZO_OWNED_SERVICE
+service_entry_b:
+%ifdef KOZO_SVC_INVALID_OPERAND_NO_COPYOUT
+    service_request 65536,0x624b
+%else
+    service_request 1729,0x624b
+%endif
+syscall_site_b:
+%endif
 owner_b_call: syscall
 owner_b_ret:
+%ifdef KOZO_OWNED_SERVICE
+return_rip_b:
+%endif
     mov [rsp-128],rax
     mov [rsp-120],rbx
     mov [rsp-112],rcx
@@ -21,6 +33,9 @@ owner_b_ret:
     mov [rsp-136],rsp
     pushfq
     lea rsp,[rsp+8]
+%ifdef KOZO_OWNED_SERVICE
+    service_consume
+%endif
     int KOZO_PRIVILEGE_RETURN_VECTOR
 owner_b_done: ud2
 %define U(label) (__timer_canary_user_entry + (label - timer_canary_entry))
@@ -101,6 +116,9 @@ owner_entry:
     cmp rax,rdx
     jne timer_violation
 .flags_ok:
+%ifdef KOZO_OWNED_SERVICE
+    call service_transaction
+%endif
     lea rbx,[rel owner_candidates]
     imul rax,r12,32
     add rbx,rax
@@ -282,6 +300,9 @@ owner_completion:
     repe cmpsq
     jne timer_violation
     call owner_margins
+%ifdef KOZO_OWNED_SERVICE
+    call service_audit
+%endif
     test r12,r12
     jnz owner_finish
 %ifdef KOZO_OWNER_PREMATURE_MSR_TEARDOWN_UD
@@ -377,7 +398,11 @@ owner_tick:
     call isolated_load
     mov qword [rel owner_ctx],1
     mov qword [rel sc_phase],4
+%ifdef KOZO_OWNED_SERVICE
+    mov rax,U(service_entry_b)
+%else
     mov rax,U(owner_b_call)
+%endif
     mov [rsp],rax
     mov qword [rsp+16],0x246
     mov rax,0x624b000000000001
@@ -410,6 +435,9 @@ owner_finish:
     repe cmpsq
     jne timer_violation
     call owner_margins
+%ifdef KOZO_OWNED_SERVICE
+    call service_audit
+%endif
     call owner_clear_msrs
     mov qword [rel sc_phase],6
     lea rsi,[rel owner_ok]

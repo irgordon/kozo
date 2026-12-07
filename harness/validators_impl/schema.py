@@ -11,6 +11,7 @@ from harness.validator import BaseValidator, ValidationResult
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SCHEMA_DIR = _REPO_ROOT / "schemas"
 _SCHEMA_PATHS = {
+    "bounded_isolated_syscall_service": _SCHEMA_DIR / "bounded_isolated_syscall_service_contract.v0.schema.json",
     "bounded_isolated_syscall": _SCHEMA_DIR / "bounded_isolated_syscall_contract.v0.schema.json",
     "bounded_syscall_contract": _SCHEMA_DIR / "bounded_syscall_contract.v0.schema.json",
     "bounded_isolated_cr3_switch_contract": _SCHEMA_DIR / "bounded_isolated_cr3_switch_contract.v0.schema.json",
