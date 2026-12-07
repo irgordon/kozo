@@ -2,7 +2,7 @@
   "task_title": "Reconcile governance and user documentation with the v1.4.0 boot contract",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -4067,7 +4067,7 @@
     {
       "id": 118,
       "title": "Reconcile governance and user documentation with the v1.4.0 boot contract",
-      "status": "pending",
+      "status": "done",
       "kind": "edit",
       "files_expected": ["CHANGELOG.md","docs/BOOT.md","docs/BOUNDED_REPEATED_USER_SESSION.md","docs/CONTRACTS.md","docs/INVARIANTS.md","docs/PHASEMAP.md","docs/ROADMAP.md","docs/SECURITY_MODEL.md","docs/VALIDATION.md","docs/wiki/GETTING_STARTED.md","docs/wiki/TROUBLESHOOTING.md","docs/wiki/USER_GUIDE.md","tasks/todo.json","tasks/runtime.json","docs/generated/governance_index.md"],
       "verification_refs": ["verification.tests_run[185]"],
@@ -5086,7 +5086,7 @@
       {
         "tool": "Documentation alignment qualification",
         "command": "python3 -m unittest discover -s tests; scripts/runtime_smoke.sh; scripts/verify.sh",
-        "status": "Local Python suite passed 1363 tests; runtime smoke and governed verification passed (67 checks, zero failures). All five published v1.4.0 checksum entries verified, and the downloaded ISO reached 54 ordered markers ending in KOZO_RUNTIME_RETURN_OK. Hosted qualification pending."
+        "status": "Promoted to main at 115abfdd012c7915bf09124b348d5344456387bb. Branch CI 47753845633, lint 47753852236, portability 47753859601 passed. Post-push main: https://github.com/irgordon/kozo/actions/runs/47760184455 (CI), https://github.com/irgordon/kozo/actions/runs/47760184453 (lint), https://github.com/irgordon/kozo/actions/runs/47760184500 (portability), all passed. Local Python suite passed 1363 tests; runtime smoke and governed verification passed (67 checks, zero failures). All five published v1.4.0 checksums verified and the downloaded ISO reached 54 ordered markers ending in KOZO_RUNTIME_RETURN_OK. Production SHA-256: unchanged ELF 3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97 and user page f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23; branch and main default ISOs byte-identical at 4db58d822b21ba11ee538c791e1c8475448a59411d7dd3f39e878647bb1d79c7 (epoch 1796619982). Regenerating governance_index.md produced no byte drift."
       }
     ],
     "logs": [
