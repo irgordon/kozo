@@ -146,14 +146,19 @@ The repository states are distinct:
 
 | State | Meaning |
 | --- | --- |
-| `v1.1.0` tag | Immutable current published source and artifact record |
+| [v1.4.0](../releases/v1.4.0.md) tag | Current published final: two wire-v3 sessions, one post-session timer, 54 ordered markers |
+| [v1.3.0](../releases/v1.3.0.md) tag | Historical wire-v3 service chain release |
+| [v1.2.0](../releases/v1.2.0.md) tag | Historical bounded fault qualification |
+| [v1.1.0](../releases/v1.1.0.md) tag | Historical repeated-session release (52 markers) |
+| [v1.0.0](../releases/v1.0.0.md) tag | Historical final kernel-foundation release |
 | `v1.0.1` tag | Immutable historical patch-release record |
 | `main` | Contains a later publication-record commit and may advance |
 | `v1.0.0-rc.1` tag | Immutable accepted prerelease record |
 
 The current final tag targets
-`a5226635be46c687299028b5244f808da67c0984`. This publication-record commit is
-later on `main` and is not part of the tagged release. The v1.0.1 and v1.0.0
+`a44d663d44e4dadce41480a73679150aad29215e`. Later fixtures and receipt
+commits on `main` are not part of that tag. The historical v1.1.0 target was
+`a5226635be46c687299028b5244f808da67c0984`. The v1.0.1 and v1.0.0
 targets remain fixed at `02f1b0113458b988562b7e03362ec9ae716cebd0` and
 `1586089415a98a11d2024d606ce6301f568b7d6e`.
 
@@ -162,8 +167,8 @@ hosted notes to hide a defect.
 
 ## Patch-Release Process
 
-A reproduced defect after v1.1.0 publication requires a new patch version such
-as `v1.1.1`.
+Correct a published patch-level defect in a new, separately authorized
+release; do not change the original tag or assets.
 Record the defect, fix it in a scoped task, rebuild and verify new artifacts,
 and obtain explicit release authorization. Never repair a published release
 in place. v1.0.2 is intentionally skipped because the v1.1.0 changes add

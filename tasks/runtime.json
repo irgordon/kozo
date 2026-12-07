@@ -1,9 +1,9 @@
 {
   "artifact_version": "1",
-  "task_id": "kozo-docs-step-120",
-  "task_title": "Align product goals, application phases and compatibility evidence",
+  "task_id": "kozo-docs-step-121",
+  "task_title": "Align application-lifetime and published release entry points",
   "plan_status": "complete",
-  "current_step_id": 120,
+  "current_step_id": 121,
   "replan_required": false,
   "halted": false,
   "failure_state": {
@@ -12,8 +12,8 @@
   },
   "execution": {
     "step_attempt": 1,
-    "last_step_started_at": "2026-12-07T16:46:04Z",
-    "last_step_completed_at": "2026-12-07T16:46:04Z"
+    "last_step_started_at": "2026-12-07T17:02:23Z",
+    "last_step_completed_at": "2026-12-07T17:02:23Z"
   },
-  "updated_at": "2026-12-07T16:46:04Z"
+  "updated_at": "2026-12-07T17:02:23Z"
 }

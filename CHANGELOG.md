@@ -1,5 +1,11 @@
 # Changelog
 
+## Application documentation entry points
+
+* Aligned the README and wiki release pointers with published v1.4.0 and
+  the phase map. Distinguished today's fixed linked client from the future,
+  ADR-gated application lifetime. No runtime or release change.
+
 ## Forward application planning
 
 * Distinguish shipped v1.4.0 and post-release fixtures from future native

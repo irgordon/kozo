@@ -1,5 +1,5 @@
 {
-  "task_title": "Align product goals, application phases and compatibility evidence",
+  "task_title": "Align application-lifetime and published release entry points",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
   "plan_status": "complete",
@@ -4090,6 +4090,15 @@
       "files_expected": ["CHANGELOG.md","docs/COMPATIBILITY.md","docs/PHASEMAP.md","docs/ROADMAP.md","tasks/runtime.json","tasks/todo.json"],
       "verification_refs": ["verification.tests_run[187]"],
       "failure_count": 0
+    },
+    {
+      "id": 121,
+      "title": "Align application-lifetime and published release entry points",
+      "status": "done",
+      "kind": "edit",
+      "files_expected": ["CHANGELOG.md","README.md","docs/ARCHITECTURE.md","docs/wiki/MAINTAINER_GUIDE.md","docs/wiki/README.md","tasks/todo.json","tasks/runtime.json"],
+      "verification_refs": ["verification.tests_run[188]"],
+      "failure_count": 0
     }
   ],
   "expected_outputs": [
@@ -5115,6 +5124,11 @@
         "tool": "Forward workload planning review",
         "command": "python3 -m unittest discover -s tests; scripts/verify.sh",
         "status": "Documented future evidence gates and preserved versioned foundation receipts and current non-claims. No implementation, ABI or validator changed."
+      },
+      {
+        "tool": "Application entry-point alignment review",
+        "command": "python3 -m unittest discover -s tests; scripts/verify.sh",
+        "status": "Updated the native client and lifetime description and routed readers to v1.4.0 and the phase map; preserved historical release records. No runtime or compatibility claim changed."
       }
     ],
     "logs": [

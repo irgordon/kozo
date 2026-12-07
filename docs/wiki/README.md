@@ -4,8 +4,8 @@
 
 KOZO is a small x86-64 kernel for people who want to study or extend low-level
 software whose claims are tied to explicit tests and runtime evidence. The
-v1.1.0 release boots in QEMU, runs two sequential fixed user sessions,
-and stops in a known halt state.
+v1.4.0 release boots in QEMU, runs two fixed user sessions and one
+post-session timer window, then reaches a known halt state.
 
 KOZO is useful as an auditable kernel foundation and as a learning environment
 for evidence-driven operating-system engineering. It is not a desktop or a
@@ -13,19 +13,17 @@ general-purpose operating system.
 
 ## Current Release
 
-Current final release:
-[v1.1.0](https://github.com/irgordon/kozo/releases/tag/v1.1.0)
+[v1.4.0](https://github.com/irgordon/kozo/releases/tag/v1.4.0) is the current
+published final release. Start with its [release notes](../releases/v1.4.0.md)
+and the [download and checksum instructions](GETTING_STARTED.md).
+The six published assets belong to that tag, not to later builds of main.
 
-Previous final release:
-[v1.0.1](https://github.com/irgordon/kozo/releases/tag/v1.0.1)
-
-Previous prerelease:
-[v1.0.0-rc.1](https://github.com/irgordon/kozo/releases/tag/v1.0.0-rc.1)
-
-The current release provides six immutable hosted assets. Read the
-[v1.1.0 release notes](../releases/v1.1.0.md), the
-[release evidence](../releases/v1.1.0-evidence.md), or the
-[documentation audit](../releases/v1.0.0-documentation-audit.md).
+Historical releases include [v1.3.0](../releases/v1.3.0.md),
+[v1.2.0](../releases/v1.2.0.md), [v1.1.0](../releases/v1.1.0.md),
+[v1.0.1](../releases/v1.0.1.md), [v1.0.0](../releases/v1.0.0.md) and
+[v1.0.0-rc.1](../releases/v1.0.0-rc.1.md). The [v1.1.0 evidence](../releases/v1.1.0-evidence.md)
+and [v1.0.0 documentation audit](../releases/v1.0.0-documentation-audit.md)
+describe those versions only.
 
 ## Choose Your Path
 
@@ -42,7 +40,7 @@ The current release provides six immutable hosted assets. Read the
 ## For Users
 
 Start with the downloaded `kozo.iso`. KOZO reports progress over the QEMU
-serial console. The v1.1.0 accepted runtime reaches 52 ordered markers ending in
+serial console. The v1.4.0 accepted runtime reaches 54 ordered markers ending in
 `KOZO_RUNTIME_RETURN_OK`; it does not open a prompt or graphical interface.
 
 ## For Maintainers
@@ -59,7 +57,7 @@ halt behavior to their source files and authoritative documents.
 
 ## Current Limits
 
-KOZO v1.1.0 does not provide a desktop, window manager, settings application,
+KOZO v1.4.0 does not provide a desktop, window manager, settings application,
 interactive terminal, shell, scheduler, persistent processes, general-purpose
 userspace, general system-call interface, filesystem, drivers, networking,
 dynamic virtual memory, executable loader, Linux or POSIX compatibility,

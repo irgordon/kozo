@@ -101,6 +101,22 @@ The presence of Rust userspace code does not imply general userspace execution s
 
 ---
 
+## Fixed code versus application lifetime
+
+Today the bounded Rust program is linked into the kernel image and entered
+at registered CPL3 sites; it is not an independently loadable executable.
+A future supported Phase 1 client must retain state across service calls
+and release its authority on both exit and fault. Phase 2 must demonstrate
+independent launch without relinking the kernel.
+
+The Odin supervisor remains the authority for address spaces, mappings,
+opaque handle grants and revocation. Rust clients and services operate
+only with granted authority. A later ADR must assign loading and lifetime
+orchestration across that boundary: image admission, creation of an address
+space, startup state, event delivery, and reclamation of every resource
+on exit, fault or failed launch. No loader, event protocol or process API
+is selected here. See the [forward phase gates](PHASEMAP.md#forward-application-phases).
+
 # 7. Python Harness and Validation Layer
 
 Locations:

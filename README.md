@@ -36,15 +36,9 @@ completes that window, not a third session. Normal boot emits 54 ordered
 markers ending in `KOZO_RUNTIME_RETURN_OK`; governed verification passes
 67 checks. Post-v1.3.0 `main` also verifies whole-kernel ELF byte
 identity across independent builds under the tested toolchain (`eea0dad`).
-[ADR 0026](docs/adr/0026-bounded-cpl3-timer-delivery.md) (`b9cbab8`) proves
-one external CPL3 timer interrupt, disarm, EOI and return in fixtures on
-QEMU 8.2.2 and 11.1.2. [ADR 0027](docs/adr/0027-post-session-production-timer.md)
-uses that window once after session finalization, not in the published v1.3.0 image.
-Negative fault and timer-spoof probes remain fixture-only.
-ADR 0028 separately qualifies two-context timer frame selection in fixtures;
-normal boot still uses only the single post-session timer window.
-The ADR 0029 fixture selects distinct CR3 roots and verifies separate
-physical stacks at the same user address. It is not enabled in normal boot.
+The [phase map](docs/PHASEMAP.md#current-milestone) distinguishes the published
+runtime from the post-release fixtures and lists the evidence needed before
+KOZO can claim independently launchable applications or interactive graphics.
 
 KOZO does not yet provide general
 userspace, processes, a scheduler, a filesystem, Linux or POSIX compatibility,
