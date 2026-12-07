@@ -281,8 +281,13 @@ and user stack byte is clear, and restores the context to non-authoritative
 first identity is invalid after clear.
 
 The coordinator has no identity or address authority. Any stale byte, identity
-reuse, count mismatch, cleanup failure, third session, or fifth transition
+reuse, count mismatch, cleanup failure, or third session
 prevents later capabilities and converges on the existing terminal halt path.
+Historical wire v2 allowed two entries per session and four per boot; a fifth
+failed closed. Wire v3 permits three per session and six per boot. A fourth
+wire entry in either session or a seventh wire entry fails closed. Only after
+both sessions finalize may a separate seventh `int 0x81` complete the timer
+window; it carries no wire-session authority.
 
 # 22. Bounded User Argument Boundary
 

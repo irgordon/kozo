@@ -526,10 +526,13 @@ runtime validation. A host may be `VALIDATED_RUNTIME` only when its separately
 declared runtime job executes and passes.
 
 Linux full verification remains the required guest-runtime authority and must
-retain 67 checks with zero failures, QEMU outcome `pass`, blocker `none`, 41
+retain 67 checks with zero failures, QEMU outcome `pass`, blocker `none`, 54
 ordered markers, and final marker `KOZO_RUNTIME_RETURN_OK`. Windows runtime is
 `NOT_EXECUTED` until a governed Windows runtime job exists and passes. macOS
 runtime is reported only from an actual governed runtime job.
+
+The initial Phase 0 baseline used 41 markers; the v1.1.0 repeated-session
+release used 52. Neither count is the current acceptance gate.
 
 ## 22.3 Observation Contract
 

@@ -12,7 +12,7 @@ This document records the current KOZO boot baseline.
 
 The v0.3.0 bootable runtime baseline attempted to determine whether the kernel
 could honestly boot under QEMU. That historical attempt was blocked. The
-current governed QEMU path passes through all 41 ordered runtime markers and
+current governed QEMU path passes through all 54 ordered runtime markers and
 ends at `KOZO_RUNTIME_RETURN_OK`.
 
 For the current user-facing path, see `docs/wiki/USER_GUIDE.md`. The phase

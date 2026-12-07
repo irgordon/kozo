@@ -1,15 +1,16 @@
 # User Guide
 
-KOZO v1.1.0 runs a fixed governed runtime demonstration with exactly two
+KOZO v1.4.0 runs a fixed governed runtime demonstration with exactly two
 sequential user sessions. Using KOZO means booting its ISO in QEMU and
 observing serial evidence. It does not accept keyboard commands and does not
 provide a shell or graphical interface.
 
 ## Current Release
 
-KOZO `v1.1.0` is the current downloadable final release. Download and checksum
-instructions are in [Getting Started](GETTING_STARTED.md). `v1.0.1` remains an
-immutable historical patch release.
+[KOZO v1.4.0](https://github.com/irgordon/kozo/releases/tag/v1.4.0) was
+published from `a44d663d` and packages the runtime at `3df51ec`. See the
+[release notes](../releases/v1.4.0.md) and [download instructions](GETTING_STARTED.md).
+Historical v1.1.0 (`a5226635`) used wire v2 and ended after 52 markers.
 
 ## What Happens When KOZO Starts
 
@@ -19,10 +20,11 @@ page tables.
 
 It then prepares one fixed kernel-to-user path. Odin runs a three-iteration
 loop. KOZO executes the fixed user transaction twice through one static
-context. Each session receives a fresh kernel-owned identity, handles one
-fixed runtime-status request, validates the response, clears all authority,
-and checks the cleared state. KOZO then completes two internal kernel
-operations and reaches its final safe stop.
+context. Each session receives a fresh kernel-owned identity, uses the first service
+result to request a fixed configuration value, validates both responses, and
+clears and verifies its transaction state. After both sessions finish, one
+timer interrupt returns to the same user context. KOZO checks the stack
+scrub, completes two internal kernel operations, and halts.
 
 ## What the Runtime Proves
 
@@ -31,7 +33,7 @@ The accepted path proves that:
 - the kernel reached its assembly entry;
 - controlled stack, memory, CPU, and paging initialization succeeded;
 - fixed descriptor and interrupt tables supported two bounded user sessions;
-- two fixed requests and responses crossed the privilege boundary;
+- each session consumed two dependent service responses;
 - the first session left no authority or transaction state for the second;
 - Odin completed a bounded loop and two governed kernel operations;
 - all successful paths converged on the final halt loop.
@@ -58,11 +60,10 @@ A successful summary reports:
 ```text
 Outcome: pass
 Blocker: none
-Observed Markers: 52
 Expected Marker: KOZO_RUNTIME_RETURN_OK
 ```
 
-The final serial marker must be:
+The metadata must count 54 ordered markers. The final serial marker must be:
 
 ```text
 KOZO_RUNTIME_RETURN_OK
@@ -85,12 +86,12 @@ The current user-mode code is linked into the kernel image at a fixed address.
 It is not loaded from a file and cannot be replaced by a caller.
 
 In each session, the program confirms that it is running in user mode, submits
-one fixed status request through software interrupt `int 0x81`, checks every
-returned field, records that it consumed the response, and returns through the
-same fixed gate. The kernel permits exactly two returns per session and four
-total returns.
+a fixed request through `int 0x81`, then uses the returned result to select
+one of two public configuration values. A third wire entry acknowledges
+that response. The two sessions make six wire entries; the separate timer
+completion is the seventh `int 0x81` entry of the boot.
 
-## What the Runtime-Status Request Returns
+## What the First Service Returns
 
 The response contains only bounded facts already known by the kernel:
 
@@ -98,7 +99,8 @@ The response contains only bounded facts already known by the kernel:
 - the proven-stage mask;
 - the controlled boot-memory size;
 - the fixed loop limit, final count, and final accumulator;
-- a mask of the fixed runtime features proven by the current path.
+- a mask of the fixed runtime features proven by the current path;
+- the incremented operand used in the dependent query.
 
 The response contains no kernel pointer, physical address, variable length, or
 caller-selected field.
@@ -117,7 +119,7 @@ published release and must not be described as such.
 ## Current Limits
 
 KOZO does not provide a desktop, window manager, settings application,
-interactive terminal, shell, scheduler, persistent processes, preemption,
+interactive terminal, shell, scheduler, persistent processes, general preemptive scheduling,
 general-purpose userspace, general system-call interface, filesystem, drivers,
 networking, dynamic virtual memory, executable loader, Linux or POSIX
 compatibility, hostile user-code containment, stable public ABI, or production

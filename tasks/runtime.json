@@ -1,9 +1,9 @@
 {
   "artifact_version": "1",
-  "task_id": "kozo-adr0031-isolated-syscall",
-  "task_title": "Qualify fixture-only syscall return ownership across isolated roots",
-  "plan_status": "complete",
-  "current_step_id": 117,
+  "task_id": "kozo-post-v140-docs",
+  "task_title": "Reconcile governance and user documentation with the v1.4.0 boot contract",
+  "plan_status": "approved",
+  "current_step_id": 118,
   "replan_required": false,
   "halted": false,
   "failure_state": {
@@ -12,8 +12,8 @@
   },
   "execution": {
     "step_attempt": 1,
-    "last_step_started_at": "2026-12-07T00:52:37Z",
+    "last_step_started_at": "2026-12-07T05:04:44Z",
     "last_step_completed_at": "2026-12-07T01:58:36Z"
   },
-  "updated_at": "2026-12-07T01:58:36Z"
+  "updated_at": "2026-12-07T05:04:44Z"
 }

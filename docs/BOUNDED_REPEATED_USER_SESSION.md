@@ -2,7 +2,7 @@
 
 Version: 1
 Status: Implemented and hosted accepted on main
-Published release: v1.1.0
+First published: v1.1.0 (wire v2)
 
 ## Problem Solved
 
@@ -21,8 +21,8 @@ configuration can change it. Each session:
 
 1. starts from a validated non-authoritative context;
 2. receives one nonzero kernel-owned opaque identity;
-3. executes the existing fixed request and response transaction;
-4. performs exactly two existing `int 0x81` returns;
+3. consumes the first service response to derive a dependent second query;
+4. makes exactly three wire-v3 `int 0x81` entries;
 5. commits and validates the existing context result;
 6. clears all context authority and transaction storage; and
 7. validates the cleared state.
@@ -45,18 +45,20 @@ Successful terminal state is:
 ```text
 active session ordinal: 0
 completed sessions: 2
-observed transitions: 4
+observed transitions: 6
 failure code: 0
 reserved: 0
 ```
 
-A third session or fifth transition fails closed.
+A fourth wire entry in a session, seventh wire entry, or third session fails
+closed. A separate post-session timer completion brings the normal v1.4.0
+boot total to seven `int 0x81` entries; it is not a wire entry.
 
-## Evidence
+## Historical wire-v2 evidence (v1.1.0–v1.2.0)
 
-The existing 11-marker fixed-transaction block now occurs twice. The marker
-catalog remains unchanged; the ordered occurrence sequence increases from 41
-to 52 entries. `KOZO_RUNTIME_RETURN_OK` remains the final marker.
+Wire v2 permitted two returns per session and four per boot; a fifth failed
+closed. At v1.1.0 the 11-marker transaction block ran twice, extending the
+previous 41-marker sequence to 52. Current normal boot has 54 markers. `KOZO_RUNTIME_RETURN_OK` remains the final marker.
 
 Runtime metadata preserves duplicate occurrences and reports the expected and
 observed counts, per-marker occurrence counts, completed-session count, and

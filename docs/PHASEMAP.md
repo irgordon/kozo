@@ -2,6 +2,11 @@
 
 ## Current milestone
 
+[ADR 0031](adr/0031-isolated-cr3-syscall-ownership.md) checks per-context
+SYSRET return-record ownership across isolated roots. [ADR 0030](adr/0030-bounded-syscall-sysret.md)
+checks a fixed MSR-governed SYSCALL/SYSRET round trip and pre-return
+rejections. Both are post-v1.4.0 fixtures, not normal boot behavior.
+
 The [ADR 0029 fixture](adr/0029-isolated-cr3-context-switch.md) tests two
 physical roots and distinct stack backing at an identical user VA. It
 does not change production mappings or the normal boot sequence.

@@ -1,8 +1,15 @@
 # KOZO Roadmap
 
-## After v1.4.0: ADR 0028 fixture planning
+## After v1.4.0: Accepted post-release fixtures (ADRs 0028–0031)
 
-These boundaries govern the ADR 0028 fixture, not v1.4.0 behavior:
+These fixtures leave the published v1.4.0 image and normal 54-marker boot unchanged:
+
+* [ADR 0028](adr/0028-bounded-two-context-switch.md): two-context timer switching under shared CR3.
+* [ADR 0029](adr/0029-isolated-cr3-context-switch.md): distinct roots and physical stack pages at the same user RSP.
+* [ADR 0030](adr/0030-bounded-syscall-sysret.md): fixed syscall round trip and pre-return rejection.
+* [ADR 0031](adr/0031-isolated-cr3-syscall-ownership.md): per-context syscall return ownership across isolated roots.
+
+The following boundaries apply specifically to ADR 0028:
 
 * Keep the shared CR3 and the single stack page at `0x400000002000`. Check
   disjoint 136-byte captures ending at RSP A (`0x400000002ff0`) and RSP B

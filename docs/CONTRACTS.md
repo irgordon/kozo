@@ -8,6 +8,10 @@ flag receipts. It changes neither normal boot nor the standalone fixtures.
 fixed SYSCALL round trip, pre-return rejection predicates, and measured
 QEMU profile words. It grants no production syscall entry or fault recovery.
 
+`contracts/bounded_isolated_cr3_switch_contract.v0.json` governs ADR 0029's
+fixture-only two-root CR3 switch, distinct physical stacks at the same user
+virtual address, and full-word CR3 readbacks. Normal boot is unchanged.
+
 `contracts/bounded_context_switch_contract.v0.json` governs ADR 0028's
 fixture-only, two-context shared-CR3 timer switch and exact host-profile
 saved-frame observations. It does not alter the production timer, fixed user

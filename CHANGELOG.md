@@ -1,5 +1,14 @@
 # Changelog
 
+## Post-v1.4.0 documentation reconciliation
+
+* Clarified INVARIANTS §17 and SECURITY_MODEL §21: the six wire-v3 frames
+  and separate timer completion have different flag and count rules, as
+  already authorized by ADRs 0025 and 0027. Aligned the repeated-session,
+  boot, validation, download and troubleshooting guides and indexed the four
+  post-release fixtures. No new ADR or changes to the runtime, contracts,
+  schemas, validators, or published package.
+
 ## v1.4.0 - 2026-12-05
 
 **Status:** Runtime baseline: `3df51ec51ec917032e27b9f39c95619a66d1cde6`.

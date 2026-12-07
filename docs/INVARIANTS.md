@@ -598,8 +598,10 @@ maskable external interrupt window first qualified by ADR 0026. Only after
 both wire sessions finalize may production arm that window. A single hardware vector
 0x20 may return only to the interrupted fixed CPL3 canary after verified
 disarm and EOI. The dedicated timer completion site grants no transaction or
-fault-recovery authority. The production int 0x81 frame remains exactly
-RFLAGS 0x2. IF=0 excludes maskable interrupts, not NMIs or synchronous faults.
+fault-recovery authority. Each of the six synchronous wire-v3 `int 0x81`
+frames saves RFLAGS exactly `0x2`. The seventh `int 0x81` completes the
+post-session timer window: `contracts/bounded_timer_delivery_contract.v1.json`
+requires saved RFLAGS `0xa97` on QEMU 8.2.2 and `0x10a97` on 11.1.2. IF=0 excludes maskable interrupts, not NMIs or synchronous faults.
 
 Ring 3 success requires direct privilege evidence from the hardware-saved
 frame plus the fixed stack/token probe. Descriptor, stack, entry, frame, token,
