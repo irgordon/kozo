@@ -2,42 +2,47 @@
   <a href="https://kozo.page"><img src="kozo-logo.svg" width="240" alt="KOZO"></a>
 </p>
 
-# KOZO
+<p align="center">
+  <img src="https://img.shields.io/badge/Odin-3882D2?style=flat-square&logo=odin&logoColor=white" alt="Odin">
+  <img src="https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust">
+  <img src="https://img.shields.io/badge/NASM-x86__64-4B5563?style=flat-square" alt="NASM x86_64">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Bash-4EAA25?style=flat-square&logo=gnubash&logoColor=white" alt="Bash">
+  <img src="https://img.shields.io/badge/QEMU-FF6600?style=flat-square&logo=qemu&logoColor=white" alt="QEMU">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2F%20Apache--2.0-64748B?style=flat-square" alt="MIT / Apache-2.0"></a>
+</p>
 
-KOZO is a new operating system written in Odin, with Rust code on the user side. It is built for people who want to follow an operating system from its first instruction to the work it does for a program. The kernel decides what a program may ask for; the program makes a request and checks the answer. Those boundaries are explicit enough to inspect in the source and watch in a running release.
+<h3 align="center">A new operating system written in Odin.</h3>
 
-**Try [KOZO v1.4.0](https://github.com/irgordon/kozo/releases/tag/v1.4.0).** It runs a self-contained demonstration in a QEMU virtual machine and prints its progress in your terminal. You don't need to clone the repository, build a kernel, or install KOZO on a disk.
+<p align="center">
+  <a href="docs/wiki/GETTING_STARTED.md"><strong>Get Started</strong></a> ·
+  <a href="https://github.com/irgordon/kozo/releases/tag/v1.4.0">Latest Release (v1.4.0)</a> ·
+  <a href="docs/wiki/WHY_KOZO.md">Why KOZO?</a> ·
+  <a href="docs/wiki/README.md">Wiki</a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a>
+</p>
 
-## Boot it in three steps
+---
 
-On macOS or Linux, start in an empty directory with the GitHub CLI (`gh`), QEMU's x86-64 emulator, and `shasum` installed. For Windows, browser downloads, or a Linux system with `sha256sum`, see [Getting Started](docs/wiki/GETTING_STARTED.md).
+**KOZO** is a modern operating system built for clarity. It pairs an explicit, readable **Odin** kernel with **Rust** on the user side—designed so one person can follow the entire system from boot to application execution without wading through decades of legacy complexity.
 
-1. Download the release files:
+- **Written in Odin** — Direct, readable systems code with no hidden control flow.
+- **Explicit Boundaries** — Clear, capability-oriented separation between the kernel and user programs.
+- **Verified End-to-End** — Reproducible builds and automated QEMU verification across every release.
 
-   ```sh
-   gh release download v1.4.0 --repo irgordon/kozo
-   ```
-2. Check that all five files listed in the manifest report `OK`. Stop if any file is missing or differs:
+## Try KOZO
 
-   ```sh
-   shasum -a 256 -c SHA256SUMS
-   ```
-3. Start KOZO:
+Boot the published **[KOZO v1.4.0](https://github.com/irgordon/kozo/releases/tag/v1.4.0)** image in QEMU in under a minute—no source build or disk install required.
 
-   ```sh
-   qemu-system-x86_64 -machine q35 -accel tcg -m 256M -cpu qemu64 -display none -monitor none -serial stdio -no-reboot -no-shutdown -cdrom kozo.iso
-   ```
+Follow **[Getting Started](docs/wiki/GETTING_STARTED.md)** to download and run it, or read the **[User Guide](docs/wiki/USER_GUIDE.md)** to see what happens under the hood.
 
-Look for `KOZO_RUNTIME_RETURN_OK` at the end. The guest has finished; it waits rather than showing a prompt. Stop QEMU with Ctrl+C in the launch terminal. [What did I just run?](docs/wiki/USER_GUIDE.md)
+> KOZO is an early-stage operating system built in the open. Today’s release runs a self-contained runtime demonstration in QEMU; standalone applications and interactive graphics are ahead on the [Roadmap](docs/ROADMAP.md).
 
-## Where it's going
+## Dive Deeper
 
-Today you can inspect the Odin kernel, verify a download, and reproduce the kernel and boot image under the project's pinned build conditions. Next we want a Rust program that remembers what it did between requests. The longer-term goal is to launch programs without rebuilding the kernel and let them respond to input on screen. Interactive apps and graphics are on the roadmap, not in this release.
+- **Explore & Run:** [Wiki](docs/wiki/README.md) · [Why KOZO?](docs/wiki/WHY_KOZO.md) · [Getting Started](docs/wiki/GETTING_STARTED.md) · [User Guide](docs/wiki/USER_GUIDE.md) · [Troubleshooting](docs/wiki/TROUBLESHOOTING.md)
+- **Build & Contribute:** [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Maintainer Guide](docs/wiki/MAINTAINER_GUIDE.md) · [Governance](docs/GOVERNANCE.md) · [Changelog](CHANGELOG.md)
 
-[Why KOZO?](docs/wiki/WHY_KOZO.md) · [Explore the wiki](docs/wiki/README.md)
-
-## Contribute
-
-[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Governance](docs/GOVERNANCE.md) · [Changelog](CHANGELOG.md) · [Maintainer guide](docs/wiki/MAINTAINER_GUIDE.md)
+## License
 
 Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). See [LICENSE](LICENSE).
