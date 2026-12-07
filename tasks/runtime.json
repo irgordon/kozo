@@ -1,9 +1,9 @@
 {
   "artifact_version": "1",
-  "task_id": "kozo-docs-step-121",
-  "task_title": "Align application-lifetime and published release entry points",
-  "plan_status": "complete",
-  "current_step_id": 121,
+  "task_id": "kozo-product-front-door",
+  "task_title": "Rewrite newcomer entry points around the published KOZO demonstration",
+  "plan_status": "approved",
+  "current_step_id": 122,
   "replan_required": false,
   "halted": false,
   "failure_state": {
@@ -12,8 +12,8 @@
   },
   "execution": {
     "step_attempt": 1,
-    "last_step_started_at": "2026-12-07T17:02:23Z",
+    "last_step_started_at": "2026-12-07T18:29:44Z",
     "last_step_completed_at": "2026-12-07T17:02:23Z"
   },
-  "updated_at": "2026-12-07T17:02:23Z"
+  "updated_at": "2026-12-07T18:29:44Z"
 }

@@ -1,8 +1,8 @@
 {
-  "task_title": "Align application-lifetime and published release entry points",
+  "task_title": "Rewrite newcomer entry points around the published KOZO demonstration",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "complete",
+  "plan_status": "approved",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -4099,6 +4099,15 @@
       "files_expected": ["CHANGELOG.md","README.md","docs/ARCHITECTURE.md","docs/wiki/MAINTAINER_GUIDE.md","docs/wiki/README.md","tasks/todo.json","tasks/runtime.json"],
       "verification_refs": ["verification.tests_run[188]"],
       "failure_count": 0
+    },
+    {
+      "id": 122,
+      "title": "Rewrite newcomer entry points around the published KOZO demonstration",
+      "status": "pending",
+      "kind": "edit",
+      "files_expected": ["README.md","docs/wiki/README.md","docs/wiki/WHY_KOZO.md","docs/wiki/USER_GUIDE.md","docs/wiki/GETTING_STARTED.md","tasks/todo.json","tasks/runtime.json"],
+      "verification_refs": ["verification.tests_run[189]"],
+      "failure_count": 0
     }
   ],
   "expected_outputs": [
@@ -5129,6 +5138,11 @@
         "tool": "Application entry-point alignment review",
         "command": "python3 -m unittest discover -s tests; scripts/verify.sh",
         "status": "Updated the native client and lifetime description and routed readers to v1.4.0 and the phase map; preserved historical release records. No runtime or compatibility claim changed."
+      },
+      {
+        "tool": "Newcomer quickstart and documentation checks",
+        "command": "gh release download v1.4.0; shasum -a 256 -c SHA256SUMS; direct QEMU serial boot per Getting Started",
+        "status": "Verified base b09b05a189e76e748e7b6d4f4d863fa215910810: main CI 47881042899, lint 47881042993 and portability 47881043088 passed. From an empty download directory on macOS, all five published checksums passed and direct QEMU 11.1.2 boot reached KOZO_RUNTIME_RETURN_OK without a source checkout or smoke script. Relative front-door links resolved. Windows launch instructions are not a Windows guest-runtime qualification."
       }
     ],
     "logs": [

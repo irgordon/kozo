@@ -1,66 +1,15 @@
-# Why KOZO
+# Why KOZO?
 
-## The Problem KOZO Addresses
+What happens between a program asking for something and the kernel handing it back? KOZO is a new operating system built to make that exchange understandable. In the current demo you can follow one request, see who is allowed to answer it, and watch the program use the result.
 
-Operating-system code starts before most familiar tools are available. A bad
-stack, page-table bit, CPU setting, or privilege transition can stop the
-machine before a normal log or debugger can explain the failure.
+## Why Odin and Rust?
 
-Feature-rich kernels solve broader problems, but their size can make one early
-assumption difficult to isolate. KOZO addresses a different need: a kernel
-small enough to inspect, with narrow claims that can be connected to source,
-the linked binary, and an observed QEMU run.
+The kernel is written in Odin so the code that owns memory and controls execution can be read as a sequence of explicit decisions. At the few boundaries where the processor needs particular instructions, the project uses assembly. Rust code sits on the other side: it can ask the kernel to do work, but sending a request does not give it control of the kernel.
 
-## Why a Small Governed Kernel Is Useful
+## Why make builds reproducible?
 
-KOZO adds one bounded behavior at a time. Each accepted behavior has an owner,
-explicit limits, failure checks, and evidence from more than one layer. This
-makes it easier to answer:
+Being able to read the code is only half the story. You should also be able to tell what you booted. A release includes checksums for its downloads. With the pinned tools, independent builds are checked for identical kernel bytes and, at a fixed build timestamp, identical boot images. The archive also carries logs from the particular run that tested it; those logs are not expected to repeat byte for byte.
 
-- what the kernel was supposed to do;
-- whether the built kernel retained the required code;
-- whether the path ran in QEMU;
-- where execution stopped when a check failed.
+## What can I do with it?
 
-The practical value is traceability, not feature count. Releases are tied to
-one accepted commit and an immutable set of checksummed files.
-
-## Why Evidence Matters
-
-Source review can show intent, but it cannot prove that a compiler kept an
-instruction or that QEMU reached a path. Serial progress markers show runtime
-order, ELF inspection shows linked structure, and validators check both
-against machine-readable rules.
-
-KOZO stops when an expected condition is missing. This prevents a partial
-result from being reported as a successful boot. That fail-closed approach
-improves claim discipline; it does not by itself make the kernel secure.
-
-## How KOZO Differs From a Feature-Complete OS
-
-KOZO v1.0.0 demonstrates a governed kernel foundation. It initializes its
-execution environment, enters one fixed user-mode program, completes one fixed
-status transaction, executes two internal kernel operations, and halts.
-
-It deliberately avoids the subsystem breadth of a feature-complete operating
-system. The fixed path keeps the implementation and evidence reviewable.
-
-## Who KOZO Is For
-
-KOZO is for:
-
-- learners studying boot, memory, privilege, and kernel boundaries;
-- engineers experimenting with evidence-driven low-level development;
-- maintainers who need a small, explicit change and verification workflow;
-- reviewers who want release claims tied to inspectable evidence.
-
-## Who KOZO Is Not Yet For
-
-KOZO is not yet for someone who needs a desktop, shell, applications,
-multi-process workload, hardware support, Linux or POSIX compatibility, or a
-stable public ABI. It does not contain arbitrary user programs or prove
-containment of hostile user code.
-
-Continue with [Getting Started](GETTING_STARTED.md), the
-[User Guide](USER_GUIDE.md), or the
-[Engineering Overview](ENGINEERING_OVERVIEW.md).
+[Boot v1.4.0](GETTING_STARTED.md) and [follow the terminal output](USER_GUIDE.md). This is a self-contained demo, not a desktop. The [roadmap](../ROADMAP.md) describes what would have to work before a user could launch an application and interact with it on screen.

@@ -4,103 +4,40 @@
 
 # KOZO
 
-KOZO is a small x86-64 operating-system kernel built to make low-level behavior
-easy to inspect and verify. It is for people who want to study or extend a
-kernel whose claimed behavior is tied to explicit tests and runtime evidence.
+KOZO is a new operating system written in Odin, with Rust code on the user side. It is built for people who want to follow an operating system from its first instruction to the work it does for a program. The kernel decides what a program may ask for; the program makes a request and checks the answer. Those boundaries are explicit enough to inspect in the source and watch in a running release.
 
-Low-level software can fail before normal debugging tools exist. KOZO addresses
-that problem by keeping each runtime feature bounded, recording progress over
-the serial port, and checking source, kernel-binary, and QEMU evidence against
-machine-readable rules.
+**Try [KOZO v1.4.0](https://github.com/irgordon/kozo/releases/tag/v1.4.0).** It runs a self-contained demonstration in a QEMU virtual machine and prints its progress in your terminal. You don't need to clone the repository, build a kernel, or install KOZO on a disk.
 
-**Current published release:** [v1.4.0](https://github.com/irgordon/kozo/releases/tag/v1.4.0)
-was published on 2026-12-05 from `a44d663d`. The [release notes](docs/releases/v1.4.0.md)
-describe the post-session timer and reproducible builds.
-[v1.3.0](docs/releases/v1.3.0.md) shipped wire v3 on 2026-12-04.
+## Boot it in three steps
 
-Start with the [wiki](docs/wiki/README.md), which routes users, maintainers,
-and engineers to the right level of detail.
+On macOS or Linux, start in an empty directory with the GitHub CLI (`gh`), QEMU's x86-64 emulator, and `shasum` installed. For Windows, browser downloads, or a Linux system with `sha256sum`, see [Getting Started](docs/wiki/GETTING_STARTED.md).
 
-## What Works Today
+1. Download the release files:
 
-KOZO currently boots on the governed x86-64 QEMU path, prepares a controlled
-stack and memory region, initializes required CPU math state, activates
-KOZO-owned page tables, executes two sequential Ring 3 sessions with fresh
-kernel identities and verified reset between them, completes two internal
-kernel operations, and stops in a deterministic halt loop.
+   ```sh
+   gh release download v1.4.0 --repo irgordon/kozo
+   ```
+2. Check that all five files listed in the manifest report `OK`. Stop if any file is missing or differs:
 
-On post-v1.3.0 `main`, two wire-v3 sessions make six synchronous `int 0x81`
-entries, each with saved RFLAGS equal to `0x2`. After both sessions finish,
-one CPL3 timer window delivers hardware vector `0x20`. A seventh `int 0x81`
-completes that window, not a third session. Normal boot emits 54 ordered
-markers ending in `KOZO_RUNTIME_RETURN_OK`; governed verification passes
-67 checks. Post-v1.3.0 `main` also verifies whole-kernel ELF byte
-identity across independent builds under the tested toolchain (`eea0dad`).
-The [phase map](docs/PHASEMAP.md#current-milestone) distinguishes the published
-runtime from the post-release fixtures and lists the evidence needed before
-KOZO can claim independently launchable applications or interactive graphics.
+   ```sh
+   shasum -a 256 -c SHA256SUMS
+   ```
+3. Start KOZO:
 
-KOZO does not yet provide general
-userspace, processes, a scheduler, a filesystem, Linux or POSIX compatibility,
-or production readiness.
+   ```sh
+   qemu-system-x86_64 -machine q35 -accel tcg -m 256M -cpu qemu64 -display none -monitor none -serial stdio -no-reboot -no-shutdown -cdrom kozo.iso
+   ```
 
-## Start Here
+Look for `KOZO_RUNTIME_RETURN_OK` at the end. The guest has finished; it waits rather than showing a prompt. Stop QEMU with Ctrl+C in the launch terminal. [What did I just run?](docs/wiki/USER_GUIDE.md)
 
-| I want to... | Start here |
-| --- | --- |
-| Download and run KOZO | [Getting Started](docs/wiki/GETTING_STARTED.md) |
-| Understand why KOZO exists | [Why KOZO](docs/wiki/WHY_KOZO.md) |
-| Understand the serial result | [User Guide](docs/wiki/USER_GUIDE.md) |
-| Maintain or change KOZO | [Maintainer Guide](docs/wiki/MAINTAINER_GUIDE.md) |
-| Study the implementation | [Engineering Overview](docs/wiki/ENGINEERING_OVERVIEW.md) |
+## Where it's going
 
-From a configured development environment:
+Today you can inspect the Odin kernel, verify a download, and reproduce the kernel and boot image under the project's pinned build conditions. Next we want a Rust program that remembers what it did between requests. The longer-term goal is to launch programs without rebuilding the kernel and let them respond to input on screen. Interactive apps and graphics are on the roadmap, not in this release.
 
-```bash
-scripts/build_boot_image.sh
-scripts/qemu_smoke.sh
-python3 -m unittest discover -s tests
-scripts/verify.sh
-```
+[Why KOZO?](docs/wiki/WHY_KOZO.md) · [Explore the wiki](docs/wiki/README.md)
 
-A successful QEMU run ends with `KOZO_RUNTIME_RETURN_OK`. Full verification
-writes `artifacts/latest_verify.json` and reports `VERIFY: PASS`.
+## Contribute
 
-## Documentation
+[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Governance](docs/GOVERNANCE.md) · [Changelog](CHANGELOG.md) · [Maintainer guide](docs/wiki/MAINTAINER_GUIDE.md)
 
-- [User and maintainer wiki](docs/wiki/README.md)
-- [Detailed architecture](docs/ARCHITECTURE.md)
-- [Runtime evidence](docs/RUNTIME_EVIDENCE.md)
-- [Security boundaries](docs/SECURITY_MODEL.md)
-- [Release checklist](docs/RELEASE_CHECKLIST.md)
-- [Documentation audit](docs/DOCUMENTATION_AUDIT.md)
-- [v1.0.0 documentation audit](docs/releases/v1.0.0-documentation-audit.md)
-
-User, maintainer, and engineering entry paths start in `docs/wiki`. Detailed
-architecture, contract, security, validation, and historical authority remains
-under `docs`.
-
-## Release Status
-
-`v1.0.2` was intentionally skipped. The [v1.1.0 release](docs/releases/v1.1.0.md)
-introduced the fixed execution context and bounded repeated sessions. Its
-[release evidence](docs/releases/v1.1.0-evidence.md) records the immutable tag,
-hosted asset hashes, and downloaded-ISO runtime result.
-
-The earlier `v1.0.0-rc.1` prerelease remains immutable. KOZO v1.0.0 is not a
-production desktop operating system.
-
-The earlier `v1.0.1` final release remains immutable. Its
-[release evidence](docs/releases/v1.0.1-evidence.md) records the patch boundary.
-
-## Maintaining KOZO
-
-Read the [Maintainer Guide](docs/wiki/MAINTAINER_GUIDE.md) before changing a
-contract, validator, runtime marker, or generated report. Generated files are
-review surfaces, not sources of truth, and must be refreshed through their
-governed generators.
-
-## License
-
-KOZO is available under the MIT or Apache-2.0 license. See [LICENSE](LICENSE),
-[LICENSE-MIT](LICENSE-MIT), and [LICENSE-APACHE](LICENSE-APACHE).
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). See [LICENSE](LICENSE).
