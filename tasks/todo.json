@@ -2,7 +2,7 @@
   "task_title": "Qualify fixture-only syscall return ownership across isolated roots",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -4058,7 +4058,7 @@
     {
       "id": 117,
       "title": "Qualify fixture-only syscall return ownership across isolated roots",
-      "status": "pending",
+      "status": "done",
       "kind": "edit",
       "files_expected": [".github/workflows/ci.yml","contracts/bounded_isolated_syscall_contract.v0.json","docs/CONTRACTS.md","docs/adr/0031-isolated-cr3-syscall-ownership.md","docs/generated/governance_index.md","harness/validators_impl/schema.py","kernel/arch/x86_64/bounded_timer.inc","kernel/arch/x86_64/exception_recovery.inc","kernel/arch/x86_64/isolated_cr3.inc","kernel/arch/x86_64/isolated_syscall.inc","kernel/arch/x86_64/privilege_transition.asm","kernel/arch/x86_64/syscall_observe.inc","schemas/bounded_isolated_syscall_contract.v0.schema.json","scripts/build_boot_image.sh","tasks/runtime.json","tasks/todo.json","tests/run_isolated_syscall.py","tests/test_isolated_syscall.py"],
       "verification_refs": ["verification.tests_run[184]"],
@@ -5072,7 +5072,7 @@
       {
         "tool": "QMP isolated syscall ownership controls",
         "command": "python3 tests/run_isolated_syscall.py --profile <registered-version> --output <directory>",
-        "status": "Five fixture modes passed locally on QEMU 11.1.2; hosted qualification pending."
+        "status": "Fixture-qualified on main at 9caf6e7335a3391eaf37f19ccb3d13decc4ec0b6. Observation: 7a1abe7105b70957c89bd532542bcf53e67f10ff, CI 47719029396, ISO SHA-256 e31dc6501bb7fe446bd3c0f68d8b60a25f3670f9032164bd138db2f3660b222c. Branch CI 47725780466, lint 47725787801, portability 47725794651; post-push main CI 47727776555, lint 47727776390, portability 47727776449: all passed. Hosted QEMU 8.2.2 and local QEMU 11.1.2 replayed ISOLATED_ROUNDTRIP ISO SHA-256 3926a23cce2fe94f0c57fdb745d0bcab6c596d026212d8f2fba741698f959309. QMP walks found PML4 A/B at 0x0ff2b000/0x0ff23000 and stack backing at 0x0ff2a000/0x0ff27000; both 17-qword captures survived at RSP 0x400000002ff0 with zero margins. Fixture image end: 0xffffffff8022a000. EFER went 0xd00 -> 0xd01 -> 0xd00; STAR/LSTAR/CSTAR/FMASK read back zero on teardown. Eight synchronous flag words matched: A (0x2,0xe97,0xe97,0xe97), B (0x2,0x246,0x246,0x246); only vector 0x20 at the spin boundary differed (0xe97 on 8.2.2, 0x10e97 on 11.1.2). Both profiles rejected the wrong return RIP, wrong R11 seed, and live CR3_A under a valid B candidate. Premature SCE teardown produced separate B-root #UD fault and coordinator teardown witnesses. Default boot passed 67/67 checks with 54 ordered markers ending in KOZO_RUNTIME_RETURN_OK. Production qualification evidence (SHA-256): ELF 3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97, user page f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23, 9caf6e73 branch/main ISO 94db14aaefe34ee01eee3980c564fc0e6752658877b4036c56eafa770a1454d7."
       }
     ],
     "logs": [
