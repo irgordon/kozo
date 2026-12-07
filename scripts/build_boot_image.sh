@@ -84,6 +84,8 @@ build_kernel_objects() {
   if [[ -n "${KOZO_SYSCALL_CONTROL:-}" ]]; then
     [[ -n "${KOZO_RUNTIME_OUTPUT:-}" && -z "${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}" ]] || fail "Syscall controls require isolated output and exclusive control"
     case "$KOZO_SYSCALL_CONTROL" in
+      ISOLATED_ROUNDTRIP|WRONG_CTX_RETURN_RECORD|WRONG_CTX_R11_SEED|WRONG_CTX_LIVE_CR3_AT_SYSRET|PREMATURE_MSR_TEARDOWN_UD)
+        assembly_options+=(-DKOZO_OBSERVE_SYSCALL -DKOZO_ISOLATED_SYSCALL "-DKOZO_OWNER_${KOZO_SYSCALL_CONTROL}") ;;
       OBSERVE|ROUNDTRIP|NONCANONICAL_RCX|RSP_OUT_OF_BOUNDS|RSP_MISALIGNED|UNSAFE_R11_IOPL|SCE_DISABLED_UD)
         assembly_options+=(-DKOZO_OBSERVE_SYSCALL "-DKOZO_SC_${KOZO_SYSCALL_CONTROL}") ;;
       *) fail "Unknown syscall control" ;;

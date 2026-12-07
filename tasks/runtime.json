@@ -1,9 +1,9 @@
 {
   "artifact_version": "1",
-  "task_id": "kozo-adr0030-bounded-syscall",
-  "task_title": "Qualify a fixture-only fixed SYSCALL and SYSRET round trip",
-  "plan_status": "complete",
-  "current_step_id": 116,
+  "task_id": "kozo-adr0031-isolated-syscall",
+  "task_title": "Qualify fixture-only syscall return ownership across isolated roots",
+  "plan_status": "approved",
+  "current_step_id": 117,
   "replan_required": false,
   "halted": false,
   "failure_state": {
@@ -12,8 +12,8 @@
   },
   "execution": {
     "step_attempt": 1,
-    "last_step_started_at": "2026-12-06T07:07:22Z",
+    "last_step_started_at": "2026-12-07T00:52:37Z",
     "last_step_completed_at": "2026-12-06T19:58:17Z"
   },
-  "updated_at": "2026-12-06T19:58:17Z"
+  "updated_at": "2026-12-07T00:52:37Z"
 }

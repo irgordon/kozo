@@ -270,6 +270,19 @@ jobs:
         run: |
           python3 tests/run_timer_delivery.py --profile 8.2.2 --output "$RUNNER_TEMP/timer-controls"
 
+      - name: Qualify isolated syscall ownership
+        run: python3 tests/run_isolated_syscall.py --profile 8.2.2 --output "$RUNNER_TEMP/owner-controls"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: adr0031-isolated-syscall
+          path: |
+            ${{ runner.temp }}/owner-controls/*/capture.json
+            ${{ runner.temp }}/owner-controls/*/guest.trace
+            ${{ runner.temp }}/owner-controls/ISOLATED_ROUNDTRIP/boot_image/kozo.iso
+            ${{ runner.temp }}/owner-controls/ISOLATED_ROUNDTRIP/boot_image/image-root/boot/kozo/kozo-kernel.elf
+
       - name: Qualify bounded syscall controls
         run: |
           out="$RUNNER_TEMP/syscall-observation"

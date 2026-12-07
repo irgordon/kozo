@@ -25,6 +25,9 @@ bounded_user_exception_record_end:
 
 section .text
 bounded_user_exception_handler:
+%ifdef KOZO_OWNER_PREMATURE_MSR_TEARDOWN_UD
+    jmp owner_ud
+%endif
 %ifdef KOZO_SC_SCE_DISABLED_UD
     jmp syscall_ud_entry
 %endif

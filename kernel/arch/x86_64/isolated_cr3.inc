@@ -64,7 +64,9 @@ isolated_setup:
     cmp rax,[rel isolated_roots]
     je timer_violation
     mov [rel isolated_roots+8],rax
+%ifndef KOZO_ISOLATED_SYSCALL
     mov [rel switch_slot_b+160],rax
+%endif
     mov rax,[rel governed_pml4+511*8]
     test al,4
     jnz timer_violation
@@ -115,6 +117,7 @@ isolated_setup:
 %endif
     ret
 
+%ifndef KOZO_ISOLATED_SYSCALL
 isolated_entry:
     call isolated_cr4
     mov rax,[rel governed_pml4+128*8]
@@ -168,6 +171,7 @@ isolated_select:
 .done:
     ret
 
+%endif
 isolated_bad_slot:
     mov qword [rel isolated_rejection],1
     jmp timer_violation

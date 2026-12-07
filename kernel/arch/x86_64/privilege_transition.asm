@@ -2545,6 +2545,10 @@ privilege_double_fault_sink:
 %include "kernel/arch/x86_64/bounded_timer.inc"
 %ifdef KOZO_OBSERVE_SYSCALL
 %include "kernel/arch/x86_64/syscall_observe.inc"
+%ifdef KOZO_ISOLATED_SYSCALL
+%include "kernel/arch/x86_64/isolated_cr3.inc"
+%include "kernel/arch/x86_64/isolated_syscall.inc"
+%endif
 %endif
 %ifdef KOZO_TIMER_SWITCH_OBSERVE
 %include "kernel/arch/x86_64/switch_observe.inc"

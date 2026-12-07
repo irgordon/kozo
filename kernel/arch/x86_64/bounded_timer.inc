@@ -1,6 +1,9 @@
 extern handle_bounded_timer, timer_window
 section .text
 bounded_timer_interrupt:
+%ifdef KOZO_ISOLATED_SYSCALL
+    jmp owner_tick
+%endif
     test byte [rsp+8], 3
     jz timer_origin_violation
     cmp qword [rsp+8], USER_CODE_SELECTOR

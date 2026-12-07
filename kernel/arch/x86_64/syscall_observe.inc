@@ -85,8 +85,16 @@ syscall_observe_start:
     invlpg [rbx]
     test dword [rbx+0x320],0x10000
     jz timer_violation
+%ifdef KOZO_ISOLATED_SYSCALL
+    mov dword [rbx+0xf0],0x1ff
+    mov dword [rbx+0x80],0
+    mov dword [rbx+0x320],0x10020
+    mov dword [rbx+0x380],0
+    call isolated_setup
+%else
     mov qword [rel governed_kernel_pt+511*8],0
     invlpg [rbx]
+%endif
     cmp qword [rel governed_user_pt+32],0
     jne timer_violation
     mov rdi,USER_INITIAL_RSP-0xff0
@@ -159,6 +167,9 @@ syscall_lstar_entry:
     mov [rel sc_entry+96],r13
     mov [rel sc_entry+104],r14
     mov [rel sc_entry+112],r15
+%ifdef KOZO_ISOLATED_SYSCALL
+    jmp owner_entry
+%endif
     cmp qword [rel sc_live],2
     je .entry_flags
     cmp qword [rel sc_live],0x897
@@ -269,6 +280,9 @@ syscall_observe_done:
     mov [rel sc_frame+32],rax
     cld
     lea rax,[rel privilege_return_stack_top-40]
+%ifdef KOZO_ISOLATED_SYSCALL
+    jmp owner_completion
+%endif
     cmp rsp,rax
     jne timer_violation
     cmp qword [rel sc_phase],2

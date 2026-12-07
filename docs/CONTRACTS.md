@@ -1,5 +1,9 @@
 # KOZO Contracts
 
+`contracts/bounded_isolated_syscall_contract.v0.json` governs ADR 0031's
+fixture-only return ownership, full-word root checks and profile-specific
+flag receipts. It changes neither normal boot nor the standalone fixtures.
+
 `contracts/bounded_syscall_contract.v0.json` owns ADR 0030's opt-in
 fixed SYSCALL round trip, pre-return rejection predicates, and measured
 QEMU profile words. It grants no production syscall entry or fault recovery.
