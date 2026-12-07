@@ -1,5 +1,5 @@
 {
-  "task_title": "Qualify fixture-only isolated data-page service ownership",
+  "task_title": "Align product goals, application phases and compatibility evidence",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
   "plan_status": "complete",
@@ -4081,6 +4081,15 @@
       "files_expected": [".github/workflows/ci.yml","contracts/bounded_isolated_syscall_service_contract.v0.json","docs/CONTRACTS.md","docs/PHASEMAP.md","docs/ROADMAP.md","docs/adr/0032-owned-syscall-service.md","docs/generated/governance_index.md","harness/validators_impl/schema.py","kernel/arch/x86_64/isolated_cr3.inc","kernel/arch/x86_64/isolated_syscall.inc","kernel/arch/x86_64/owned_service.inc","kernel/arch/x86_64/privilege_transition.asm","kernel/arch/x86_64/service_user.inc","schemas/bounded_isolated_syscall_service_contract.v0.schema.json","scripts/build_boot_image.sh","tasks/runtime.json","tasks/todo.json","tests/run_isolated_syscall.py","tests/run_owned_syscall_service.py","tests/test_owned_syscall_service.py"],
       "verification_refs": ["verification.tests_run[186]"],
       "failure_count": 0
+    },
+    {
+      "id": 120,
+      "title": "Align product goals, application phases and compatibility evidence",
+      "status": "done",
+      "kind": "edit",
+      "files_expected": ["CHANGELOG.md","docs/COMPATIBILITY.md","docs/PHASEMAP.md","docs/ROADMAP.md","tasks/runtime.json","tasks/todo.json"],
+      "verification_refs": ["verification.tests_run[187]"],
+      "failure_count": 0
     }
   ],
   "expected_outputs": [
@@ -5101,6 +5110,11 @@
         "tool": "Owned syscall service and physical-page validation",
         "command": "tests/run_owned_syscall_service.py --profile <registered-version> --output <directory>",
         "status": "Qualified on main at f032c6bd9f0fe86cb3fadc70f01a924ffd440fde. Observation 9e5ed21f, CI 47771936939. Branch CI 47775444463, lint 47775453187, portability 47775461234; main CI 47785207236, lint 47785207289, portability 47785207291 passed. Hosted 8.2.2 and local 11.1.2 replay of ISO 0a073aaa32ab26da0ae443708e64f6a30327211b4f6dad43b7959e7ecacb677f verified owned results 42 and 1730. Wrong request owner rejected before Odin; wrong response owner rejected after service but before copy-out; invalid operand returned status 1. All three left the B data suffix zero and A intact. The unchanged ADR 0029 B-side data read faulted (CR2=0x400000001000, EC=4). Production qualification: 1365 tests, 67/67 checks, 54 markers ending in KOZO_RUNTIME_RETURN_OK; default ISO ddad92b78bded8f1ac23e679eb5ac241182c1405c65ab4a2f5ecf43dd4dfebc4, unchanged ELF 3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97 and user page f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23."
+      },
+      {
+        "tool": "Forward workload planning review",
+        "command": "python3 -m unittest discover -s tests; scripts/verify.sh",
+        "status": "Documented future evidence gates and preserved versioned foundation receipts and current non-claims. No implementation, ABI or validator changed."
       }
     ],
     "logs": [

@@ -1,5 +1,13 @@
 # Changelog
 
+## Forward application planning
+
+* Distinguish shipped v1.4.0 and post-release fixtures from future native
+  clients, independent image launch, native GUI and workload-specific Linux
+  ABI evidence. The two tracks converge only on an actual graphical binary.
+  This planning change selects no architecture or release and changes no
+  runtime, compatibility claim, contract, schema or validator.
+
 ## Post-v1.4.0 documentation reconciliation
 
 * Clarified INVARIANTS §17 and SECURITY_MODEL §21: the six wire-v3 frames

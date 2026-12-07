@@ -94,6 +94,39 @@ KOZO validates the current x86_64 heartbeat/debug syscall boundary through scrip
 
 ---
 
+## Future Linux userspace profile
+
+No Linux binary ABI or POSIX compatibility claim is supported today. The
+native ABI in `contracts/kozo_abi.h` and `contracts/syscall_catalog.v0.json`
+is separate: ID 0 is KOZO nop, whereas Linux x86-64 uses 0 for read. Native
+numbers will not be renumbered to match Linux. A SYSCALL/SYSRET fixture or
+successful Ubuntu-hosted verification proves neither Linux process entry
+nor Linux syscall semantics.
+
+A future scoped claim requires all of the following, in addition to §6:
+
+1. **Identify the artifact.** Name the unmodified static Linux x86-64 ELF,
+   provenance, SHA-256, test inputs and reference Linux environment. A
+   recompile against KOZO bindings is a native port, not a binary test.
+2. **Specify the profile.** Document ELF admission, initial stack alignment,
+   argv/envp and auxiliary vector entries, and the workload's TLS needs (or
+   show none). Describe the Linux syscall register convention, result and
+   negative errno behavior, user-memory validation and descriptor lifetime.
+   List supported calls and publish a table of unsupported calls or variants
+   and their defined failure behavior. Do not silently report success.
+3. **Run the differential test.** Execute the same bytes and inputs on both
+   systems. Compare stdout/stderr, exit status and specified error cases;
+   retain commands, results, limits and cleanup evidence. Passing qualifies
+   only that dated workload/profile, not Linux or POSIX generally.
+4. **Qualify graphics separately.** To claim a Linux graphical application,
+   run the identified unmodified graphical binary and its declared runtime
+   dependencies. Verify presented output, input-driven state changes and
+   clean relaunch. Neither a native GUI nor a passing Linux CLI test suffices.
+
+An ADR must select the personality dispatch model and workload before any
+implementation claim. This ladder selects neither an ABI implementation
+nor a graphical stack.
+
 # 7. Evidence Requirements
 
 Compatibility evidence must be reproducible.

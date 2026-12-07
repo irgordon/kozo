@@ -35,6 +35,21 @@ or normal 54-marker boot.
   `0x20` delivery from CPL3, timer disarm, EOI and return to CPL3. The
   timer remains inactive during both wire-v3 sessions.
 
+## Forward application phases
+
+This table governs planning order and exit evidence, not runtime authority.
+Only Phase 0 is achieved. Phases 3A and 3B follow Phase 2 independently;
+neither substitutes for the other.
+
+| Phase | Workload and exit gate |
+| --- | --- |
+| 0. Foundation (achieved) | Shipped v1.4.0: two wire-v3 sessions, six synchronous entries, one separate timer completion and 54 markers. Post-release fixtures 0028–0032 add context selection, isolated stacks, syscall return, return ownership and owned service data; none runs as an application in the release. |
+| 1. Supported native client | A compiled `no_std` Rust CPL3 client retains state across at least two service interactions. Normal exit and a separate fault case each revoke handles, mappings and other granted resources with verified cleanup. |
+| 2. Independently launchable images | Run two distinct application images against the same kernel binary without relinking it. Validate image, mappings, permissions, initial stack, arguments and entry. Reject a malformed image without leaving a runnable context or live grants. The Odin/Rust split for loading and lifetime orchestration requires an ADR. |
+| 3A. Native interactive GUI | Present an owned surface and verify displayed pixels from the host. Reject an out-of-bounds update with no displayed change. Deliver emulated hardware input to the intended client, observe the corresponding changed frame, and handle a second event without reboot. Surface submission and input-delivery protocols require an ADR. |
+| 3B. First Linux userspace ABI profile | Name and hash an unmodified static x86-64 Linux ELF. Run the same bytes on KOZO and reference Linux; compare output, exit and selected error cases. Publish the unsupported surface under the [compatibility ladder](COMPATIBILITY.md#future-linux-userspace-profile). Supervisor personality entry, bounded translation, or hybrid service dispatch is an open ADR decision. |
+| 4. Graphical workload convergence | Once both tracks pass, load the selected application, present verified output, deliver input, observe changed pixels, then exit and relaunch cleanly. A Linux GUI application claim requires the **unmodified Linux-target binary**. Choice of binary, toolkit and display protocol requires an ADR; a native port does not qualify. |
+
 ## Historical milestones
 
 Bounded Ring 3 Exception Recovery was implemented and hosted accepted through
@@ -47,7 +62,7 @@ The QEMU saved-frame compatibility amendment passes local 11.1.2 and hosted
 
 Version: 1
 Status: Planning
-Scope: Release phase sequencing for the path to a scoped KOZO v1.0.0
+Scope: Application workload phases and the historical release sequence through the kernel foundation
 
 Post-v1.1.0 capability: First Bounded Rust Userspace Execution is implemented
 and hosted accepted on main. CI `38809437466`, lint `38809437455`, and
@@ -59,7 +74,7 @@ authorize a release or subsequent capability.
 
 # 1. Purpose
 
-The original phase sequence below records the path from the governed prototype to v1.0.0.
+The forward table sequences independently testable application workloads. The original phase sequence below records the historical path from the governed prototype to v1.0.0.
 
 It exists to make release planning explicit, reviewable, and evidence-driven.
 
@@ -202,7 +217,7 @@ The recorded evidence established:
   reproduced all 41 runtime markers from the hosted ISO, and observed only
   accepted Odin object forms. No qualifying defect was reproduced.
 
-## Current Active Blocker
+## Blocker Status at the Historical Baseline
 
 No active runtime blocker is recorded for the accepted v0.8.9 baseline.
 Force pushes to `main` are blocked by the narrowly authorized classic
@@ -229,7 +244,7 @@ separately unauthorized.
 
 Historical runtime blockers such as `kernel_not_loaded`, `limine_lower_half_phdr`, `kernel_entry_not_reached`, `serial_not_initialized`, and `marker_not_emitted` are retained only as resolved historical evidence states unless a future CI artifact reintroduces one.
 
-## Next Phase
+## Historical Next Phase: v1.1.0–v1.2.0 Progression
 
 The Bounded User Argument Service is implemented and hosted accepted:
 one u64 in 0..65535, Odin increment, a versioned 96-byte response, and complete
@@ -257,7 +272,7 @@ all tags and hosted assets are immutable.
 
 ---
 
-# 7. Phase Table
+# 7. Historical Release Phase Table
 
 | Phase | Name | Purpose | Required Deliverables | Exit Criteria |
 | --- | --- | --- | --- | --- |

@@ -1,9 +1,9 @@
 {
   "artifact_version": "1",
-  "task_id": "kozo-adr0032-owned-syscall-service",
-  "task_title": "Qualify fixture-only isolated data-page service ownership",
+  "task_id": "kozo-docs-step-120",
+  "task_title": "Align product goals, application phases and compatibility evidence",
   "plan_status": "complete",
-  "current_step_id": 119,
+  "current_step_id": 120,
   "replan_required": false,
   "halted": false,
   "failure_state": {
@@ -12,8 +12,8 @@
   },
   "execution": {
     "step_attempt": 1,
-    "last_step_started_at": "2026-12-07T07:51:53Z",
-    "last_step_completed_at": "2026-12-07T16:09:51Z"
+    "last_step_started_at": "2026-12-07T16:46:04Z",
+    "last_step_completed_at": "2026-12-07T16:46:04Z"
   },
-  "updated_at": "2026-12-07T16:09:51Z"
+  "updated_at": "2026-12-07T16:46:04Z"
 }

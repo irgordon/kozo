@@ -1,15 +1,28 @@
 # KOZO Roadmap
 
-## Path to a minimal functional GUI
+## Product direction
 
-| Milestone | Observable exit criterion |
-| --- | --- |
-| Owned transaction ([ADR 0032](adr/0032-owned-syscall-service.md), fixture only) | Two isolated callers consume their own results. A wrong-owner copy-out leaves B's destination untouched; ADR 0029's original unmapped-data probe still faults. |
-| Stateful Rust CPL3 client (future supported boot path) | One compiled client retains state across at least two service calls, with explicit lifetime, cleanup and fail-closed revocation. No general loader or scheduler is implied. |
-| Owned surface (future) | A bounded client update changes the presented pixels, verified by host display readback. An out-of-bounds update leaves the displayed frame unchanged. |
-| Minimal interactive GUI (future) | An emulated hardware input event reaches the intended client and causes a distinct presented frame; a second event is handled without rebooting. |
+The current published baseline is [v1.4.0](releases/v1.4.0.md): two wire-v3
+sessions, six synchronous entries, and one post-session timer completion on
+the 54-marker boot path. Post-release main adds fixture evidence, not a new
+release. In particular ADR 0032 proves an owned transaction, not an application
+lifetime.
 
-## After v1.4.0: Accepted post-release fixtures (ADRs 0028–0031)
+The goal is to launch applications independently of kernel builds, contain
+their failures, reclaim their resources, and support visible interaction.
+A native client that responds to two hardware input events and an unmodified
+Linux binary that reproduces a reference result are **different workloads**.
+Neither proves that a Linux graphical application runs. The
+[forward phase table](PHASEMAP.md#forward-application-phases) owns their exit
+criteria and convergence; no future release number is assigned.
+
+`contracts/kozo_abi.h` and `contracts/syscall_catalog.v0.json` describe the
+native surface. ID 0 means KOZO nop, not Linux x86-64 read. Do not renumber
+native calls to imitate Linux. Executing SYSCALL/SYSRET or testing on an
+Ubuntu host is not Linux binary compatibility. Any future personality needs
+separate authority and [workload-specific evidence](COMPATIBILITY.md#future-linux-userspace-profile).
+
+## After v1.4.0: Accepted post-release fixtures (ADRs 0028–0032)
 
 These fixtures leave the published v1.4.0 image and normal 54-marker boot unchanged:
 
@@ -17,6 +30,7 @@ These fixtures leave the published v1.4.0 image and normal 54-marker boot unchan
 * [ADR 0029](adr/0029-isolated-cr3-context-switch.md): distinct roots and physical stack pages at the same user RSP.
 * [ADR 0030](adr/0030-bounded-syscall-sysret.md): fixed syscall round trip and pre-return rejection.
 * [ADR 0031](adr/0031-isolated-cr3-syscall-ownership.md): per-context syscall return ownership across isolated roots.
+* [ADR 0032](adr/0032-owned-syscall-service.md): fixed per-context data-page request dispatch, copy-out and consumption.
 
 The following boundaries apply specifically to ADR 0028:
 
@@ -93,7 +107,7 @@ Roadmap entries are planning commitments, not claims that behavior already exist
 
 ---
 
-# 3. Product Thesis
+# 3. Historical Product Thesis (v1.1.0)
 
 Post-v1.1.0 implemented and hosted-accepted capability: Bounded User Argument Service. The fixed
 two-session transaction now carries one bounded u64 and computes argument plus
@@ -113,9 +127,9 @@ production-readiness claims that exceed the evidence.
 
 ---
 
-# 4. Goals
+# 4. Foundation Goals
 
-* Preserve the immutable v1.1.0 release baseline and its downloadable evidence.
+* Preserve every immutable release baseline and its downloadable evidence.
 * Maintain strict contract-backed development.
 * Extend usable runtime capability one bounded feature at a time.
 * Keep compatibility claims narrow and evidence-tiered.
@@ -156,9 +170,9 @@ The roadmap does not add or imply:
 
 ---
 
-# 7. Current Proven Capabilities
+# 7. Historical Evidence Through v1.1.0
 
-The current repository proves:
+That release established:
 
 * governed ABI, syscall, runtime trap, return-path, layout, and protocol proof surfaces through the verification harness
 * generated report governance for ABI, syscall, and governance surfaces
@@ -207,7 +221,7 @@ The current repository proves:
   booted with two completed sessions through 52 ordered markers ending at
   `KOZO_RUNTIME_RETURN_OK`
 
-The final v1.1.0 release is the current published capability baseline. Detailed
+The final v1.1.0 release froze that capability baseline. Detailed
 release evidence is owned by `docs/RELEASE_EVIDENCE.md`.
 
 ---
@@ -222,7 +236,7 @@ KOZO still does not prove:
 * more than exactly two sequential fixed user sessions
 * arbitrary, concurrent, persistent, or user-selected sessions
 * general-purpose or persistent userspace beyond the fixed request/response transaction
-* process identity, process lifecycle, scheduling, preemption, or concurrency
+* general process identity, lifecycle, scheduling, preemption, or concurrency
 * physical-frame allocation, heap allocation, or dynamic virtual memory
 * executable loading
 * a public or general hardware syscall ABI beyond the fixed `int 0x81` path
@@ -233,13 +247,17 @@ KOZO still does not prove:
 * Windows or macOS runtime validation
 * Linux compatibility
 * POSIX compatibility
-* production readiness beyond the scoped v1.1.0 release evidence
+* production readiness beyond the scoped release evidence
 
 ---
 
 # 9. Release Sequence
 
-KOZO v1.1.0 is the current final release. It is published from exact
+The current release is v1.4.0, published from `a44d663d` (runtime baseline
+`3df51ec`). Since v1.1.0, [v1.2.0](releases/v1.2.0.md) qualified bounded
+fault handling, [v1.3.0](releases/v1.3.0.md) added the dependent wire-v3
+chain, and v1.4.0 added the post-session timer. The table below records the
+earlier release sequence. KOZO v1.1.0 was published from exact
 hosted-accepted commit `a5226635be46c687299028b5244f808da67c0984` and was
 independently verified after download.
 
@@ -260,10 +278,10 @@ requires a separately scoped and evidenced task.
 
 ---
 
-# 10. Current Runtime and Release Gates
+# 10. Historical v1.1.0 Runtime and Release Gates
 
-Future work must preserve the accepted v1.1.0 boundary unless a separately
-governed phase changes it:
+These were the gates for the v1.1.0 baseline; ADRs 0025 and 0027 subsequently
+changed the transaction and boot sequence:
 
 1. Preserve exactly one fixed supervisor-owned execution context and its separate non-authoritative result.
 2. Preserve exactly two sequential fixed sessions, distinct opaque identities, four total `int 0x81` returns, and verified inter-session reset.
@@ -299,7 +317,7 @@ expansion.
 
 ---
 
-# 12. Deferred Work
+# 12. Deferred at v1.1.0 (Historical)
 
 Deferred until separately scoped and proven:
 
@@ -391,14 +409,14 @@ Deferred until separately scoped and proven:
 
 # 14. Release Gates
 
-Required gates for any release after v1.1.0:
+Current gates for qualification against the v1.4.0 runtime baseline:
 
 * `release/version.txt` and all current release metadata agree.
 * `scripts/verify.sh` passes with the governed check count and expected runtime sequence.
 * Unit discovery passes; v1.1.0 established a 1,284-test release baseline.
 * Odin check/build, Cargo check, cargo-deny, and cargo-audit pass.
-* The fixed execution context and exactly two repeated sessions validate, including four total `int 0x81` returns and fail-closed rejection of a third session or fifth return.
-* Linux QEMU passes through 52 ordered marker occurrences ending at `KOZO_RUNTIME_RETURN_OK`, unless a separately governed release changes the evidence contract.
+* The fixed execution context and exactly two repeated sessions validate, including six wire entries, rejection of a fourth wire entry in either session, and one separate post-session timer completion.
+* Linux QEMU passes through 54 ordered marker occurrences ending at `KOZO_RUNTIME_RETURN_OK`, unless a separately governed release changes the evidence contract.
 * The pinned Linux, Windows, and macOS build matrix passes; runtime claims remain evidence-tiered.
 * Cross-host release-input identity passes using committed Git blobs as authority.
 * Generated reports and `artifacts/latest_verify.json` are current, valid, and passing.
@@ -420,7 +438,7 @@ Release evidence must include:
 * generated syscall, ABI, ELF, and governance reports required by the release
 * checked-in contracts, schemas, changelog, phase map, and roadmap
 * Fixed User Execution Context lifecycle, storage, cleanup, and result evidence where applicable
-* Bounded Repeated User Session evidence for exactly two sessions, four returns, reset validation, and marker occurrence counts where applicable
+* Bounded Repeated User Session evidence for exactly two sessions, the applicable wire-entry budget, reset validation, and marker occurrence counts where applicable
 * Linux runtime evidence and separate Windows/macOS build evidence
 * cross-host release-input identity evidence
 * release bundle inventory, license files, metadata, and `SHA256SUMS`
@@ -433,20 +451,17 @@ Detailed evidence ownership is defined in `docs/RELEASE_EVIDENCE.md`.
 
 ---
 
-# 16. Explicit Deferred Work
+# 16. Dependencies and Deferrals
 
-Deferred until separately scoped and proven:
-
-* third, arbitrary, persistent, or concurrent user sessions
-* process lifecycle and scheduling
-* timer, preemption, and general context switching
-* physical-frame allocation, heap allocation, and dynamic virtual memory
-* executable loading and general userspace
-* public syscall or interrupt-interface expansion
-* filesystem, VFS, and file descriptor behavior
-* device drivers and networking
-* Windows and macOS runtime validation
-* Linux compatibility and POSIX completeness
-* stable public ABI guarantees
-* evidence-backed minimum hardware profiles
-* production readiness beyond scoped release evidence
+* **Next native client (Phase 1):** a supported fixed launch path, bounded
+  service interactions, client-owned state and verified cleanup on exit or
+  fault. No general file loader or scheduler is needed for this test.
+* **Independent images and first Linux workload (Phases 2 and 3B):** image
+  validation, startup state, mappings and resource reclamation; then the
+  descriptor, memory and syscall behavior actually used by the selected
+  static x86-64 Linux binary. The mechanism/service split and personality
+  dispatch are ADR-gated, not selected here.
+* **Workload-driven only:** SMP, networking, a general VFS, GPU acceleration,
+  window composition, dynamic linking and broader POSIX coverage require
+  separate scope and evidence. Persistent storage and multiple recoverable
+  applications are further product targets, not implied by a passing GUI demo.
