@@ -268,6 +268,10 @@ package_admission_pairs() {
     install_limine_bootloader
     cp "$BOOT_ISO" "$BOOT_IMAGE_DIR/p2_g2_$pair.iso"
   done
+  stage_limine_config
+  create_bootable_iso
+  install_limine_bootloader
+  cp "$BOOT_ISO" "$BOOT_IMAGE_DIR/p2_g2_missing.iso"
 }
 
 detect_iso_tooling() {

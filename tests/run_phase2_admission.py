@@ -13,7 +13,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from harness.phase2_gate1_oracle import expected_handoff_lines, require
+from harness.phase2_gate1_oracle import expected_handoff_lines, expected_reject_lines, fnv1a64, require
 from tests.run_dependent_service_chain import observe_guest, qmp_command
 from tests.run_timer_delivery import qwords
 from tests.run_user_exception_controls import parse_memory_words, terminal_registers_match
@@ -25,9 +25,12 @@ PAIRS = dict(pos_and_hdr=('valid_multi_seg','early_bad_header'),
              entry_and_valid=('rb_bad_entry_rw','valid_multi_seg'),
              budget_reclaim=('rb_budget_mid_seg','valid_multi_seg'))
 # status, number of image pages, runtime pages, dirty pages
-EXPECTED = dict(valid_multi_seg=(0,3,3,3), early_bad_header=(1,0,0,0),
-                rb_seg1_wx=(3,1,0,1), rb_seg1_overlap=(4,1,0,1),
-                rb_bad_entry_rw=(6,2,3,2), rb_budget_mid_seg=(5,4,0,4))
+EXPECTED = dict(valid_multi_seg=(0,3,3,3), early_bad_header=(3,0,0,0),
+                rb_seg1_wx=(7,1,0,1), rb_seg1_overlap=(12,1,0,1),
+                rb_bad_entry_rw=(14,2,3,2), rb_budget_mid_seg=(13,4,0,4))
+REJECTIONS = {3: ('EHDR',0,'REJECT_BAD_TYPE'), 7: ('PHDR',1,'REJECT_BAD_FLAGS'),
+              12: ('PHDR',1,'REJECT_SEGMENT_OVERLAP'), 14: ('ENTRY',0,'REJECT_BAD_ENTRY'),
+              13: ('PHDR',1,'REJECT_FRAME_BUDGET')}
 
 
 def payload(name):
@@ -79,33 +82,47 @@ def capture(_,proc,sym):
 
 
 def verify(pair,result):
-    a,b=PAIRS[pair]
-    lines=expected_handoff_lines(payload(a),payload(b))
+    require(pair in PAIRS or pair=='missing','unknown matrix case')
+    names=PAIRS.get(pair,())
+    handoff='OK' if names else 'REJECT_NO_RESPONSE'
+    lines=(expected_handoff_lines(*(payload(n) for n in names)) if names else
+           expected_reject_lines(handoff,0))
     scrub=lines.pop()
-    for slot,name in enumerate((a,b)):
+    admitted=0
+    for slot,name in enumerate(names):
         status,image,runtime,dirty=EXPECTED[name]
         count=image+runtime
         fields=result['snapshots'][slot]
         mask=(1<<image)-1 | (0x70 if runtime else 0)
         require(tuple(fields[:6])==(status,mask,count,dirty,count,0),'rollback accounting: '+name)
-        if not status:
-            lines.append(f'KOZO_P2G2_ADMIT slot={slot} entry_walk=RX file_copy_ok=1 zero_tail_ok=1 executed=0 grant_state=NONE')
-        tag='ROLLBACK' if status else 'RECLAIM'
-        lines.append(f'KOZO_P2G2_{tag} slot={slot} status={status} acquired={count} reclaimed={count} dirty_frames={dirty} live_frames_after=0 user_leaves_or=0x0 scrub_or=0x0 executed=0 grant_state=NONE')
         layout=[0]*21
         image_leaves = [(0,5),(2,4),(4,6)] if not status else (
-            [(0,5),(4,6)] if status==6 else [(0,5),(1,5),(4,6),(5,6)] if status==5 else [(0,5)])
+            [(0,5),(4,6)] if status==14 else [(0,5),(1,5),(4,6),(5,6)] if status==13 else [(0,5)])
         for i,(leaf,flags) in enumerate(image_leaves[:image]):
             layout[leaf]=(result['pool_pa']+i*PAGE) | {5:5,4:2**63+5,6:2**63+7}[flags]
         if runtime:
             for i,leaf in enumerate((16,18,20)):
                 layout[leaf]=(result['pool_pa']+(4+i)*PAGE) | (2**63+7)
         require(list(fields[6:])==layout,'pre-release mapping mismatch: '+name)
+        data=payload(name)
+        prefix=f'slot={slot} len={len(data)} digest=0x{fnv1a64(data):016x}'
+        if status:
+            stage,index,reason=REJECTIONS[status]
+            line=f'KOZO_P2G2_ROLLBACK {prefix} stage={stage} phdr={index} reason={reason} acquired_before_fail={count}'
+        else:
+            admitted+=1
+            line=(f'KOZO_P2G2_ADMIT {prefix} phdrs=3 image_frames={image} runtime_frames={runtime} '
+                  f'entry=0x{BASE+7:016x} entry_pte=0x{layout[0]:016x} rx_pte=0x{layout[0]:016x} '
+                  f'ro_pte=0x{layout[2]:016x} rw_pte=0x{layout[4]:016x} bss_tail_or=0x0 guards_or=0x0')
+        lines.append(line+f' reclaimed_frames={count} alloc_mask_after=0x00 user_leaves_or=0x0 scrub_qwords={512*count} scrub_or=0x0 aperture_pte=0x0 executed=0 grant_state=NONE')
+    lines.append(f'KOZO_P2G2_SUMMARY handoff={handoff} modules={len(names)} admitted={admitted} rolled_back={len(names)-admitted} cr3_switches=0 legacy_user_ok=1 alloc_mask=0x00 user_leaves_or=0x0 arena_qwords=3584 arena_or=0x0 staging_qwords=8192 staging_or=0x0 aperture_pte=0x0 limine_ptrs_zero=1 grant_state=NONE')
     lines.append(scrub)
-    serial=result['serial'].splitlines()
-    start,end,done=(serial.index(x) for x in ('KOZO_POST_SESSION_TIMER_SCRUBBED','KOZO_CAPABILITY_DISPATCH_ENTER','KOZO_RUNTIME_RETURN_OK'))
-    require(end<done and serial[start+1:end]==lines and
-            [s for s in serial if s.startswith('KOZO_P2G')]==lines,'record sequence: '+pair)
+    serial=[s if s.startswith('KOZO_P2G') else s.removesuffix('\r') for s in result['serial'].split('\n')]
+    bounds=('KOZO_POST_SESSION_TIMER_SCRUBBED','KOZO_CAPABILITY_DISPATCH_ENTER','KOZO_RUNTIME_RETURN_OK')
+    require(all(serial.count(x)==1 for x in bounds),'missing or duplicate window boundary')
+    start,end,done=map(serial.index,bounds)
+    require(start<end<done and serial[start+1:end]==lines and
+            [s for s in serial if s.lstrip().startswith('KOZO_P2G')]==lines,'record sequence: '+pair)
 
 
 def main():
@@ -121,13 +138,13 @@ def main():
         subprocess.run([ROOT/'scripts/build_boot_image.sh'],env=os.environ | dict(
             KOZO_PHASE2_CONTROL='ADMISSION',KOZO_RUNTIME_OUTPUT=str(out),KOZO_PHASE2_IMAGES=str(out)),check=True)
     results={}
-    for pair in PAIRS:
+    for pair in (*PAIRS,'missing'):
         iso=((args.replay or out/'boot_image')/f'p2_g2_{pair}.iso').resolve()
         with tempfile.TemporaryDirectory() as tmp:
             tree=Path(tmp); (tree/'kozo.iso').symlink_to(iso)
             elf=tree/'image-root/boot/kozo/kozo-kernel.elf'; elf.parent.mkdir(parents=True)
             subprocess.run(['xorriso','-osirrox','on','-indev',iso,'-extract','/boot/kozo/kozo-kernel.elf',elf],check=True)
-            result=observe_guest(tree,capture,use_gdb=False)
+            result=observe_guest(tree,capture,use_gdb=False,raw_serial=True)
             require('.'.join(str(result['qmp']['qemu'][k]) for k in ('major','minor','micro'))==args.profile,'wrong QEMU')
             verify(pair,result)
             (out/f'{pair}.serial.log').write_text(result.pop('serial'))

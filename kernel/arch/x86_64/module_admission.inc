@@ -12,6 +12,15 @@ p2_user_pdpt: resq 512
 p2_user_pd: resq 512
 p2_user_pt: resq 512
 p2_alloc_mask: resq 1
+p2_digests: resq 2
+p2_phdr: resq 1
+p2_entry_pte: resq 1
+p2_leaf_types: resq 3
+p2_occupied: resq 1
+p2_admitted: resq 1
+p2_rejected: resq 1
+p2_scrub_words: resq 1
+p2_tail_or: resq 1
 p2_receipts: resq 2*(6+21) ; status, mask, acquired, dirty frames, reclaimed, scrub OR, PTE[0..20]
 
 section .text
@@ -23,6 +32,14 @@ p2_invariant_failure:
 
 ; RAX is a physical base, never an address from the ELF file.
 p2_open_frame:
+    mov ecx,3
+    jmp p2_open
+p2_open_ro:
+    mov r11,cr0
+    test r11d,0x10000
+    jz p2_invariant_failure
+    mov ecx,1
+p2_open:
     mov r10,cr3
     cmp r10,[rel governed_page_table_root_physical]
     jne p2_invariant_failure
@@ -42,7 +59,7 @@ p2_open_frame:
     test eax,PAGE_SIZE-1
     jnz p2_invariant_failure
     mov r10,rax
-    or r10,3
+    or r10,rcx
     bts r10,63
     mov [rel governed_kernel_pt+510*8],r10
     mov r10,P2_WINDOW
@@ -98,7 +115,11 @@ p2_install_page:
     mov rsi,r8
     mov rcx,r9
     rep movsb
-    ; Check file copy, prefix, and the entire zero tail while still mapped.
+    call p2_close_frame
+    mov rax,rbx
+    call p2_open_ro
+    xor eax,eax
+    ; Check file copy, prefix, and the entire zero tail through a RO leaf.
     mov rdi,P2_WINDOW
     mov rcx,r14
     cmp eax,eax
@@ -111,8 +132,16 @@ p2_install_page:
     mov ecx,PAGE_SIZE
     sub rcx,r14
     sub rcx,r9
-    repe scasb
-    jne p2_invariant_failure
+    test rcx,rcx
+    jz .verified
+    xor eax,eax
+.tail:
+    or al,[rdi]
+    inc rdi
+    loop .tail
+    or [rel p2_tail_or],rax
+    jnz p2_invariant_failure
+.verified:
     call p2_close_frame
     or rbx,5
     cmp r13d,5
@@ -124,6 +153,7 @@ p2_install_page:
     jne p2_invariant_failure
     or rbx,2
 .install:
+    bts [rel p2_occupied],r12
     lea r10,[rel p2_user_pt]
     mov [r10+r12*8],rbx
     pop r14
@@ -137,7 +167,7 @@ p2_walk_entry:
     mov rsi,rdi
     mov rax,0x400000000000
     sub rsi,rax
-    cmp rsi,16*PAGE_SIZE
+    cmp rsi,8*PAGE_SIZE
     jae .no
     shr rsi,12
     p2_child p2_client_pml4,128,p2_user_pdpt
@@ -149,8 +179,9 @@ p2_walk_entry:
     call p2_frame_pa
     or rax,5
     cmp rdx,rax
-    sete al
-    movzx eax,al
+    jne .no
+    mov [rel p2_entry_pte],rdx
+    mov eax,1
     ret
 .fail:
 .no:
@@ -187,7 +218,12 @@ p2_admission_pair:
     add rdi,rax
     lea rdx,[rel p2_lengths]
     mov rsi,[rdx+rbx*8]
+    lea rdx,[rel p2_phdr]
+    mov qword [rel p2_occupied],0
+    mov qword [rel p2_scrub_words],0
+    mov qword [rel p2_tail_or],0
     call p2_admit_image
+    mov eax,eax
     mov [r15],rax
     lea rsi,[rel p2_user_pt]
     lea rdi,[r15+48]
@@ -197,12 +233,7 @@ p2_admission_pair:
     mov [r15+8],r14
     cmp qword [r15],0
     jne .reclaim
-    p2_text 'KOZO_P2G2_ADMIT slot='
-    mov eax,ebx
-    call p2_decimal
-    p2_text ' entry_walk=RX file_copy_ok=1 zero_tail_ok=1 executed=0 grant_state=NONE'
-    mov al,10
-    call p2_char
+    call p2_check_guards
 .reclaim:
     lea rdi,[rel p2_user_pt]
     xor eax,eax
@@ -236,6 +267,7 @@ p2_admission_pair:
 .verify:
     or rax,[rsi]
     add rsi,8
+    inc qword [rel p2_scrub_words]
     loop .verify
     or [r15+40],rax
     jnz p2_invariant_failure
@@ -251,30 +283,7 @@ p2_admission_pair:
     cmp qword [rel governed_kernel_pt+510*8],0
     jne p2_invariant_failure
     p2_zeros p2_user_pt,0,512
-    cmp qword [r15],0
-    jne .rollback
-    p2_text 'KOZO_P2G2_RECLAIM slot='
-    jmp .fields
-.rollback:
-    p2_text 'KOZO_P2G2_ROLLBACK slot='
-.fields:
-    mov eax,ebx
-    call p2_decimal
-    p2_text ' status='
-    mov rax,[r15]
-    call p2_decimal
-    p2_text ' acquired='
-    mov rax,[r15+16]
-    call p2_decimal
-    p2_text ' reclaimed='
-    mov rax,[r15+32]
-    call p2_decimal
-    p2_text ' dirty_frames='
-    mov rax,[r15+24]
-    call p2_decimal
-    p2_text ' live_frames_after=0 user_leaves_or=0x0 scrub_or=0x0 executed=0 grant_state=NONE'
-    mov al,10
-    call p2_char
+    call p2_emit_slot
     add r15,27*8
     inc ebx
     cmp ebx,2
@@ -287,3 +296,5 @@ p2_admission_pair:
     ret
 .fail:
     jmp p2_invariant_failure
+
+%include "kernel/arch/x86_64/module_admission_receipt.inc"

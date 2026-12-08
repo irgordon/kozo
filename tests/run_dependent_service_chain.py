@@ -176,7 +176,7 @@ def before_failure_reset(connection, process, symbols):
     return dict(context=list(struct.unpack('<32I', memory(process, symbols['fixed_user_context'], 128))))
 
 
-def observe_guest(image, probe, trace=None, *, use_gdb=True):
+def observe_guest(image, probe, trace=None, *, use_gdb=True, raw_serial=False):
     elf = image / 'image-root/boot/kozo/kozo-kernel.elf'
     symbols = {s['name']: s['value'] for s in read_symbols(read_sections(elf.read_bytes()))}
     with tempfile.TemporaryDirectory(prefix='kozo-chain-', dir='/tmp') as directory:
@@ -208,7 +208,7 @@ def observe_guest(image, probe, trace=None, *, use_gdb=True):
                 if process.poll() is None:
                     process.kill()
             result['qmp'] = greeting['QMP']['version']
-            result['serial'] = serial.read_text()
+            result['serial'] = serial.read_bytes().decode('ascii') if raw_serial else serial.read_text()
             return result
 
 

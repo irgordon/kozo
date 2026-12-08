@@ -4,8 +4,11 @@ package kernel
 when #config(KOZO_P2G2, false) {
 	G2_BASE :: u64(0x400000000000)
 	G2_PAGE :: u64(4096)
-	G2_LIMIT :: G2_BASE + 16*G2_PAGE
-	G2_Status :: enum u32 { Admit, Header, Segment, WX, Overlap, Budget, Entry }
+	G2_LIMIT :: G2_BASE + 8*G2_PAGE
+	G2_Status :: enum u32 {
+		Admit, Magic, Ident, Type, Machine, Table, Unsupported, Flags, Align,
+		File_Span, File_Too_Large, VA_Span, Overlap, Budget, Entry,
+	}
 	foreign {
 		p2_install_page :: proc "c" (frame, leaf, flags, skip: u64, src: rawptr, n: u64) ---
 		p2_walk_entry :: proc "c" (entry, expected_frame: u64) -> u64 ---
@@ -19,34 +22,37 @@ when #config(KOZO_P2G2, false) {
 	}
 
 	@(export)
-	p2_admit_image :: proc "c" (p: [^]u8, length: u64) -> G2_Status {
-		if length < 64 || length > 32768 || g2_le(p, 4) != 0x464c457f ||
-		   p[4] != 2 || p[5] != 1 || p[6] != 1 ||
-		   g2_le(p[16:], 2) != 2 || g2_le(p[18:], 2) != 62 ||
-		   g2_le(p[20:], 4) != 1 || g2_le(p[52:], 2) != 64 ||
-		   g2_le(p[54:], 2) != 56 { return .Header }
+	p2_admit_image :: proc "c" (p: [^]u8, length: u64, phdr: ^u64) -> G2_Status {
+		phdr^ = 0
+		if length < 4 || g2_le(p,4) != 0x464c457f { return .Magic }
+		if length < 64 || length > 32768 || p[4] != 2 || p[5] != 1 ||
+		   p[6] != 1 || g2_le(p[20:],4) != 1 { return .Ident }
+		if g2_le(p[16:],2) != 2 { return .Type }
+		if g2_le(p[18:],2) != 62 { return .Machine }
+		if g2_le(p[52:],2) != 64 || g2_le(p[54:],2) != 56 { return .Table }
 		entry := g2_le(p[24:], 8)
 		off := g2_le(p[32:], 8)
 		count := g2_le(p[56:], 2)
-		if count == 0 || count > 8 || off < 64 || off > length ||
-		   count*56 > length-off { return .Header }
+		if count == 0 || count > 4 || off < 64 || off > length ||
+		   count*56 > length-off { return .Table }
 		occupied, frames: u64
 		entry_in_text := false
 		entry_frame: u64
 		for i in 0..<count {
 			h := p[off+i*56:]
-			if g2_le(h,4) != 1 { return .Header }
+			phdr^ = i
+			if g2_le(h,4) != 1 { return .Unsupported }
 			flags := g2_le(h[4:],4)
-			if flags & 3 == 3 { return .WX }
-			if flags != 4 && flags != 5 && flags != 6 { return .Segment }
+			if flags != 4 && flags != 5 && flags != 6 { return .Flags }
 			file := g2_le(h[8:],8)
 			va := g2_le(h[16:],8)
 			filesz := g2_le(h[32:],8)
 			memsz := g2_le(h[40:],8)
 			a := g2_le(h[48:],8)
-			if va < G2_BASE || va >= G2_LIMIT || memsz == 0 || memsz > G2_LIMIT-va ||
-			   file > length || filesz > memsz || filesz > length-file ||
-			   (a > 1 && ((a & (a-1)) != 0 || va%a != file%a)) { return .Segment }
+			if a > 1 && ((a & (a-1)) != 0 || va%a != file%a) { return .Align }
+			if file > length || filesz > length-file { return .File_Span }
+			if filesz > memsz { return .File_Too_Large }
+			if va < G2_BASE || va >= G2_LIMIT || memsz == 0 || memsz > G2_LIMIT-va { return .VA_Span }
 			end := va+memsz
 			if flags == 5 && va <= entry && entry < end { entry_in_text = true }
 			for page := va & ~(G2_PAGE-1); page < end; page += G2_PAGE {
@@ -68,6 +74,7 @@ when #config(KOZO_P2G2, false) {
 				occupied |= bit
 			}
 		}
+		phdr^ = 0
 		for i in 0..<3 { p2_install_page(u64(4+i),u64(16+i*2),6,0,nil,0) }
 		if p2_walk_entry(entry, entry_frame) == 0 || !entry_in_text { return .Entry }
 		return .Admit

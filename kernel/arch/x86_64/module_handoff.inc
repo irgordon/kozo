@@ -244,6 +244,10 @@ p2_report:
     imul r9,r10
     inc rsi
     loop .hash
+%ifdef KOZO_P2G2
+    lea rsi,[rel p2_digests]
+    mov [rsi+r12*8],r9
+%endif
     mov ecx,16
 .hex:
     rol r9,4
@@ -267,8 +271,9 @@ p2_report:
     call p2_char
 %ifdef KOZO_P2G2
     cmp qword [rel p2_status],0
-    jne .fail
+    jne .stage_scrub
     call p2_admission_pair
+.stage_scrub:
 %endif
     lea rdi,[rel p2_stage]
     mov rsi,rdi
@@ -284,6 +289,9 @@ p2_report:
     jnz .fail
     mov [rel p2_lengths],rax
     mov [rel p2_lengths+8],rax
+%ifdef KOZO_P2G2
+    call p2_summary
+%endif
     p2_text 'KOZO_P2G1_SCRUB staging_qwords=8192 staging_or=0x0 limine_ptrs_zero=1'
     mov al,10
     call p2_char
