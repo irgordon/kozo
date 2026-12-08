@@ -81,6 +81,11 @@ prepare_directories() {
 
 build_kernel_objects() {
   local rust_options=() assembly_options=() paging_options=() odin_options=()
+  if [[ -n "${KOZO_PHASE3A_CONTROL:-}" ]]; then
+    paging_options=(-DKOZO_P3A_DEVICES)
+    assembly_options=(-DKOZO_P3A_DEVICES)
+    odin_options=(-define:KOZO_P3A_DEVICES=true)
+  fi
   if [[ -n "${KOZO_PHASE2_CONTROL:-}" ]]; then
     [[ -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Phase 2 requires isolated output"
     [[ -z "${KOZO_PHASE1_CONTROL:-}${KOZO_PHASE1_CASE:-}${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}${KOZO_FAULT_MODE:-}" ]] || fail "Gate 1 is exclusive"
@@ -224,6 +229,9 @@ link_kernel_elf() {
 
 stage_limine_config() {
   cp "$ROOT/boot/limine.conf" "$IMAGE_ROOT/boot/limine/limine.conf"
+  if [[ "${KOZO_PHASE3A_CONTROL:-}" == DEVICES ]]; then
+    printf '    resolution: 640x480x32\n' >> "$IMAGE_ROOT/boot/limine/limine.conf"
+  fi
 }
 
 # Reuse the linked ELF and ISO tree; only module_path lines change for A/B vs B/A.
@@ -591,6 +599,10 @@ need_cmd python3
 need_file "$ROOT/linker/kernel.ld"
 need_file "$ROOT/boot/limine.conf"
 
+if [[ -n "${KOZO_PHASE3A_CONTROL:-}" ]]; then
+  [[ "$KOZO_PHASE3A_CONTROL" == DEVICES && -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Phase 3A DEVICES requires isolated output"
+  [[ -z "${KOZO_PHASE2_CONTROL:-}${KOZO_PHASE1_CONTROL:-}${KOZO_PHASE1_CASE:-}${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}${KOZO_FAULT_MODE:-}" ]] || fail "Phase 3A DEVICES is exclusive"
+fi
 prepare_directories
 build_kernel_objects
 link_kernel_elf

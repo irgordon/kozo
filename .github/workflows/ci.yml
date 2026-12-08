@@ -235,6 +235,21 @@ jobs:
       - name: Qualify sequential external image execution
         run: python3 -O tests/run_phase2_execution.py --output "$RUNNER_TEMP/phase2-execution" --profile 8.2.2
 
+      - name: Qualify supervisor scanout and PS/2 input
+        run: |
+          python3 -O -m unittest tests.test_phase3a_gate1_oracle
+          python3 -O tests/run_phase3a_devices.py --output "$RUNNER_TEMP/phase3a-devices" --profile 8.2.2
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phase3a-devices
+          path: |
+            ${{ runner.temp }}/phase3a-devices/boot_image/kozo.iso
+            ${{ runner.temp }}/phase3a-devices/*/serial.log
+            ${{ runner.temp }}/phase3a-devices/*/scanout.ppm
+            ${{ runner.temp }}/phase3a-devices/receipt.json
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v7
         with:
           name: phase2-module-execution
