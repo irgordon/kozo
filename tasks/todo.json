@@ -2,7 +2,7 @@
   "task_title": "Rewrite newcomer entry points around the published KOZO demonstration",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -4103,7 +4103,7 @@
     {
       "id": 122,
       "title": "Rewrite newcomer entry points around the published KOZO demonstration",
-      "status": "pending",
+      "status": "done",
       "kind": "edit",
       "files_expected": ["README.md","docs/wiki/README.md","docs/wiki/WHY_KOZO.md","docs/wiki/USER_GUIDE.md","docs/wiki/GETTING_STARTED.md","tasks/todo.json","tasks/runtime.json"],
       "verification_refs": ["verification.tests_run[189]"],
@@ -5142,7 +5142,7 @@
       {
         "tool": "Newcomer quickstart and documentation checks",
         "command": "gh release download v1.4.0; shasum -a 256 -c SHA256SUMS; direct QEMU serial boot per Getting Started",
-        "status": "Verified base b09b05a189e76e748e7b6d4f4d863fa215910810: main CI 47881042899, lint 47881042993 and portability 47881043088 passed. From an empty download directory on macOS, all five published checksums passed and direct QEMU 11.1.2 boot reached KOZO_RUNTIME_RETURN_OK without a source checkout or smoke script. Relative front-door links resolved. Windows launch instructions are not a Windows guest-runtime qualification."
+        "status": "Verified base b09b05a189e76e748e7b6d4f4d863fa215910810: main CI 47881042899, lint 47881042993 and portability 47881043088 passed. From an empty download directory on macOS, all five published checksums passed and direct QEMU 11.1.2 boot reached KOZO_RUNTIME_RETURN_OK without a source checkout or smoke script. Relative front-door links resolved. Windows launch instructions are not a Windows guest-runtime qualification. Promoted to main at c6eae002bd916296dfc23664165601741199a4a8; CI 47910870578 (attempt 2), lint 47910704278 and portability 47910931751 passed. Qualification: 1,365 Python tests, 67/67 governed checks and 54 ordered markers ending in KOZO_RUNTIME_RETURN_OK; unchanged production ELF 3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97 and user page f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23. Branch and main default ISOs matched byte-for-byte (SHA-256 4b186420c7565db4f732e06ef11ba1e0d52db3937aee452f712a96619e895bb0). Closeout base: README commit 8b582d315d8969e041990fffa890d82044b7702e; main CI 47912873844, lint 47912873769 and portability 47912874458 passed."
       }
     ],
     "logs": [
