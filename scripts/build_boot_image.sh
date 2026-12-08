@@ -85,6 +85,7 @@ build_kernel_objects() {
     [[ "$KOZO_PHASE1_CONTROL" == APERTURE && -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Phase 1 APERTURE requires isolated output"
     [[ -z "${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_FAULT_MODE:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}" ]] || fail "Phase 1 is exclusive"
     paging_options=(-DKOZO_PHASE1_APERTURE)
+    python3 "$ROOT/harness/phase1_rust_client.py" build "$WORK_DIR"
   fi
   if [[ -n "${KOZO_SYSCALL_CONTROL:-}" ]]; then
     [[ -n "${KOZO_RUNTIME_OUTPUT:-}" && -z "${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}" ]] || fail "Syscall controls require isolated output and exclusive control"
@@ -161,6 +162,9 @@ build_kernel_objects() {
 
 link_kernel_elf() {
   local fixture_link_options=()
+  if [[ -n "${KOZO_PHASE1_CONTROL:-}" ]]; then
+    fixture_link_options=(-T "$ROOT/linker/phase1_client.ld" "$WORK_DIR/phase1_client_bundle.o")
+  fi
   if [[ -n "${KOZO_FAULT_SESSION:-}" ]]; then
     if [[ "${KOZO_FAULT_MODE:-0}" == 37 ]]; then
       if [[ "${KOZO_PF_CONTROL:-}" != DISABLED ]]; then
@@ -487,6 +491,9 @@ prepare_directories
 build_kernel_objects
 link_kernel_elf
 python3 "$ROOT/scripts/check_phase1_layout.py" "$KERNEL_ELF" "${KOZO_PHASE1_CONTROL:-}"
+if [[ -n "${KOZO_PHASE1_CONTROL:-}" ]]; then
+  python3 "$ROOT/harness/phase1_rust_client.py" validate-elf "$KERNEL_ELF"
+fi
 write_kernel_elf_report
 stage_limine_config
 detect_iso_tooling

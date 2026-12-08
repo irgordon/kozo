@@ -147,13 +147,13 @@ def pinned_rustc(root):
     return run_output(['rustup', 'which', '--toolchain', channel, 'rustc'])
 
 
-def object_command(compiler, root, output):
-    return [compiler, '--crate-name', 'fixed_user', '--crate-type', 'lib', '--edition', '2021',
+def object_command(compiler, root, output, *, crate='fixed_user', source='userspace/fixed_user_program/user.rs'):
+    return [compiler, '--crate-name', crate, '--crate-type', 'lib', '--edition', '2021',
             '--target', TARGET, '--emit=obj', '-C', 'opt-level=s', '-C', 'panic=abort',
             '-C', 'target-cpu=x86-64',
             '-C', 'no-redzone=yes', '-C', 'relocation-model=pic', '-C', 'code-model=small',
             '-C', 'force-frame-pointers=yes', '-C', 'force-unwind-tables=no',
-            '-o', str(output), str(root / 'userspace/fixed_user_program/user.rs')]
+            '-o', str(output), str(root / source)]
 
 
 def run_output(command):

@@ -40,6 +40,8 @@ def inspect(_, proc, symbols):
               'p1_user_pdpt', 'p1_user_pd', 'p1_user_pt')]
     arena = set(range(symbols['__phase1_arena_start'] + delta,
                       symbols['__phase1_arena_end'] + delta, 4096))
+    code = symbols['__phase1_client_code_start'] + delta
+    expected = (code | 5, *(pa | (1 << 63) | 7 for pa in sorted(arena)))
     for top, kp, kd, kt, up, ud, ut in roots:
         for table, edges in [(top, {511: (kp, 3), 128: (up, 7)}),
                              (kp, {510: (kd, 3)}), (kd, {1: (kt, 3)}),
@@ -49,18 +51,28 @@ def inspect(_, proc, symbols):
             for i, (child, flags) in edges.items():
                 require(entries[i] & ~0x20 == (symbols[child] + delta) | flags, child)
         for table in (kt, ut):
-            require(not any(x & 1 and (x & mask) in arena for x in page(table)), 'arena PFN alias')
+            entries = page(table)
+            if table == 'p1_user_pt':
+                require(entries == expected + (0,) * 508, 'client PFN, permissions or guard')
+            else:
+                require(not any(x & 1 and (x & mask) in (arena | {code}) for x in entries),
+                        'unexpected client frame alias')
 
     src, dst = page('governed_kernel_pt'), page('p1_kern_pt')
+    require(not src[symbols['__phase1_client_code_start'] >> 12 & 511] & 1, 'linked code VA present')
     inventory = ('p1_restore_supervisor_root', 'p1_supervisor_root', 'governed_gdt',
                  'governed_tss', 'governed_idt', 'privilege_return_stack', 'double_fault_stack')
     slots = {symbols[name] >> 12 & 511 for name in inventory}
+    require(slots == {7,22,24,25,27,28}, 'numeric upper-half slot drift')
     require({i for i, x in enumerate(dst) if x} == slots and not any(dst[510:]), 'allowlist')
     for i in slots:
         require(dst[i] & ~0x60 == src[i] & ~0x60 and dst[i] & 5 == 1, 'leaf clone')
     pair = qwords(proc, symbols['p1_live_leaf_pair'], 2)
     require(pair == (min(arena) | (1 << 63) | 1, 0) and src[510] == 0, 'aperture lifecycle')
     return dict(root=hex(root), arena=list(map(hex, sorted(arena))), live=list(map(hex, pair)),
+                client_code_pa=hex(code), user_pt=list(map(hex, page('p1_user_pt')[:5])),
+                fault_load_offset=hex(symbols['p1_client_fault_load_offset']),
+                guard='PT[4]: upper guard and fault target, not downward stack-overflow protection',
                 client_slots=sorted(slots), wp=True, image_end=hex(symbols['__kernel_loaded_image_end']))
 
 
@@ -68,7 +80,11 @@ if __name__ == '__main__':
     receipt = observe_guest(Path(sys.argv[1]), inspect, use_gdb=False)
     lines = receipt['serial'].splitlines()
     require(lines.count('KOZO_PHASE1_APERTURE_OK') == 1 and
+            lines.count('KOZO_PHASE1_CLIENT_LAYOUT_OK') == 1 and
             lines[-1] == 'KOZO_RUNTIME_RETURN_OK', 'incomplete observation')
+    i = lines.index('KOZO_PHASE1_CLIENT_LAYOUT_OK') + 1
+    words = [receipt['client_code_pa'], *receipt['user_pt'], receipt['fault_load_offset']]
+    require(lines[i:i+7] == [f'{int(word,16):016x}' for word in words], 'serial/QMP layout mismatch')
     version = receipt['qmp']['qemu']
     require('.'.join(str(version[k]) for k in ('major', 'minor', 'micro')) == sys.argv[2], 'wrong profile')
     print(json.dumps(receipt, indent=2))

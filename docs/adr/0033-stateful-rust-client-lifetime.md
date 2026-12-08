@@ -18,6 +18,45 @@ Launch one fixed-linked `no_std` Rust client after the existing post-session tim
 * Keep `fixed_user.o` and the legacy `.user_probe_code` layout separate. Verify the linked legacy page is 4,096 bytes with SHA-256 `f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23`; do not infer invariance from source separation.
 * A Rust `#[repr(C)]` state struct at fixed `CLIENT_PRIV_VA`, the exchange page at `CLIENT_EXCH_VA`, and the guarded user stack have pairwise-distinct RW+NX, user, non-global frames. Allocate their backing in a page-aligned, load-reserved linker arena outside every automatically mapped kernel range, not inside supervisor BSS. Include the arena in loaded-image extent and overlap checks.
 
+### Client entry and early-termination ABI
+
+Enter the same linked `.user_client_code` image once in each qualification boot.
+At the first CPL3 instruction, RDI carries `launch_mode: u64`; every other
+non-RSP GPR is zero. RSP points into the granted user stack. The entry shim
+must establish System V function-entry stack alignment before entering Rust.
+The mode is not a private-page field or a grant. Seed A/E1, Seed B/E1 and
+Seed A/E2 all use mode 0; no run patches the client image or private state
+after launch to select a path.
+
+PT[0..3] map code, private state, exchange and stack respectively. Initial
+RSP is 0x400000003ff0; the entry shim's call gives Rust RSP=0x400000003fe8.
+PT[4] is an upper guard and controlled fault target, not a downward stack
+overflow guard: the exchange page immediately below the stack is writable.
+
+| Initial RDI | Required client behavior |
+|---|---|
+| 0 | Validate Response 1, commit private state, derive Request 2, validate Response 2, then call `sys_client_exit(0)`. |
+| 1 | Validate Response 1 and commit private state, then call `sys_client_exit(1)` without Call 2. |
+| 2 | Validate Response 1 and commit private state, then perform the authorized guard read without Call 2. |
+| Other | Call `sys_client_exit(0x10)` before any service request. |
+
+Only exit code 0 denotes successful two-call completion; 1 denotes an
+intentional one-call exit. Codes 0x10 (invalid mode), 0x11 (invalid Call 1
+response) and 0x12 (invalid Call 2 response) denote client errors, not
+successful qualification. A nonzero status, wrong sequence or nonzero reserved
+response word is invalid. The oracle checks the outcome and supervisor call
+counters independently; an exit code is not proof that Odin ran.
+
+Reserve `CLIENT_GUARD_VA = 0x0000400000004000` (client user PT[4], P=0).
+In mode 2 a labeled assembly instruction reads a qword at that address;
+it is followed by `ud2` if the load unexpectedly returns. Only the CPL3
+non-present **read** at the ELF-resolved load RIP qualifies:
+`Faulted(vector=0x0e, ec=0x4, cr2=CLIENT_GUARD_VA)`, with the committed
+Call 1 witness visible before scrub. A fault at the fallback instruction
+does not qualify. The witness stores must be observable at the next entry;
+the syscall, exit and guard shims must not promise the compiler that they
+cannot observe memory.
+
 ### Supervisor frame aperture
 
 Reserve kernel PT[510], VA `0xffffffff803fe000`, exclusively as `SUPERVISOR_CLIENT_APERTURE`. Keep PT[511] at `0xffffffff803ff000` for xAPIC. Require `__kernel_loaded_image_end < 0xffffffff803fe000` in both the linker and the ELF validator for every build profile. Prior ends (`0xffffffff80222000` production; `0xffffffff8022c000` ADR 0032 fixture) are observations, not new pins.

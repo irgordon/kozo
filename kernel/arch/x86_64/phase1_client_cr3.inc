@@ -33,6 +33,7 @@ p1_restore_supervisor_root:
 
 extern governed_gdt, governed_tss, governed_idt
 extern privilege_return_stack, double_fault_stack
+extern __phase1_client_code_start, p1_client_fault_load_offset
 section .rodata
 align 8
 p1_allowed:
@@ -42,6 +43,8 @@ p1_allowed:
 p1_allowed_end:
 p1_ok: db 'KOZO_PHASE1_APERTURE_OK',10
 p1_ok_end:
+p1_client_ok: db 'KOZO_PHASE1_CLIENT_LAYOUT_OK',10
+p1_client_ok_end:
 
 section .text
 ; Map input RDI (physical frame base, not a user VA). On rejection do
@@ -102,10 +105,10 @@ p1_reject:
 ; Walk the known higher-half slice. Validate each parent against the
 ; expected next table PFN and flags before following its supervisor VA.
 ; Only hardware Accessed is ignored on non-leaves.
-%macro p1_hop 3
+%macro p1_hop 3-4 P1_SUP
     lea rdi, [rel %3]
     call physical_for_kernel_virtual
-    or rax, P1_SUP
+    or rax, %4
     mov rdx, [rel %1 + %2*8]
     and rdx, ~0x20
     cmp rdx, rax
@@ -142,6 +145,33 @@ p1_aperture_selftest:
     p1_link p1_client_pml4,511,p1_kern_pdpt,P1_SUP
     p1_link p1_kern_pdpt,510,p1_kern_pd,P1_SUP
     p1_link p1_kern_pd,1,p1_kern_pt,P1_SUP
+    p1_link p1_user_pt,0,__phase1_client_code_start,5
+    lea rdi, [rel __phase1_arena_start]
+    call physical_for_kernel_virtual
+    bts rax, 63
+    or rax, P1_USER
+    lea rsi, [rel p1_user_pt]
+    mov ecx, 1
+.install_user:
+    mov [rsi+rcx*8], rax
+    add rax, PAGE_SIZE
+    inc ecx
+    cmp ecx, 4
+    jb .install_user
+    p1_hop p1_client_pml4,128,p1_user_pdpt,P1_USER
+    p1_hop p1_user_pdpt,0,p1_user_pd,P1_USER
+    p1_hop p1_user_pd,0,p1_user_pt,P1_USER
+    xor eax, eax
+%macro p1_require_zero 3
+    lea rdi, [rel %1 + 8*%2]
+    mov ecx, %3
+    repe scasq
+    jne p1_reject
+%endmacro
+    p1_require_zero p1_client_pml4,0,128
+    p1_require_zero p1_client_pml4,129,382
+    p1_require_zero p1_user_pdpt,1,511
+    p1_require_zero p1_user_pd,1,511
 
     ; For every PT index derive membership from the inventory, not from
     ; the populated client PT. GDT and TSS can occupy the same page.
@@ -163,8 +193,11 @@ p1_aperture_selftest:
     jne p1_reject
     jmp .next
 .copy:
-    cmp ecx, 510
-    jae p1_reject
+    cmp ecx, 28
+    ja p1_reject
+    mov eax, (1<<7)|(1<<22)|(1<<24)|(1<<25)|(1<<27)|(1<<28)
+    bt eax, ecx
+    jnc p1_reject
     mov rax, [r8 + rcx*8]
     mov edx, eax
     and edx, PTE_PRESENT | PTE_USER | 0x100
@@ -196,6 +229,16 @@ p1_aperture_selftest:
     ; Neither root may retain a second alias at an unrelated leaf VA.
     lea rsi, [rel governed_user_pt]
     lea rdi, [rel p1_user_pt]
+    push rdi
+    lea rdi, [rel __phase1_client_code_start]
+    mov rax, rdi
+    shr rax, 12
+    and eax, 511
+    test byte [r8+rax*8], PTE_PRESENT
+    jnz p1_reject
+    call physical_for_kernel_virtual
+    mov r11, rax
+    pop rdi
     xor ecx, ecx
 .aliases:
 %macro p1_exclude_arena 1
@@ -212,7 +255,35 @@ p1_aperture_selftest:
     p1_exclude_arena r8
     p1_exclude_arena r9
     p1_exclude_arena rsi
-    p1_exclude_arena rdi
+    ; Only the client user PT may map these four frames.
+%macro p1_exclude_code 1
+    mov rax, [%1+rcx*8]
+    test al, 1
+    jz %%absent
+    mov rdx, PTE_ADDRESS_MASK
+    and rax, rdx
+    cmp rax, r11
+    je p1_reject
+%%absent:
+%endmacro
+    p1_exclude_code r8
+    p1_exclude_code r9
+    p1_exclude_code rsi
+    lea rax, [r11+5]
+    test ecx, ecx
+    jz .user_check
+    xor eax, eax
+    cmp ecx, 3
+    ja .user_check
+    mov rax, rcx
+    dec rax
+    shl rax, 12
+    add rax, r10
+    or rax, P1_USER
+    bts rax, 63
+.user_check:
+    cmp [rdi+rcx*8], rax
+    jne p1_reject
     inc ecx
     cmp ecx, 512
     jb .aliases
@@ -240,6 +311,51 @@ p1_aperture_selftest:
     jne p1_reject
     lea rsi, [rel p1_ok]
     mov ecx, p1_ok_end-p1_ok
+    call .print
+    lea rsi, [rel p1_client_ok]
+    mov ecx, p1_client_ok_end-p1_client_ok
+    call .print
+    ; Seven serial qwords: code PA, user PT[0..4], fault-load offset.
+    mov rdi, r11
+    call .hex
+    lea rsi, [rel p1_user_pt]
+    mov ecx, 5
+.dump:
+    lodsq
+    mov rdi, rax
+    call .hex
+    loop .dump
+    mov edi, p1_client_fault_load_offset
+    call .hex
+    xor eax, eax
+    ret
+.hex:
+    mov r8d, 16
+.digit:
+    rol rdi, 4
+    mov eax, edi
+    and eax, 15
+    cmp al, 10
+    jb .decimal
+    add al, 'a'-'0'-10
+.decimal:
+    add al, '0'
+    call .byte
+    dec r8d
+    jnz .digit
+    mov al, 10
+.byte:
+    mov ah, al
+    mov dx, 0x3fd
+.ready:
+    in al, dx
+    test al, 0x20
+    jz .ready
+    mov dx, 0x3f8
+    mov al, ah
+    out dx, al
+    ret
+.print:
 .serial:
     mov dx, 0x3fd
     in al, dx
@@ -249,7 +365,6 @@ p1_aperture_selftest:
     mov dx, 0x3f8
     out dx, al
     loop .serial
-    xor eax, eax
     ret
 .release_failed:
     call p1_aperture_unmap
