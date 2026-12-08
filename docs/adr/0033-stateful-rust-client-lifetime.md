@@ -2,7 +2,40 @@
 
 ## Status
 
-Proposed against `fbf11f0f8c7e2fa5f137397ec10bda7fef855bd6`. This is a specification, not an implementation or qualification receipt. No prior ADR is superseded.
+Accepted for selector-gated operation only. Unset boot does not launch this
+client. Default activation and its production evidence remain separate; no
+prior ADR is superseded.
+
+## Qualification receipts
+
+At observation commit `fe4ec28e42fe0583941d2664ab88dd2062d3303d`,
+[CI](https://github.com/irgordon/kozo/actions/runs/48099684489) and
+[lint](https://github.com/irgordon/kozo/actions/runs/48099698654) passed.
+With `KOZO_PHASE1_CONTROL=APERTURE` and an explicit lifecycle case,
+the hook runs at the successful assembly return from `execute_post_session_timer`,
+after its scrub marker and before Odin's next capability. A disabled hook
+inside the Odin progression procedure changed unset ELF bytes. The assembly
+hook preserves them. Verified teardown and the retired-grant denial precede
+exactly one arrival at `complete_phase1_client_lifecycle`.
+
+Each hosted QEMU 8.2.2 ISO was replayed unchanged on QEMU 11.1.2:
+
+| Case | Observation ISO SHA-256 |
+|---|---|
+| `seed_a_e1` | `7b1c1319e835bbeaa6a17c4ec3445c8db697be3b50cb4a5a8daaa0618312e234` |
+| `seed_b_e1` | `833875fb6c314e133b495725b474897e1d3948440a66edb2a8384adc768e641d` |
+| `seed_a_e2` | `37658a383ee9e592b659be435b74112ffc5f34c46460f4ac75aa6570878fc55c` |
+| `exit_after_call1` | `e0393bb55331683f633a5f6c80aae202e17772e455f515a26f2c0c6ae60fa637` |
+| `fault_after_call1` | `cf81dc4c35e117e2546dbe699c4b239b6ca52fa4af804b2860b7ecb51b47f73d` |
+| `neg_allowlist_control` | `8910e6138d37e9e18bd922248bb8c28b54159e9b885b0344a79b4a11ccf606e3` |
+
+All six carried the same 4,096-byte client page:
+`e23b702c01d3924703dbabf79de65e6277b3ce4072574450ae177b07cbe0502c`.
+The unset build retained the published ELF
+`3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97`
+and legacy user page
+`f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23`,
+with 67/67 checks and 54 ordered markers ending in `KOZO_RUNTIME_RETURN_OK`.
 
 ## Context
 
@@ -134,7 +167,7 @@ Expected values below are request operands and response values, not whole record
 | A / E2 | 0x1020_3040 | 0x1022_3145 | 0x2042_6E8A | 0x2043_6E8A | 0x2042_7089 |
 | A / E1, early exit or fault | 0x1020_3040 | 0x1021_3143 | 0x2041_6E8C | - | - |
 
-These are predictions, not guest observations. Check them on both registered QEMU profiles before freezing empirical pins; then qualify the supported default path and its continuation. A fixture receipt alone does not complete Phase 1.
+These are independently calculated expectations. The selector-gated guest receipts above matched them on both profiles; this does not qualify a supported default launch.
 
 ## Consequences and governance
 
