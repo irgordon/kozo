@@ -91,6 +91,13 @@ extern p1c_run_lifecycle_asm, p1c_odin_receipt
 execute_post_session_timer:
     call enter_post_session_timer
 .returned:
+%ifdef KOZO_P2G1
+    test eax,eax
+    jnz .handoff_done
+    extern p2_report
+    jmp p2_report
+.handoff_done:
+%endif
 %ifdef KOZO_PHASE1_LIFECYCLE
     test eax,eax
     jnz .phase1_done

@@ -226,6 +226,18 @@ jobs:
           out="$RUNNER_TEMP/phase1-layer-c"
           python3 tests/run_phase1_layer_c.py --output "$out" --profile 8.2.2
 
+      - name: Qualify bounded boot module handoff
+        run: python3 -O tests/run_phase2_handoff.py --output "$RUNNER_TEMP/phase2-handoff" --profile 8.2.2
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phase2-module-handoff
+          path: |
+            ${{ runner.temp }}/phase2-handoff/boot_image/p2_g1_*.iso
+            ${{ runner.temp }}/phase2-handoff/*.serial.log
+            ${{ runner.temp }}/phase2-handoff/receipt.json
+          if-no-files-found: error
+
       - name: Reject post-Odin exchange downgrade
         run: |
           out="$RUNNER_TEMP/phase1-post-odin-walk"

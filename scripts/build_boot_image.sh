@@ -81,6 +81,12 @@ prepare_directories() {
 
 build_kernel_objects() {
   local rust_options=() assembly_options=() paging_options=() odin_options=()
+  if [[ -n "${KOZO_PHASE2_CONTROL:-}" ]]; then
+    [[ "$KOZO_PHASE2_CONTROL" == HANDOFF && -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Gate 1 requires isolated output"
+    [[ -z "${KOZO_PHASE1_CONTROL:-}${KOZO_PHASE1_CASE:-}${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}${KOZO_FAULT_MODE:-}" ]] || fail "Gate 1 is exclusive"
+    paging_options=(-DKOZO_P2G1)
+    assembly_options=(-DKOZO_P2G1)
+  fi
   [[ -z "${KOZO_PHASE1_CASE:-}" || "${KOZO_PHASE1_CONTROL:-}" == APERTURE ]] || fail "Phase 1 case requires APERTURE control"
   if [[ -n "${KOZO_PHASE1_CONTROL:-}" ]]; then
     [[ "$KOZO_PHASE1_CONTROL" == APERTURE && -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Phase 1 APERTURE requires isolated output"
@@ -205,6 +211,39 @@ link_kernel_elf() {
 
 stage_limine_config() {
   cp "$ROOT/boot/limine.conf" "$IMAGE_ROOT/boot/limine/limine.conf"
+}
+
+# Reuse the linked ELF and ISO tree; only module_path lines change for A/B vs B/A.
+package_module_orders() {
+  local order module config="$IMAGE_ROOT/boot/limine/limine.conf"
+  cp "${KOZO_MODULE_A:?}" "$IMAGE_ROOT/boot/kozo/a.bin"
+  cp "${KOZO_MODULE_B:?}" "$IMAGE_ROOT/boot/kozo/b.bin"
+  for order in ab ba missing single empty oversized; do
+    stage_limine_config
+    case "$order" in
+      ab) set -- a b ;;
+      ba) set -- b a ;;
+      missing) set -- ;;
+      single) set -- a ;;
+      empty)
+        : > "$IMAGE_ROOT/boot/kozo/empty.bin"
+        set -- a empty ;;
+      oversized)
+        dd if=/dev/zero of="$IMAGE_ROOT/boot/kozo/large.bin" bs=32769 count=1 2>/dev/null
+        set -- a large ;;
+    esac
+    for module in "$@"; do
+      printf '    module_path: boot():/boot/kozo/%s.bin\n' "$module" >> "$config"
+    done
+    create_bootable_iso
+    install_limine_bootloader
+    cp "$BOOT_ISO" "$BOOT_IMAGE_DIR/p2_g1_$order.iso"
+  done
+  # Keep the normal build outputs describing the A/B image.
+  rm -- "$IMAGE_ROOT/boot/kozo/large.bin" "$IMAGE_ROOT/boot/kozo/empty.bin"
+  stage_limine_config
+  printf '    module_path: boot():/boot/kozo/%s.bin\n' a b >> "$config"
+  cp "$BOOT_IMAGE_DIR/p2_g1_ab.iso" "$BOOT_ISO"
 }
 
 detect_iso_tooling() {
@@ -514,8 +553,12 @@ stage_limine_config
 detect_iso_tooling
 if [[ -z "$BLOCKER_CATEGORY" ]]; then
   stage_limine_artifacts
-  create_bootable_iso
-  install_limine_bootloader
+  if [[ "${KOZO_PHASE2_CONTROL:-}" == HANDOFF ]]; then
+    package_module_orders
+  else
+    create_bootable_iso
+    install_limine_bootloader
+  fi
   need_file "$BOOT_ISO"
 fi
 write_iso_contents

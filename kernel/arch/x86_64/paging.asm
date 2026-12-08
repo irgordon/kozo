@@ -159,6 +159,9 @@ section .text
 
 ; Coordinates fixed table construction. Returns one exact USER_MAPPING status.
 initialize_fixed_user_mapping_tables:
+%ifdef KOZO_P2G1
+    call p2_capture
+%endif
     call validate_paging_prerequisites
     test eax, eax
     jnz .done
@@ -705,6 +708,10 @@ run_fixed_user_mapping_survival_probe:
 .failed:
     mov eax, USER_MAPPING_SURVIVAL_FAILED
     ret
+
+%ifdef KOZO_P2G1
+%include "kernel/arch/x86_64/module_handoff.inc"
+%endif
 
 %ifdef KOZO_PHASE1_APERTURE
 %include "kernel/arch/x86_64/phase1_client_cr3.inc"

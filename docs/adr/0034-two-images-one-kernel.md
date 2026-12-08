@@ -56,6 +56,12 @@ rule for module buffers.
    and response layout for the tested bootloader, count and byte limits,
    and the point at which the guest takes ownership of bounded input bytes.
    Do not assume bootloader pointers remain mapped after switching CR3.
+   The handoff selector stages exactly two slots of 1..32768 bytes before
+   the pivot. After it, compare per-slot FNV-1a-64 and length with the
+   external inputs; FNV is an ordering/content witness, not authentication.
+   Require unchanged legacy user leaves, supervisor-only RW+NX staging,
+   `module_user_leaf_count=0 grant_state=NONE` and zero readback of all
+   8192 staging qwords. This does not require an empty legacy user subtree.
    In an opt-in image, compare ordered module sizes and guest-observed byte
    digests with independently hashed host inputs. Reverse A and B without
    changing the kernel hash; reject missing or out-of-bounds input without
