@@ -1,11 +1,21 @@
 # Changelog
 
+## v1.4.2
+
+* [ADR 0033](docs/adr/0033-stateful-rust-client-lifetime.md) is accepted on
+  main as an opt-in capability. A fixed-linked Rust client retains private
+  state across two service calls. On exit or a recognized page fault, the
+  kernel revokes its grant and clears all three mutable pages before Odin resumes.
+* All six qualification cases passed on QEMU 8.2.2 and 11.1.2, including
+  a supervisor-driven rejection test that made no service call or response
+  write. The default boot does not launch this client; its kernel ELF and
+  legacy user page still match the published v1.4.0 binaries.
+
 ## v1.4.1
 
-* ADR 0033 Phase 1 observation work is isolated on
-  `mothra/adr0033-phase1-observation`. The linked Rust client and page-table
-  fixture are not in main or the published v1.4.0 runtime. No client launch
-  or lifecycle qualification is claimed.
+* The initial Phase 1 observation build linked the Rust client and verified
+  its code, private state, exchange, and stack mappings without launching
+  the client. Lifecycle qualification followed in v1.4.2.
 
 ## Application documentation entry points
 
