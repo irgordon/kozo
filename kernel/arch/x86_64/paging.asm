@@ -373,6 +373,14 @@ map_required_kernel_regions:
     mov rdx, PTE_NX
     or rdx, PTE_PRESENT | PTE_WRITABLE
     call map_fixed_kernel_range
+%ifdef KOZO_PHASE1_APERTURE
+    test eax, eax
+    jnz .done
+    lea rdi, [rel __phase1_page_tables_start]
+    lea rsi, [rel __phase1_page_tables_end]
+    mov rdx, PTE_NX | PTE_PRESENT | PTE_WRITABLE
+    call map_fixed_kernel_range
+%endif
 .done:
     ret
 
@@ -622,6 +630,11 @@ activate_fixed_user_mapping_root:
     and rdx, rcx
     cmp rdx, rax
     jne .failed
+%ifdef KOZO_PHASE1_APERTURE
+    call p1_aperture_selftest
+    test eax, eax
+    jnz .failed
+%endif
     xor eax, eax
     ret
 .failed:
@@ -667,3 +680,7 @@ run_fixed_user_mapping_survival_probe:
 .failed:
     mov eax, USER_MAPPING_SURVIVAL_FAILED
     ret
+
+%ifdef KOZO_PHASE1_APERTURE
+%include "kernel/arch/x86_64/phase1_client_cr3.inc"
+%endif

@@ -84,8 +84,18 @@ SECTIONS
   .paging_tables : AT(ADDR(.paging_tables) - KERNEL_VMA + KERNEL_LMA) {
     *(.paging_tables)
   }
+  /* Inherit the paging_tables VMA/LMA delta and its RW PT_LOAD. */
+  .phase1_tables (NOLOAD) : {
+    *(.phase1_tables)
+  }
+  .phase1_client_arena (NOLOAD) : {
+    *(.phase1_client_arena)
+  }
   __kernel_loaded_image_end = .;
-  ASSERT(__kernel_loaded_image_end < 0xffffffff803ff000, "image overlaps reserved xAPIC leaf")
+  ASSERT(__kernel_loaded_image_end < 0xffffffff803fe000, "image overlaps reserved supervisor aperture")
+  ASSERT((SIZEOF(.phase1_tables) == 0 && SIZEOF(.phase1_client_arena) == 0) ||
+         (SIZEOF(.phase1_tables) == 28K && SIZEOF(.phase1_client_arena) == 12K),
+         "incomplete Phase 1 table pool or backing arena")
 
   ASSERT((user_probe_code_end - user_probe_code_start) == 4K,
          "user probe code backing must be one page")

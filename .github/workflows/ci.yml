@@ -211,6 +211,24 @@ jobs:
           sha256sum artifacts/release-candidate/kozo.iso artifacts/runtime/boot_image/kozo.iso
           scripts/qemu_smoke.sh
 
+      - name: Verify Phase 1 aperture observation
+        shell: bash
+        run: |
+          image=artifacts/runtime/boot_image/image-root/boot/kozo/kozo-kernel.elf
+          echo "3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97  $image" | sha256sum -c -
+          out="$RUNNER_TEMP/phase1-aperture"
+          KOZO_RUNTIME_OUTPUT="$out" KOZO_PHASE1_CONTROL=APERTURE scripts/build_boot_image.sh
+          python3 tests/run_phase1_aperture.py "$out/boot_image" 8.2.2 | tee "$out/receipt.json"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phase1-aperture-observation
+          path: |
+            ${{ runner.temp }}/phase1-aperture/receipt.json
+            ${{ runner.temp }}/phase1-aperture/boot_image/kozo.iso
+            ${{ runner.temp }}/phase1-aperture/boot_image/image-root/boot/kozo/kozo-kernel.elf
+          if-no-files-found: error
+
       - name: Print CI evidence summary
         if: always()
         env:

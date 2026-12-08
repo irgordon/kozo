@@ -1,0 +1,256 @@
+; Layer A only. This root is constructed and inspected, never dispatched.
+%define P1_APERTURE 0xffffffff803fe000
+%define P1_SUP (PTE_PRESENT | PTE_WRITABLE)
+%define P1_USER (P1_SUP | PTE_USER)
+
+section .phase1_tables nobits alloc noexec write align=4096
+__phase1_page_tables_start:
+p1_client_pml4: resq 512
+p1_user_pdpt:   resq 512
+p1_user_pd:     resq 512
+p1_user_pt:     resq 512
+p1_kern_pdpt:   resq 512
+p1_kern_pd:     resq 512
+p1_kern_pt:     resq 512
+__phase1_page_tables_end:
+
+section .phase1_client_arena nobits alloc noexec write align=4096
+__phase1_arena_start: resb 3 * PAGE_SIZE
+__phase1_arena_end:
+
+; Keep the pre-pivot instruction and its one input off unrelated kernel pages.
+section .bss.p1_pivot nobits alloc noexec write align=4096
+p1_supervisor_root: resb PAGE_SIZE
+section .bss
+alignb 8
+p1_live_leaf_pair: resq 2
+section .text.p1_pivot progbits alloc exec nowrite align=4096
+p1_restore_supervisor_root:
+    mov rax, [rel p1_supervisor_root]
+    mov cr3, rax
+    ret
+    times PAGE_SIZE - ($-$$) db 0xcc
+
+extern governed_gdt, governed_tss, governed_idt
+extern privilege_return_stack, double_fault_stack
+section .rodata
+align 8
+p1_allowed:
+    dq p1_restore_supervisor_root, p1_supervisor_root
+    dq governed_gdt, governed_tss, governed_idt
+    dq privilege_return_stack, double_fault_stack
+p1_allowed_end:
+p1_ok: db 'KOZO_PHASE1_APERTURE_OK',10
+p1_ok_end:
+
+section .text
+; Map input RDI (physical frame base, not a user VA). On rejection do
+; not write a leaf. Acquisition and release run serialized with IF clear.
+p1_aperture_map_ro:
+    mov rax, cr0
+    test eax, 0x10000
+    jz p1_reject
+    mov r8, PTE_PRESENT | PTE_NX
+    jmp p1_aperture_map
+p1_aperture_map_rw:
+    mov r8, P1_SUP | PTE_NX
+p1_aperture_map:
+    mov rax, cr3
+    cmp rax, [rel governed_page_table_root_physical]
+    jne p1_reject
+    pushfq
+    pop rax
+    test eax, 0x200
+    jnz p1_reject
+    cmp qword [rel governed_kernel_pt + 510*8], 0
+    jne p1_reject
+    mov rsi, rdi
+    lea rdi, [rel __phase1_arena_start]
+    call physical_for_kernel_virtual
+    mov rdx, rsi
+    sub rdx, rax
+    cmp rdx, 2 * PAGE_SIZE
+    ja p1_reject
+    test esi, PAGE_SIZE-1
+    jnz p1_reject
+    or rsi, r8
+    mov [rel governed_kernel_pt + 510*8], rsi
+    mov rax, P1_APERTURE
+    invlpg [rax]
+    xor eax, eax
+    ret
+p1_aperture_unmap:
+    mov rax, cr3
+    cmp rax, [rel governed_page_table_root_physical]
+    jne p1_reject
+    mov qword [rel governed_kernel_pt + 510*8], 0
+    mov rax, P1_APERTURE
+    invlpg [rax]
+    xor eax, eax
+    ret
+p1_reject:
+    mov eax, 1
+    ret
+
+%macro p1_link 4
+    lea rdi, [rel %3]
+    call physical_for_kernel_virtual
+    or rax, %4
+    mov [rel %1 + %2*8], rax
+%endmacro
+
+; Walk the known higher-half slice. Validate each parent against the
+; expected next table PFN and flags before following its supervisor VA.
+; Only hardware Accessed is ignored on non-leaves.
+%macro p1_hop 3
+    lea rdi, [rel %3]
+    call physical_for_kernel_virtual
+    or rax, P1_SUP
+    mov rdx, [rel %1 + %2*8]
+    and rdx, ~0x20
+    cmp rdx, rax
+    jne p1_reject
+%endmacro
+p1_walk_chains:
+    p1_hop governed_pml4,511,governed_kernel_pdpt
+    p1_hop governed_kernel_pdpt,510,governed_kernel_pd
+    p1_hop governed_kernel_pd,1,governed_kernel_pt
+    p1_hop p1_client_pml4,511,p1_kern_pdpt
+    p1_hop p1_kern_pdpt,510,p1_kern_pd
+    p1_hop p1_kern_pd,1,p1_kern_pt
+    xor eax, eax
+    ret
+
+p1_aperture_selftest:
+    mov rax, cr3
+    cmp rax, [rel governed_page_table_root_physical]
+    jne p1_reject
+    test eax, PAGE_SIZE-1
+    jnz p1_reject
+    mov [rel p1_supervisor_root], rax
+    mov rax, cr0
+    bts rax, 16
+    mov cr0, rax
+    cld
+    lea rdi, [rel __phase1_page_tables_start]
+    xor eax, eax
+    mov ecx, 7*512
+    rep stosq
+    p1_link p1_client_pml4,128,p1_user_pdpt,P1_USER
+    p1_link p1_user_pdpt,0,p1_user_pd,P1_USER
+    p1_link p1_user_pd,0,p1_user_pt,P1_USER
+    p1_link p1_client_pml4,511,p1_kern_pdpt,P1_SUP
+    p1_link p1_kern_pdpt,510,p1_kern_pd,P1_SUP
+    p1_link p1_kern_pd,1,p1_kern_pt,P1_SUP
+
+    ; For every PT index derive membership from the inventory, not from
+    ; the populated client PT. GDT and TSS can occupy the same page.
+    lea r8, [rel governed_kernel_pt]
+    lea r9, [rel p1_kern_pt]
+    xor ecx, ecx
+.leaf:
+    lea rsi, [rel p1_allowed]
+    lea rdi, [rel p1_allowed_end]
+.member:
+    lodsq
+    shr rax, 12
+    and eax, 511
+    cmp eax, ecx
+    je .copy
+    cmp rsi, rdi
+    jb .member
+    cmp qword [r9 + rcx*8], 0
+    jne p1_reject
+    jmp .next
+.copy:
+    cmp ecx, 510
+    jae p1_reject
+    mov rax, [r8 + rcx*8]
+    mov edx, eax
+    and edx, PTE_PRESENT | PTE_USER | 0x100
+    cmp edx, PTE_PRESENT
+    jne p1_reject
+    mov [r9 + rcx*8], rax
+.next:
+    inc ecx
+    cmp ecx, 512
+    jb .leaf
+
+    call p1_walk_chains
+    test eax, eax
+    jnz p1_reject
+    lea rax, [rel __phase1_arena_start]
+    shr rax, 12
+    and eax, 511
+    mov ecx, 3
+.arena:
+    mov rdx, [r8 + rax*8]
+    or rdx, [r9 + rax*8]
+    test dl, PTE_PRESENT
+    jnz p1_reject
+    inc eax
+    loop .arena
+    lea rdi, [rel __phase1_arena_start]
+    call physical_for_kernel_virtual
+    mov r10, rax
+    ; Neither root may retain a second alias at an unrelated leaf VA.
+    lea rsi, [rel governed_user_pt]
+    lea rdi, [rel p1_user_pt]
+    xor ecx, ecx
+.aliases:
+%macro p1_exclude_arena 1
+    mov rdx, [%1 + rcx*8]
+    test dl, PTE_PRESENT
+    jz %%next
+    mov rax, PTE_ADDRESS_MASK
+    and rdx, rax
+    sub rdx, r10
+    cmp rdx, 3 * PAGE_SIZE
+    jb p1_reject
+%%next:
+%endmacro
+    p1_exclude_arena r8
+    p1_exclude_arena r9
+    p1_exclude_arena rsi
+    p1_exclude_arena rdi
+    inc ecx
+    cmp ecx, 512
+    jb .aliases
+    mov rdi, r10
+    call p1_aperture_map_ro
+    test eax, eax
+    jnz p1_reject
+    call p1_walk_chains
+    test eax, eax
+    jnz .release_failed
+    mov rdx, PTE_PRESENT | PTE_NX
+    or rdx, r10
+    cmp [rel governed_kernel_pt + 510*8], rdx
+    jne .release_failed
+    cmp qword [rel p1_kern_pt + 510*8], 0
+    jne .release_failed
+    mov rax, [rel governed_kernel_pt + 510*8]
+    mov [rel p1_live_leaf_pair], rax
+    mov rax, [rel p1_kern_pt + 510*8]
+    mov [rel p1_live_leaf_pair+8], rax
+    call p1_aperture_unmap
+    test eax, eax
+    jnz p1_reject
+    cmp qword [rel governed_kernel_pt + 510*8], 0
+    jne p1_reject
+    lea rsi, [rel p1_ok]
+    mov ecx, p1_ok_end-p1_ok
+.serial:
+    mov dx, 0x3fd
+    in al, dx
+    test al, 0x20
+    jz .serial
+    lodsb
+    mov dx, 0x3f8
+    out dx, al
+    loop .serial
+    xor eax, eax
+    ret
+.release_failed:
+    call p1_aperture_unmap
+    jmp p1_reject

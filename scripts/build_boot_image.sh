@@ -80,7 +80,12 @@ prepare_directories() {
 }
 
 build_kernel_objects() {
-  local rust_options=() assembly_options=()
+  local rust_options=() assembly_options=() paging_options=()
+  if [[ -n "${KOZO_PHASE1_CONTROL:-}" ]]; then
+    [[ "$KOZO_PHASE1_CONTROL" == APERTURE && -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Phase 1 APERTURE requires isolated output"
+    [[ -z "${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_FAULT_MODE:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}" ]] || fail "Phase 1 is exclusive"
+    paging_options=(-DKOZO_PHASE1_APERTURE)
+  fi
   if [[ -n "${KOZO_SYSCALL_CONTROL:-}" ]]; then
     [[ -n "${KOZO_RUNTIME_OUTPUT:-}" && -z "${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}" ]] || fail "Syscall controls require isolated output and exclusive control"
     case "$KOZO_SYSCALL_CONTROL" in
@@ -147,7 +152,7 @@ build_kernel_objects() {
   (
     cd "$ROOT"
     nasm -f elf64 kernel/arch/x86_64/boot.asm -o "$WORK_DIR/boot.o"
-    nasm -f elf64 kernel/arch/x86_64/paging.asm -o "$WORK_DIR/paging.o"
+    nasm "${paging_options[@]}" -f elf64 kernel/arch/x86_64/paging.asm -o "$WORK_DIR/paging.o"
     nasm "${assembly_options[@]}" -f elf64 kernel/arch/x86_64/privilege_transition.asm -o "$WORK_DIR/privilege_transition.o"
     nasm -f elf64 kernel/arch/x86_64/syscall.asm -o "$WORK_DIR/syscall.o"
     nasm -f elf64 kernel/arch/x86_64/memory.asm -o "$WORK_DIR/memory.o"
@@ -481,6 +486,7 @@ need_file "$ROOT/boot/limine.conf"
 prepare_directories
 build_kernel_objects
 link_kernel_elf
+python3 "$ROOT/scripts/check_phase1_layout.py" "$KERNEL_ELF" "${KOZO_PHASE1_CONTROL:-}"
 write_kernel_elf_report
 stage_limine_config
 detect_iso_tooling
