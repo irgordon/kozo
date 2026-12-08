@@ -1,5 +1,6 @@
 """Closed two-object build and admission checks for the unlaunched Phase 1 client."""
 from pathlib import Path
+import hashlib
 import re
 import shutil
 import struct
@@ -15,6 +16,7 @@ SOURCE = ROOT / 'userspace/phase1_rust_client'
 HELPERS = {'p1_client_syscall', 'p1_client_exit', 'p1_client_trigger_guard_fault'}
 PAGE = '.user_client_code'
 FAULT = bytes.fromhex('48 8b 07 0f 0b')
+CLIENT_SHA256 = 'e23b702c01d3924703dbabf79de65e6277b3ce4072574450ae177b07cbe0502c'
 
 
 def inspect_object(image, kind):
@@ -113,6 +115,9 @@ def verify_elf(path):
             'BSS is file backed')
     check_linked_page(s, syms, segments)
     verify_instructions(path, s, syms['__phase1_client_body_end'])
+    require(s['data'][0x0e:0x11] == bytes.fromhex('0f 05 c3') and
+            syms['p1_client_fault_load_offset'] == 0x1a, 'service return or fault site drift')
+    require(hashlib.sha256(s['data']).hexdigest() == CLIENT_SHA256, 'qualified client digest drift')
 
 
 def check_linked_page(s, syms, segments):
