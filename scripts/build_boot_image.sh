@@ -80,11 +80,25 @@ prepare_directories() {
 }
 
 build_kernel_objects() {
-  local rust_options=() assembly_options=() paging_options=()
+  local rust_options=() assembly_options=() paging_options=() odin_options=()
+  [[ -z "${KOZO_PHASE1_CASE:-}" || "${KOZO_PHASE1_CONTROL:-}" == APERTURE ]] || fail "Phase 1 case requires APERTURE control"
   if [[ -n "${KOZO_PHASE1_CONTROL:-}" ]]; then
     [[ "$KOZO_PHASE1_CONTROL" == APERTURE && -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Phase 1 APERTURE requires isolated output"
     [[ -z "${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_FAULT_MODE:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}" ]] || fail "Phase 1 is exclusive"
     paging_options=(-DKOZO_PHASE1_APERTURE)
+    if [[ -n "${KOZO_PHASE1_CASE:-}" ]]; then
+      case "$KOZO_PHASE1_CASE" in
+        seed_a_e1)             paging_options+=(-DKOZO_PHASE1_LIFECYCLE -DP1C_SEED=0x10203040 -DP1C_SALT=0x10003 -DP1C_MODE=0 -DP1C_NEG=0) ;;
+        seed_b_e1)             paging_options+=(-DKOZO_PHASE1_LIFECYCLE -DP1C_SEED=0x20406080 -DP1C_SALT=0x10003 -DP1C_MODE=0 -DP1C_NEG=0) ;;
+        seed_a_e2)             paging_options+=(-DKOZO_PHASE1_LIFECYCLE -DP1C_SEED=0x10203040 -DP1C_SALT=0x20005 -DP1C_MODE=0 -DP1C_NEG=0) ;;
+        exit_after_call1)      paging_options+=(-DKOZO_PHASE1_LIFECYCLE -DP1C_SEED=0x10203040 -DP1C_SALT=0x10003 -DP1C_MODE=1 -DP1C_NEG=0) ;;
+        fault_after_call1)     paging_options+=(-DKOZO_PHASE1_LIFECYCLE -DP1C_SEED=0x10203040 -DP1C_SALT=0x10003 -DP1C_MODE=2 -DP1C_NEG=0) ;;
+        neg_allowlist_control) paging_options+=(-DKOZO_PHASE1_LIFECYCLE -DP1C_SEED=0x10203040 -DP1C_SALT=0x10003 -DP1C_MODE=0 -DP1C_NEG=1) ;;
+        *) fail "Unknown Phase 1 lifecycle case" ;;
+      esac
+      odin_options+=(-define:KOZO_PHASE1_LIFECYCLE=true)
+      assembly_options+=(-DKOZO_PHASE1_LIFECYCLE)
+    fi
     python3 "$ROOT/harness/phase1_rust_client.py" build "$WORK_DIR"
   fi
   if [[ -n "${KOZO_SYSCALL_CONTROL:-}" ]]; then
@@ -147,7 +161,7 @@ build_kernel_objects() {
   fi
   python3 "$ROOT/scripts/build_fixed_rust_user.py" "$WORK_DIR/fixed_user.o" "${rust_options[@]}"
   "$ROOT/scripts/build_odin_object.sh" "$WORK_DIR/kernel.o" "$ROOT/kernel" \
-    "-target:$BRIDGE_TARGET" \
+    "-target:$BRIDGE_TARGET" ${odin_options[@]+"${odin_options[@]}"} \
     -disable-red-zone -source-code-locations:filename -thread-count:1
   # NASM records its source argument verbatim in the ELF symbol table.
   (

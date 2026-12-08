@@ -221,6 +221,17 @@ jobs:
           python3 -m tests.test_phase1_rust_client "$out/boot_image/image-root/boot/kozo/kozo-kernel.elf"
           python3 tests/run_phase1_aperture.py "$out/boot_image" 8.2.2 | tee "$out/receipt.json"
 
+      - name: Qualify Phase 1 lifecycle cases
+        run: |
+          out="$RUNNER_TEMP/phase1-layer-c"
+          python3 tests/run_phase1_layer_c.py --output "$out" --profile 8.2.2
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phase1-layer-c-observation
+          path: ${{ runner.temp }}/phase1-layer-c/
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v7
         with:
           name: phase1-aperture-observation

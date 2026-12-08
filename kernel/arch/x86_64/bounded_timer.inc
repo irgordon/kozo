@@ -84,9 +84,24 @@ post_timer_return_stack: resq 1
 
 section .text
 global execute_post_session_timer
+%ifdef KOZO_PHASE1_LIFECYCLE
+extern complete_phase1_client_lifecycle
+extern p1c_run_lifecycle_asm, p1c_odin_receipt
+%endif
 execute_post_session_timer:
     call enter_post_session_timer
 .returned:
+%ifdef KOZO_PHASE1_LIFECYCLE
+    test eax,eax
+    jnz .phase1_done
+    lea rdi,[rel p1c_odin_receipt]
+    call p1c_run_lifecycle_asm
+    test eax,eax
+    jnz .phase1_done
+    lea rdi,[rel p1c_odin_receipt]
+    call complete_phase1_client_lifecycle
+.phase1_done:
+%endif
     ret
 enter_post_session_timer:
     cmp qword [rel timer_window], 0

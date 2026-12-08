@@ -35,6 +35,11 @@ extern __kernel_data_end
 extern __kernel_bss_start
 extern __kernel_bss_end
 extern __kernel_loaded_image_end
+%ifdef KOZO_PHASE1_LIFECYCLE
+extern __p1c_text_start, __p1c_text_end
+extern __p1c_rodata_start, __p1c_rodata_end
+extern __p1c_data_start, __p1c_data_end
+%endif
 extern user_probe_code_start
 extern user_probe_code_end
 
@@ -380,6 +385,26 @@ map_required_kernel_regions:
     lea rsi, [rel __phase1_page_tables_end]
     mov rdx, PTE_NX | PTE_PRESENT | PTE_WRITABLE
     call map_fixed_kernel_range
+%ifdef KOZO_PHASE1_LIFECYCLE
+    test eax,eax
+    jnz .done
+    lea rdi,[rel __p1c_text_start]
+    lea rsi,[rel __p1c_text_end]
+    mov edx,PTE_PRESENT
+    call map_fixed_kernel_range
+    test eax,eax
+    jnz .done
+    lea rdi,[rel __p1c_rodata_start]
+    lea rsi,[rel __p1c_rodata_end]
+    mov rdx,PTE_PRESENT | PTE_NX
+    call map_fixed_kernel_range
+    test eax,eax
+    jnz .done
+    lea rdi,[rel __p1c_data_start]
+    lea rsi,[rel __p1c_data_end]
+    mov rdx,PTE_PRESENT | PTE_WRITABLE | PTE_NX
+    call map_fixed_kernel_range
+%endif
 %endif
 .done:
     ret

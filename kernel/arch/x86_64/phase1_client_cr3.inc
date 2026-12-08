@@ -20,7 +20,32 @@ __phase1_arena_end:
 
 ; Keep the pre-pivot instruction and its one input off unrelated kernel pages.
 section .bss.p1_pivot nobits alloc noexec write align=4096
+%ifdef KOZO_PHASE1_LIFECYCLE
+p1_pivot_bss_start:
+p1_supervisor_root:     resq 1
+p1_client_root:         resq 1
+p1_active_window:       resq 1
+p1_launch_mode:         resq 1
+p1_saved_incoming_cr3:  resq 1
+p1_saved_fault_cr2:     resq 1
+p1_pf_scratch_rax:      resq 1
+p1_saved_user_rsp:      resq 1
+p1_saved_user_rcx:      resq 1
+p1_saved_user_r11:      resq 1
+p1_saved_rax:           resq 1
+p1_saved_rdi:           resq 1
+p1_saved_user_callee:   resq 6
+p1_cont_rsp:            resq 1
+p1_cont_callee:         resq 6
+p1_saved_sup_rflags:    resq 1
+p1_out_receipt_ptr:     resq 1
+p1_saved_msrs:          resq 5
+p1_saved_idt14:         resq 2
+p1_orig_pf_handler:     resq 1
+    resb PAGE_SIZE - ($ - p1_pivot_bss_start)
+%else
 p1_supervisor_root: resb PAGE_SIZE
+%endif
 section .bss
 alignb 8
 p1_live_leaf_pair: resq 2
@@ -29,6 +54,86 @@ p1_restore_supervisor_root:
     mov rax, [rel p1_supervisor_root]
     mov cr3, rax
     ret
+%ifdef KOZO_PHASE1_LIFECYCLE
+p1_iretq_launch_trampoline:
+    mov rsp, [rel governed_tss + 4]
+    push qword 0x1b
+    mov rax, 0x0000400000003ff0
+    push rax
+    push qword 0x002
+    push qword 0x23
+    mov rax, 0x0000400000000000
+    push rax
+    mov rax, [rel p1_client_root]
+    mov cr3, rax
+    mov rdi, [rel p1_launch_mode]
+    xor eax, eax
+    xor ebx, ebx
+    xor ecx, ecx
+    xor edx, edx
+    xor esi, esi
+    xor ebp, ebp
+    xor r8d, r8d
+    xor r9d, r9d
+    xor r10d, r10d
+    xor r11d, r11d
+    xor r12d, r12d
+    xor r13d, r13d
+    xor r14d, r14d
+    xor r15d, r15d
+    iretq
+
+p1_syscall_entry:
+    mov [rel p1_saved_user_rsp], rsp
+    mov rsp, [rel governed_tss + 4]
+    mov [rel p1_saved_user_rcx], rcx
+    mov [rel p1_saved_user_r11], r11
+    mov [rel p1_saved_rax], rax
+    mov [rel p1_saved_rdi], rdi
+    mov [rel p1_saved_user_callee + 0*8], rbx
+    mov [rel p1_saved_user_callee + 1*8], rbp
+    mov [rel p1_saved_user_callee + 2*8], r12
+    mov [rel p1_saved_user_callee + 3*8], r13
+    mov [rel p1_saved_user_callee + 4*8], r14
+    mov [rel p1_saved_user_callee + 5*8], r15
+    mov r10, cr3
+    mov [rel p1_saved_incoming_cr3], r10
+    mov r10, [rel p1_supervisor_root]
+    mov cr3, r10
+    jmp p1_syscall_dispatch_supervisor
+
+p1_sysret_return_trampoline:
+    mov rbx, [rel p1_saved_user_callee + 0*8]
+    mov rbp, [rel p1_saved_user_callee + 1*8]
+    mov r12, [rel p1_saved_user_callee + 2*8]
+    mov r13, [rel p1_saved_user_callee + 3*8]
+    mov r14, [rel p1_saved_user_callee + 4*8]
+    mov r15, [rel p1_saved_user_callee + 5*8]
+    mov rcx, [rel p1_saved_user_rcx]
+    mov r11, 0x002
+    xor edx, edx
+    xor esi, esi
+    xor edi, edi
+    xor r8d, r8d
+    xor r9d, r9d
+    xor r10d, r10d
+    mov rax, [rel p1_client_root]
+    mov cr3, rax
+    xor eax, eax
+    mov rsp, [rel p1_saved_user_rsp]
+    o64 sysret
+
+p1_pf_entry:
+    mov [rel p1_pf_scratch_rax], rax
+    mov rax, cr3
+    mov [rel p1_saved_incoming_cr3], rax
+    mov rax, cr2
+    mov [rel p1_saved_fault_cr2], rax
+    mov rax, [rel p1_supervisor_root]
+    mov cr3, rax
+    mov rax, [rel p1_pf_scratch_rax]
+    jmp p1_pf_dispatch_supervisor
+%endif
     times PAGE_SIZE - ($-$$) db 0xcc
 
 extern governed_gdt, governed_tss, governed_idt
@@ -369,3 +474,6 @@ p1_aperture_selftest:
 .release_failed:
     call p1_aperture_unmap
     jmp p1_reject
+%ifdef KOZO_PHASE1_LIFECYCLE
+%include "kernel/arch/x86_64/p1c_supervisor.inc"
+%endif
