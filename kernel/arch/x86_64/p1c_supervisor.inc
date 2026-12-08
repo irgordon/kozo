@@ -45,6 +45,12 @@ p1_copyout_count:   resq 1
 p1_req_shadow:      resq 4   ; op, seq, operand, reserved
 p1_resp_shadow:     resq 4   ; status, seq, value, reserved
 p1_odin_out_val:    resq 1
+%ifdef P1C_POST_ODIN_DOWNGRADE
+p1_injected_before: resq 1
+p1_injected_after:  resq 1
+p1_response_before: resq 4
+p1_injected:        resq 1
+%endif
 p1_term_kind:       resq 1   ; 0=EXITED, 1=FAULTED, 2=CONTROL_DONE
 p1_term_code:       resq 1
 p1_term_vec:        resq 1
@@ -352,6 +358,51 @@ p1c_zero_shadows:
     mov [rel p1_odin_out_val], rax
     ret
 
+; esi=1 requires writable leaf. Return the freshly walked exchange PA
+; in RAX, or zero on any root, chain, permission, or owner mismatch.
+p1c_walk_exchange:
+    mov r11d, esi
+    lea rdi, [rel p1_client_pml4]
+    call physical_for_kernel_virtual
+    cmp rax, [rel p1_client_root]
+    jne .reject
+%macro p1c_chain_entry 3
+    lea rdi, [rel %3]
+    call physical_for_kernel_virtual
+    or rax, P1_USER
+    mov rdx, [rel %1 + %2*8]
+    and rdx, ~0x60
+    cmp rdx, rax
+    jne p1c_walk_exchange.reject
+%endmacro
+    p1c_chain_entry p1_client_pml4, 128, p1_user_pdpt
+    p1c_chain_entry p1_user_pdpt, 0, p1_user_pd
+    p1c_chain_entry p1_user_pd, 0, p1_user_pt
+    mov rdx, [rel p1_user_pt + 2*8]
+    mov rax, PTE_ADDRESS_MASK
+    mov rcx, rdx
+    and rcx, rax
+    test rcx, rcx
+    jz .reject
+    cmp rcx, [rel p1_pa_exch]
+    jne .reject
+    mov r8, PTE_ADDRESS_MASK | 0x60 | PTE_WRITABLE
+    not r8
+    and rdx, r8
+    mov rax, PTE_PRESENT | PTE_USER | PTE_NX
+    cmp rdx, rax
+    jne .reject
+    test r11d, r11d
+    jz .ok
+    test qword [rel p1_user_pt + 2*8], PTE_WRITABLE
+    jz .reject
+.ok:
+    mov rax, rcx
+    ret
+.reject:
+    xor eax, eax
+    ret
+
 ; --- Read-only witness capture at 0xffffffff803fe008 (rdi = trigger 0..2) ---
 ; Returns eax = 0 on success, 1 on failure.
 p1c_capture_witness:
@@ -448,14 +499,11 @@ p1_service_dispatch_and_copyout:
     cmp [rel p1_grant_gen], r14
     jne .revoked
 
-    ; 2. Verify client exchange leaf span/owner (masking hardware A|D bits 0x60)
-    mov rax, [rel p1_user_pt + 2*8]
-    and rax, ~0x60
-    mov rdx, [rel p1_pa_exch]
-    or rdx, P1_USER
-    bts rdx, 63
-    cmp rax, rdx
-    jne .fatal
+    ; Validate the owned exchange span before admitting the request.
+    xor esi, esi
+    call p1c_walk_exchange
+    test rax, rax
+    jz .fatal
 
     ; 3. Fail-closed ADR 0033 per-call operand allowlist
     cmp qword [rel p1_req_shadow + 24], 0
@@ -510,6 +558,39 @@ p1_service_dispatch_and_copyout:
     jnz .fatal
 
     inc qword [rel p1_odin_calls]
+%ifdef P1C_POST_ODIN_DOWNGRADE
+    cmp qword [rel p1_grant_calls], 0
+    jne .fatal
+    ; Capture the untouched response bytes, then revoke write permission
+    ; at the exact callback seam before the fresh client-root walk.
+    mov rdi, [rel p1_pa_exch]
+    call p1_aperture_map_ro
+    test eax, eax
+    jnz .fatal
+    mov rdx, P1C_EXCH_RESP_VA
+    lea r9, [rel p1_response_before]
+%assign p1c_offset 0
+%rep 4
+    mov rax, [rdx + p1c_offset]
+    mov [r9 + p1c_offset], rax
+%assign p1c_offset p1c_offset+8
+%endrep
+    call p1_aperture_unmap
+    test eax, eax
+    jnz .fatal
+    mov rax, [rel p1_user_pt + 2*8]
+    mov [rel p1_injected_before], rax
+    and rax, ~PTE_WRITABLE
+    mov [rel p1_user_pt + 2*8], rax
+    mov [rel p1_injected_after], rax
+    mov qword [rel p1_injected], 1
+%endif
+    ; A mutation after Odin may not redirect or downgrade copy-out.
+    mov esi, 1
+    call p1c_walk_exchange
+    test rax, rax
+    jz .fatal
+    mov r9, rax
     mov r15, [rel p1_odin_out_val]
     mov qword [rel p1_resp_shadow + 0], 0
     mov rax, [rel p1_req_shadow + 8]
@@ -518,7 +599,7 @@ p1_service_dispatch_and_copyout:
     mov qword [rel p1_resp_shadow + 24], 0
 
     ; 5. Copy out 32-byte response to PA_exch + 0x080 via PT[510] RW
-    mov rdi, [rel p1_pa_exch]
+    mov rdi, r9
     call p1_aperture_map_rw
     test eax, eax
     jnz .fatal
@@ -1043,7 +1124,17 @@ p1_syscall_dispatch_supervisor:
     jnz p1c_abort_from_window
 
 .copyin_req:
-    mov rdi, [rel p1_pa_exch]
+    cmp qword [rel p1_grant_state], 1
+    jne p1c_abort_from_window
+    cmp qword [rel p1_grant_owner], P1C_OWNER
+    jne p1c_abort_from_window
+    cmp qword [rel p1_grant_gen], 1
+    jne p1c_abort_from_window
+    xor esi, esi
+    call p1c_walk_exchange
+    test rax, rax
+    jz p1c_abort_from_window
+    mov rdi, rax
     call p1_aperture_map_ro
     test eax, eax
     jnz p1c_abort_from_window

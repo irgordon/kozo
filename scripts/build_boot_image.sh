@@ -94,6 +94,7 @@ build_kernel_objects() {
         exit_after_call1)      paging_options+=(-DKOZO_PHASE1_LIFECYCLE -DP1C_SEED=0x10203040 -DP1C_SALT=0x10003 -DP1C_MODE=1 -DP1C_NEG=0) ;;
         fault_after_call1)     paging_options+=(-DKOZO_PHASE1_LIFECYCLE -DP1C_SEED=0x10203040 -DP1C_SALT=0x10003 -DP1C_MODE=2 -DP1C_NEG=0) ;;
         neg_allowlist_control) paging_options+=(-DKOZO_PHASE1_LIFECYCLE -DP1C_SEED=0x10203040 -DP1C_SALT=0x10003 -DP1C_MODE=0 -DP1C_NEG=1) ;;
+        post_odin_downgrade)   paging_options+=(-DKOZO_PHASE1_LIFECYCLE -DP1C_SEED=0x10203040 -DP1C_SALT=0x10003 -DP1C_MODE=0 -DP1C_NEG=0 -DP1C_POST_ODIN_DOWNGRADE) ;;
         *) fail "Unknown Phase 1 lifecycle case" ;;
       esac
       odin_options+=(-define:KOZO_PHASE1_LIFECYCLE=true)

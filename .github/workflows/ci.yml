@@ -226,6 +226,17 @@ jobs:
           out="$RUNNER_TEMP/phase1-layer-c"
           python3 tests/run_phase1_layer_c.py --output "$out" --profile 8.2.2
 
+      - name: Reject post-Odin exchange downgrade
+        run: |
+          out="$RUNNER_TEMP/phase1-post-odin-walk"
+          python3 tests/run_phase1_post_odin_downgrade.py --output "$out" --profile 8.2.2
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phase1-post-odin-walk-control
+          path: ${{ runner.temp }}/phase1-post-odin-walk/
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v7
         with:
           name: phase1-layer-c-observation
