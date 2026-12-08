@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.4.1
+
+* ADR 0033 Phase 1 observation work is isolated on
+  `mothra/adr0033-phase1-observation`. The linked Rust client and page-table
+  fixture are not in main or the published v1.4.0 runtime. No client launch
+  or lifecycle qualification is claimed.
+
 ## Application documentation entry points
 
 * Aligned the README and wiki release pointers with published v1.4.0 and
