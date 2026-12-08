@@ -110,7 +110,70 @@ user-page pins and its 54-marker boot. No layer is qualified by this plan.
 | B then A | Reordering only the external images changes execution order without changing kernel bytes. |
 | Malformed then valid | Reject W+X or an out-of-segment entry after partial admission; roll back every frame, mapping and grant; launch the valid image. |
 | Post-Odin mapping mutation | Remove or downgrade the exchange PTE between copy-in and copy-out; a fresh client-root walk rejects before any response store. |
-| Fault then relaunch | A faults at a registered user site; full teardown precedes B's successful launch in the same boot. |
+| Fault then relaunch | A terminates on a descriptor-scoped CPL3 guard-read fault; full teardown precedes B's successful launch in the same boot. |
+
+### Gate 3 authority
+
+The target is two distinct external **native** images in the bounded Gate 2
+profile. Admit before minting a generation. A failed admission creates no
+owner and consumes no generation. Launch by IRETQ to the admitted entry
+with RSP=0x400000014ff0. First verify a dedicated supervisor-only transition
+mapping and prove the aperture VA absent in the application root while the
+supervisor root has PT[510] populated.
+
+Retain each exact half-open RX segment interval and its expected page frames.
+Do not replace disjoint intervals with a single min/max range. For service
+return require canonical RCX inside one interval and a fresh walk to its
+expected user RX PFN. RCX has no eight-byte alignment requirement. RSP must
+be eight-byte aligned in [0x400000014000, 0x400000014ff8] so a complete
+return-address read fits. At PT[18], walk the full exchange span before
+copy-in and again after Odin, before the first response store. Bind both
+walks to the same active (owner, generation, root, exchange frame); check
+effective P/U/NX and write permission for copy-out.
+
+A guard fault authorizes **termination only**, never resumption or instruction
+recovery. Validate the active identity and incoming root, the actual CPL3
+hardware frame (CS=0x23, SS=0x1b, EC=0x04), and canonical RIP in an admitted
+RX interval with a fresh matching RX PFN walk. CR2 must fall in a designated
+non-present guard, PT[19] or PT[21] (0x400000013000 or 0x400000015000 plus
+an offset below 4096). Any other fault is outside this continuation.
+The guest does not register a payload fault RIP. The host independently
+checks the exact load site and target from the A_fault artifact. Restore
+the governed root, revoke the grant and reclaim the incarnation without
+returning to the faulting instruction.
+
+### Gate 3 evidence
+
+Use one kernel hash for A/B, B/A, A_fault/B and bad-ELF/B. A and B must
+differ in module bytes, entry, segment layout, return site, service behavior
+and exit result. Successful admissions allocate frames in program-header
+and then virtual-page order. Reuse physical frames, not permission labels:
+pool[0] can be RX for A and RO for B. Verify the actual live mapping against
+that prediction; an allocation mask alone is not a PFN observation.
+
+Emit only contiguous, LF-terminated `KOZO_P2G3_*` records between the
+post-timer scrub and the first capability dispatch. Use Gate 2 encodings.
+In wire order, the record fields are:
+
+| Record | Fields |
+|---|---|
+| ROLLBACK | Gate 2 rollback fields followed by gen_minted=0; grant_state is NONE before any launch or REVOKED after an earlier termination. |
+| LAUNCH | slot gen owner digest phdrs rx_intervals image_frames runtime_frames alloc_mask root_pa entry init_rsp exch_pa transition_ok app_aperture_absent grant_state |
+| STALE_DENY | active_slot active_gen probe_owner probe_gen decision odin_before odin_after copyout_before copyout_after resp_fnv_before resp_fnv_after active_grant_state |
+| SVC | slot gen call_idx op req_val resp_val pre_walk_ok post_walk_ok ret_rip ret_rsp odin_calls copyout_stores |
+| TERM | slot gen kind result term_rip term_rsp pf_ec pf_cr2 cr3_restored grant_state |
+| RECLAIM | slot gen reclaimed_frames rx_intervals_after alloc_mask_after user_leaves_or scrub_qwords scrub_or aperture_pte grant_state |
+| SUMMARY | handoff modules launched rolled_back exited faulted gens_minted stale_denials odin_calls copyout_stores legacy_user_ok alloc_mask user_leaves_or arena_qwords arena_or staging_qwords staging_or aperture_pte limine_ptrs_zero final_grant_state |
+
+For each launch require LAUNCH, genuine SVC record(s), TERM, then RECLAIM,
+before the next LAUNCH. Only generation 2 inserts STALE_DENY immediately
+before its first genuine SVC. Probe through the live pre-write gate with
+generation 1's retired identity. Both cumulative counters and the physical
+response slice must stay unchanged; generation 2 must remain ACTIVE and
+then complete its own service. On bad-ELF/B, ROLLBACK precedes B's generation
+1 LAUNCH, with no STALE_DENY. SUMMARY follows all slots. Compare all 3584
+arena qwords independently by QMP and verify all 8192 staging qwords clear.
+These are proposed execution gates, not Gate 3 receipts.
 
 Retain full guest and host readbacks: exact kernel and image digests, admitted
 descriptor, page-table walks, allocation/rollback records, supervisor-gate
