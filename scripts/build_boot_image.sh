@@ -88,7 +88,11 @@ build_kernel_objects() {
     assembly_options=(-DKOZO_P2G1)
     case "$KOZO_PHASE2_CONTROL" in
       HANDOFF) ;;
-      ADMISSION) paging_options+=(-DKOZO_P2G2); odin_options+=(-define:KOZO_P2G2=true) ;;
+      ADMISSION|EXECUTION)
+        paging_options+=(-DKOZO_P2G2); odin_options+=(-define:KOZO_P2G2=true)
+        if [[ "$KOZO_PHASE2_CONTROL" == EXECUTION ]]; then
+          paging_options+=(-DKOZO_P2G3); odin_options+=(-define:KOZO_P2G3=true)
+        fi ;;
       *) fail "Unknown Phase 2 selector" ;;
     esac
   fi
@@ -178,7 +182,11 @@ build_kernel_objects() {
   # NASM records its source argument verbatim in the ELF symbol table.
   (
     cd "$ROOT"
-    nasm -f elf64 kernel/arch/x86_64/boot.asm -o "$WORK_DIR/boot.o"
+    if [[ "${KOZO_PHASE2_CONTROL:-}" == EXECUTION ]]; then
+      nasm -DKOZO_P2G3 -f elf64 kernel/arch/x86_64/boot.asm -o "$WORK_DIR/boot.o"
+    else
+      nasm -f elf64 kernel/arch/x86_64/boot.asm -o "$WORK_DIR/boot.o"
+    fi
     nasm "${paging_options[@]}" -f elf64 kernel/arch/x86_64/paging.asm -o "$WORK_DIR/paging.o"
     nasm "${assembly_options[@]}" -f elf64 kernel/arch/x86_64/privilege_transition.asm -o "$WORK_DIR/privilege_transition.o"
     nasm -f elf64 kernel/arch/x86_64/syscall.asm -o "$WORK_DIR/syscall.o"
@@ -254,7 +262,11 @@ package_module_orders() {
 package_admission_pairs() {
   local dir="${KOZO_PHASE2_IMAGES:?}" pair lhs rhs
   local cases=(pos_and_hdr wx_and_overlap entry_and_valid budget_reclaim)
-  if [[ "${KOZO_PHASE2_INPUT_SET:-admission}" == external ]]; then
+  local prefix=p2_g2
+  if [[ "${KOZO_PHASE2_CONTROL:-}" == EXECUTION ]]; then
+    prefix=p2_g3
+    cases=(ab_reuse ba_reuse fault_then_relaunch rollback_then_launch)
+  elif [[ "${KOZO_PHASE2_INPUT_SET:-admission}" == external ]]; then
     cases=(ab_reuse ba_reuse fault_then_relaunch rollback_then_launch)
   elif [[ "${KOZO_PHASE2_INPUT_SET:-admission}" != admission ]]; then
     fail "Unknown Gate 2 module pair set"
@@ -276,12 +288,12 @@ package_admission_pairs() {
     printf '    module_path: boot():/boot/kozo/%s.elf\n' a b >> "$IMAGE_ROOT/boot/limine/limine.conf"
     create_bootable_iso
     install_limine_bootloader
-    cp "$BOOT_ISO" "$BOOT_IMAGE_DIR/p2_g2_$pair.iso"
+    cp "$BOOT_ISO" "$BOOT_IMAGE_DIR/${prefix}_$pair.iso"
   done
   stage_limine_config
   create_bootable_iso
   install_limine_bootloader
-  cp "$BOOT_ISO" "$BOOT_IMAGE_DIR/p2_g2_missing.iso"
+  cp "$BOOT_ISO" "$BOOT_IMAGE_DIR/${prefix}_missing.iso"
 }
 
 detect_iso_tooling() {
@@ -593,7 +605,7 @@ if [[ -z "$BLOCKER_CATEGORY" ]]; then
   stage_limine_artifacts
   if [[ "${KOZO_PHASE2_CONTROL:-}" == HANDOFF ]]; then
     package_module_orders
-  elif [[ "${KOZO_PHASE2_CONTROL:-}" == ADMISSION ]]; then
+  elif [[ "${KOZO_PHASE2_CONTROL:-}" == ADMISSION || "${KOZO_PHASE2_CONTROL:-}" == EXECUTION ]]; then
     package_admission_pairs
   else
     create_bootable_iso

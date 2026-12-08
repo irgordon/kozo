@@ -624,3 +624,9 @@ runtime_serial_write_ring3_probe_marker:
 runtime_serial_write_ring0_return_marker:
     WRITE_COM1_MARKER ring0_return_ok_marker, ring0_return_ok_marker_end
     ret
+
+%ifdef KOZO_P2G3
+    times 0x7000-($-$$) db 0xcc
+section .text.p2_transition_text progbits alloc exec nowrite align=4096
+%include "kernel/arch/x86_64/g3_transition.inc"
+%endif

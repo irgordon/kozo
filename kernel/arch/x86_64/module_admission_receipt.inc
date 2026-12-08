@@ -104,11 +104,18 @@ p2_check_guards:
 p2_emit_slot:
     cmp qword [r15],0
     jne .rollback
+%ifdef KOZO_P2G3
+    jmp g3_reclaim_record
+%endif
     p2_text 'KOZO_P2G2_ADMIT slot='
     inc qword [rel p2_admitted]
     jmp .common
 .rollback:
+%ifdef KOZO_P2G3
+    p2_text 'KOZO_P2G3_ROLLBACK slot='
+%else
     p2_text 'KOZO_P2G2_ROLLBACK slot='
+%endif
     inc qword [rel p2_rejected]
 .common:
     mov eax,ebx
@@ -196,7 +203,17 @@ p2_emit_slot:
     p2_text ' aperture_pte='
     mov rax,[rel governed_kernel_pt+510*8]
     call p2_hex_min
+%ifdef KOZO_P2G3
+    cmp qword [rel g3_gen],0
+    jne .prior
+    p2_text ' executed=0 grant_state=NONE gen_minted=0'
+    jmp .end
+.prior:
+    p2_text ' executed=0 grant_state=REVOKED gen_minted=0'
+.end:
+%else
     p2_text ' executed=0 grant_state=NONE'
+%endif
     mov al,10
     jmp p2_char
 
@@ -229,6 +246,10 @@ p2_summary:
     or rax,[rel p2_sources+8]
     or rax,[rel p2_module_request+40]
     jnz .fail
+%ifdef KOZO_P2G3
+    pop r12
+    jmp g3_summary
+%endif
     p2_text 'KOZO_P2G2_SUMMARY handoff='
     lea rsi,[rel p2_reasons]
     mov rax,[rel p2_status]

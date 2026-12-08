@@ -173,7 +173,18 @@ response slice must stay unchanged; generation 2 must remain ACTIVE and
 then complete its own service. On bad-ELF/B, ROLLBACK precedes B's generation
 1 LAUNCH, with no STALE_DENY. SUMMARY follows all slots. Compare all 3584
 arena qwords independently by QMP and verify all 8192 staging qwords clear.
-These are proposed execution gates, not Gate 3 receipts.
+The `EXECUTION` observation selector uses an isolated supervisor transition
+subtree, with a single RX trampoline page at kernel PT[7]. The GDT, IDT and
+TSS are supervisor RO+NX in the application root; transition scratch and
+stacks are supervisor RW+NX. PT[510] and the xAPIC leaf remain absent.
+The launch and return paths keep IF clear (this masks ordinary IRQs, not
+NMIs or synchronous faults), require PCIDE and PGE clear, and sanitize
+SYSRET flags to the saved arithmetic bits plus architectural bit 1.
+Only a recognized guard read can terminate an incarnation via the fault
+continuation. Unexpected GP/DF during the window takes a fail-closed path.
+The observation checks restoration of RSP0, syscall MSRs, the temporary IDT
+gates and Ring 0 selectors. These gates do not establish general interrupt
+handling, preemptible applications, or containment of arbitrary native code.
 
 Retain full guest and host readbacks: exact kernel and image digests, admitted
 descriptor, page-table walks, allocation/rollback records, supervisor-gate

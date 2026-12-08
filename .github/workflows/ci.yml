@@ -232,6 +232,19 @@ jobs:
       - name: Qualify non-executing ELF admission and rollback
         run: python3 -O tests/run_phase2_admission.py --output "$RUNNER_TEMP/phase2-admission" --profile 8.2.2
 
+      - name: Qualify sequential external image execution
+        run: python3 -O tests/run_phase2_execution.py --output "$RUNNER_TEMP/phase2-execution" --profile 8.2.2
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phase2-module-execution
+          path: |
+            ${{ runner.temp }}/phase2-execution/modules/
+            ${{ runner.temp }}/phase2-execution/boot_image/p2_g3_*.iso
+            ${{ runner.temp }}/phase2-execution/*.serial.log
+            ${{ runner.temp }}/phase2-execution/receipt.json
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v7
         with:
           name: phase2-module-admission

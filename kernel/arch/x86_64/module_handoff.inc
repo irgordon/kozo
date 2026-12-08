@@ -188,6 +188,10 @@ p2_report:
     or rax,[rel p2_sources+8]
     or rax,[rel p2_module_request+40]
     jnz .fail
+%ifdef KOZO_P2G3
+    call g3_snapshot
+%endif
+%ifndef KOZO_P2G3
     p2_text 'KOZO_P2G1_HANDOFF status='
     mov r10,[rel p2_status]
     lea rsi,[rel p2_reasons]
@@ -217,12 +221,14 @@ p2_report:
     p2_text ' limine_ptrs_zero=1'
     mov al,10
     call p2_char
+%endif
     xor r12d,r12d
     cmp qword [rel p2_status],0
     je .slot
     p2_zeros p2_stage,0,8192
     jmp .isolation
 .slot:
+%ifndef KOZO_P2G3
     p2_text 'KOZO_P2G1_SLOT slot='
     mov rax,r12
     call p2_decimal
@@ -231,6 +237,7 @@ p2_report:
     mov rax,[rdi+r12*8]
     call p2_decimal
     p2_text ' digest=0x'
+%endif
     lea rdi,[rel p2_lengths]
     mov rcx,[rdi+r12*8]
     imul rax,r12,SLOT_BYTES
@@ -248,6 +255,7 @@ p2_report:
     lea rsi,[rel p2_digests]
     mov [rsi+r12*8],r9
 %endif
+%ifndef KOZO_P2G3
     mov ecx,16
 .hex:
     rol r9,4
@@ -263,12 +271,17 @@ p2_report:
     mov al,10
     call p2_char
     inc r12d
+%else
+    inc r12d
+%endif
     cmp r12d,2
     jne .slot
 .isolation:
+%ifndef KOZO_P2G3
     p2_text 'KOZO_P2G1_ISOLATION legacy_user_ok=1 module_user_leaf_count=0 staging_nx_sup_ok=1 app_root_created=0 grant_state=NONE'
     mov al,10
     call p2_char
+%endif
 %ifdef KOZO_P2G2
     cmp qword [rel p2_status],0
     jne .stage_scrub
@@ -292,9 +305,11 @@ p2_report:
 %ifdef KOZO_P2G2
     call p2_summary
 %endif
+%ifndef KOZO_P2G3
     p2_text 'KOZO_P2G1_SCRUB staging_qwords=8192 staging_or=0x0 limine_ptrs_zero=1'
     mov al,10
     call p2_char
+%endif
     xor eax,eax
     pop r12
     ret

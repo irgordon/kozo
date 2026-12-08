@@ -17,8 +17,6 @@ from tests.run_phase2_admission import payload as gate2_payload
 
 def build(out):
     out.mkdir(parents=True, exist_ok=True)
-    specs = {}
-    manifest = {}
     for name in ('A', 'A_fault', 'B'):
         b, fault = name == 'B', name == 'A_fault'
         # Explicit PHDRs place B's RO page first in allocation order.
@@ -40,7 +38,16 @@ def build(out):
             subprocess.run(['lld', '-flavor', 'gnu', '-m', 'elf_x86_64', '--build-id=none',
                             '-z', 'max-page-size=4096', '-T', 'layout.ld', '-o', path.resolve(),
                             'client.o'], cwd=wd, check=True)
-        data = path.read_bytes()
+    (out/'bad_entry_rw.elf').write_bytes(gate2_payload('rb_bad_entry_rw'))
+    return inspect_payloads(out)
+
+
+def inspect_payloads(out):
+    """Read exact artifact bytes and linked symbols, including during cross-host replay."""
+    specs, manifest = {}, {}
+    for name in ('A', 'A_fault', 'B'):
+        b, fault = name=='B', name=='A_fault'
+        data=(out/f'payload_{name.lower()}.elf').read_bytes()
         syms = {s['name']: s['value'] for s in read_symbols(read_sections(data))}
         entry, segs, pages = image_spec(data)
         if entry != BASE+(0x1040 if b else 0) or len(pages) != (3 if b else 1):
@@ -61,12 +68,18 @@ def build(out):
                               frames=len(pages), result=hex(specs[name].result),
                               calls=[dict(op=c.op,request=hex(c.request),response=hex(c.response),
                                           ret_rip=hex(c.syscall_va+2),ret_rsp=hex(c.rsp)) for c in calls])
-    bad = gate2_payload('rb_bad_entry_rw')
-    (out/'bad_entry_rw.elf').write_bytes(bad)
+    bad = (out/'bad_entry_rw.elf').read_bytes()
+    if bad != gate2_payload('rb_bad_entry_rw'):
+        raise ValueError('unexpected rollback input')
     specs['bad_elf'] = Payload(bad,(),0,0,0)
     manifest['bad_elf'] = dict(sha256=hashlib.sha256(bad).hexdigest(), expected='REJECT_BAD_ENTRY')
     verify_payloads(specs)
-    (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+    manifest_path=out/'manifest.json'
+    if manifest_path.exists():
+        if json.loads(manifest_path.read_text())!=manifest:
+            raise ValueError('external payload manifest mismatch')
+    else:
+        manifest_path.write_text(json.dumps(manifest,indent=2)+'\n')
     return specs
 
 

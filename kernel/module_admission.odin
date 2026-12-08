@@ -9,6 +9,16 @@ when #config(KOZO_P2G2, false) {
 		Admit, Magic, Ident, Type, Machine, Table, Unsupported, Flags, Align,
 		File_Span, File_Too_Large, VA_Span, Overlap, Budget, Entry,
 	}
+	when #config(KOZO_P2G3,false) {
+		foreign {
+			g3_record_rx :: proc "c" (lo, hi, frame: u64) ---
+		}
+		@(export)
+		g3_service :: proc "c" (op, operand: u64) -> u64 {
+			if op==1 { return (operand ~ 0x10003)+0x100 }
+			return (operand ~ 0x10003)+0x200
+		}
+	}
 	foreign {
 		p2_install_page :: proc "c" (frame, leaf, flags, skip: u64, src: rawptr, n: u64) ---
 		p2_walk_entry :: proc "c" (entry, expected_frame: u64) -> u64 ---
@@ -54,6 +64,9 @@ when #config(KOZO_P2G2, false) {
 			if filesz > memsz { return .File_Too_Large }
 			if va < G2_BASE || va >= G2_LIMIT || memsz == 0 || memsz > G2_LIMIT-va { return .VA_Span }
 			end := va+memsz
+			when #config(KOZO_P2G3,false) {
+				if flags==5 { g3_record_rx(va,end,frames) }
+			}
 			if flags == 5 && va <= entry && entry < end { entry_in_text = true }
 			for page := va & ~(G2_PAGE-1); page < end; page += G2_PAGE {
 				leaf := (page-G2_BASE)/G2_PAGE

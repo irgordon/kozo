@@ -153,6 +153,10 @@ p2_install_page:
     jne p2_invariant_failure
     or rbx,2
 .install:
+%ifdef KOZO_P2G3
+    lea r10,[rel g3_expected_pt]
+    mov [r10+r12*8],rbx
+%endif
     bts [rel p2_occupied],r12
     lea r10,[rel p2_user_pt]
     mov [r10+r12*8],rbx
@@ -234,6 +238,9 @@ p2_admission_pair:
     cmp qword [r15],0
     jne .reclaim
     call p2_check_guards
+%ifdef KOZO_P2G3
+    call g3_launch
+%endif
 .reclaim:
     lea rdi,[rel p2_user_pt]
     xor eax,eax
@@ -283,6 +290,9 @@ p2_admission_pair:
     cmp qword [rel governed_kernel_pt+510*8],0
     jne p2_invariant_failure
     p2_zeros p2_user_pt,0,512
+%ifdef KOZO_P2G3
+    call g3_clear_descriptor
+%endif
     call p2_emit_slot
     add r15,27*8
     inc ebx
@@ -298,3 +308,6 @@ p2_admission_pair:
     jmp p2_invariant_failure
 
 %include "kernel/arch/x86_64/module_admission_receipt.inc"
+%ifdef KOZO_P2G3
+%include "kernel/arch/x86_64/module_execution.inc"
+%endif

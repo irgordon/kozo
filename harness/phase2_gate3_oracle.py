@@ -105,11 +105,12 @@ def verify_payloads(payloads):
 def expected(case, payloads, root, arena, owners, response_slice_len, live_pt_snapshots):
     """Supply root/arena from ELF+QMP, live PT snapshots from QMP, and an independent owner sequence."""
     verify_payloads(payloads)
-    require(case in PAIRS and root > 0 and arena > 0 and not arena<=root<arena+7*PAGE
+    require((case in PAIRS or case=='missing') and root > 0 and arena > 0 and not arena<=root<arena+7*PAGE
             and not ((root|arena)&4095),'case or PA')
     require(0 < response_slice_len <= PAGE and len(owners)==len(set(owners)) and all(owners),'identity')
     gen=calls=rolled=exited=faulted=denied=0
-    for slot,name in enumerate(PAIRS[case]):
+    names=PAIRS.get(case,())
+    for slot,name in enumerate(names):
         p=payloads[name]
         entry,segs,pages=image_spec(p.image)
         rx=[s for s in segs if s.flags==5]
@@ -161,7 +162,7 @@ def expected(case, payloads, root, arena, owners, response_slice_len, live_pt_sn
         yield record('RECLAIM',slot=slot,gen=gen,reclaimed_frames=frames,rx_intervals_after=0,
                      alloc_mask_after='0x00',user_leaves_or='0x0',scrub_qwords=512*frames,
                      scrub_or='0x0',aperture_pte='0x0',grant_state='REVOKED')
-    yield record('SUMMARY',handoff='OK',modules=2,launched=gen,rolled_back=rolled,exited=exited,
+    yield record('SUMMARY',handoff='OK' if names else 'REJECT_NO_RESPONSE',modules=len(names),launched=gen,rolled_back=rolled,exited=exited,
                  faulted=faulted,gens_minted=gen,stale_denials=denied,odin_calls=calls,copyout_stores=calls,
                  legacy_user_ok=1,alloc_mask='0x00',user_leaves_or='0x0',arena_qwords=3584,arena_or='0x0',
                  staging_qwords=8192,staging_or='0x0',aperture_pte='0x0',limine_ptrs_zero=1,
@@ -180,7 +181,7 @@ def verify_boot(serial, physical_pool, *inputs):
 
 
 def verify_media(kernels, isos):
-    require(set(kernels)==set(isos)==set(PAIRS),'incomplete ISO matrix')
+    require(set(kernels)==set(isos) and set(kernels) in (set(PAIRS),set(PAIRS)|{'missing'}),'incomplete ISO matrix')
     kernel_hashes={hashlib.sha256(b).hexdigest() for b in kernels.values() if b}
     iso_hashes={hashlib.sha256(b).hexdigest() for b in isos.values() if b}
-    require(all(kernels.values()) and len(kernel_hashes)==1 and len(iso_hashes)==len(PAIRS),'media identity')
+    require(all(kernels.values()) and len(kernel_hashes)==1 and len(iso_hashes)==len(isos),'media identity')
