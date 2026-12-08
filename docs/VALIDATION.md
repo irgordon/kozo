@@ -583,3 +583,21 @@ classifies whether failure occurred before, during, or between the two
 sessions. Linux runtime acceptance still requires 67 checks, zero failures,
 QEMU pass, blocker none, two completed sessions, and
 `KOZO_RUNTIME_RETURN_OK` last.
+
+## Phase 2 selector qualification
+
+The [ADR 0034 receipts](adr/0034-two-images-one-kernel.md#qualification-receipts)
+are separate from the 67 default checks. Each gate uses one observation
+kernel across its own ISO set. Build and run on hosted QEMU 8.2.2, then
+replay those same ISOs on QEMU 11.1.2; do not substitute a local rebuild.
+
+| Selector | Runner (under `tests/`) | Required evidence |
+| --- | --- | --- |
+| `HANDOFF` | `run_phase2_handoff.py` | A/B and B/A swap module lengths and hashes. Missing, wrong-count, empty and oversized inputs stage no bytes. |
+| `ADMISSION` | `run_phase2_admission.py` | Five ISOs test admission without execution, partial-load rollback, frame reuse and missing handoff. QMP must read zero across all seven frames. |
+| `EXECUTION` | `run_phase2_execution.py` | Five ISOs: A/B, B/A, fault then B, rollback then B, missing handoff. Check the live mappings and generation order, then read all 3,584 physical arena qwords at halt through QMP. |
+
+Run the oracle tests under both `python3 -m unittest` and
+`python3 -O -m unittest`. Independently verify the unset hosted default
+ELF SHA-256 (`3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97`)
+and its 4,096-byte `.user_probe_code` (`f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23`).

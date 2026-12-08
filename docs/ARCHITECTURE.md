@@ -103,19 +103,21 @@ The presence of Rust userspace code does not imply general userspace execution s
 
 ## Fixed code versus application lifetime
 
-Today the bounded Rust program is linked into the kernel image and entered
-at registered CPL3 sites; it is not an independently loadable executable.
-A future supported Phase 1 client must retain state across service calls
-and release its authority on both exit and fault. Phase 2 must demonstrate
-independent launch without relinking the kernel.
+The Phase 1 Rust client is linked into the observation kernel. In contrast,
+[ADR 0034](adr/0034-two-images-one-kernel.md) supplies two external native
+ELF64 images as Limine modules. Before switching CR3, the boot path checks
+both descriptors and copies the bytes into two bounded supervisor buffers.
+The governed root needs neither the bootloader's pointers nor a full-RAM
+direct map (HHDM).
 
-The Odin supervisor remains the authority for address spaces, mappings,
-opaque handle grants and revocation. Rust clients and services operate
-only with granted authority. A later ADR must assign loading and lifetime
-orchestration across that boundary: image admission, creation of an address
-space, startup state, event delivery, and reclamation of every resource
-on exit, fault or failed launch. No loader, event protocol or process API
-is selected here. See the [forward phase gates](PHASEMAP.md#forward-application-phases).
+Ring 0 admits each image into `p2_client_pml4`. Its supervisor subtree maps
+only the transition code, descriptor pages, stacks and scratch space; it
+does not map the supervisor copy aperture at PT[510]. Ring 0 owns the
+frames and grants; Odin evaluates admitted service requests. After exit
+or a recognized guard fault, Ring 0 revokes the grant and clears the
+frames before launching the next image. Either order uses the same kernel.
+This selector does not change v1.4.2 default boot, load images from a VFS,
+link them dynamically, or provide a Linux personality.
 
 # 7. Python Harness and Validation Layer
 

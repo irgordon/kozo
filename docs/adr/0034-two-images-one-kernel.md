@@ -2,9 +2,10 @@
 
 ## Status
 
-Proposed. This record defines Phase 2 exit evidence; it does not assert that
-KOZO currently loads external applications or alter ADR 0033's accepted
-selector-gated scope.
+Accepted (2026-12-08). Phase 2 qualifies the selector-gated admission,
+isolation and sequential reuse of two external native ELF64 images within
+the profile below. Either order runs under one kernel hash. The published
+v1.4.2 default boot and ADR 0033's scope are unchanged.
 
 ## Context
 
@@ -15,11 +16,11 @@ that same page does not prove external image admission or general resource
 reuse. The [phase map](../PHASEMAP.md#forward-application-phases) requires two
 independent program images before either native GUI or Linux ABI work.
 
-## Proposed decision
+## Decision
 
 Supply bounded, read-only user image bytes as boot inputs, with no client
-bytes linked into the qualifying kernel ELF. A Limine module is a candidate
-transport, not yet a chosen application format or authority source. The same
+fixture bytes linked into the qualifying kernel ELF. Limine modules deliver
+the images; the bootloader does not grant execution authority. The same
 kernel SHA-256 must boot two distinct payloads in either order and a
 malformed payload without recompilation or relinking.
 
@@ -30,8 +31,8 @@ An invalid later segment or entry must undo all earlier allocations and
 mappings, zero reserved frames, leave no live grant, and permit a valid
 subsequent launch. The admitted descriptor, not a compiled-in client RIP,
 must govern returns, stack bounds, and the owner's memory and service rights.
-Image transport and Rust/Odin lifetime orchestration require a separate
-implementation decision before this proposal can become accepted.
+The Ring 0 loader owns admission and frame lifetime. Only an admitted,
+active incarnation may reach the Odin service through its exchange page.
 
 One boot must run A with generation 1, revoke and scrub it, then reuse
 resources for distinct B with generation 2. While B is active, presenting
@@ -48,7 +49,7 @@ R, RX or RW, with no shared page between segments. Four physical frames
 bound image size; a further three back runtime pages at PT[16,18,20].
 The inactive root is walked, never loaded. Admission and rejection both
 return the pool to empty before the next staged module; neither mints a
-grant. These are not yet executable applications or general ELF support.
+grant. Gate 2 does not execute an image; Gate 3 tests execution separately.
 
 Gate 2 reports one ordered `ADMIT` (21 fields) or `ROLLBACK` (15 fields)
 record per staged image, after that slot is reclaimed. Admission PTE words
@@ -102,7 +103,7 @@ Record the kernel and module hashes separately from ISO hashes: changing
 module order can change the ISO without changing the kernel. Across the
 final matrix require one qualifying kernel hash. Until separately authorized
 promotion, an unset build must preserve the v1.4.2 default ELF and legacy
-user-page pins and its 54-marker boot. No layer is qualified by this plan.
+user-page pins and its 54-marker boot. The receipts below qualify each gate separately.
 
 | Case | Falsifiable result |
 |---|---|
@@ -189,15 +190,37 @@ handling, preemptible applications, or containment of arbitrary native code.
 Retain full guest and host readbacks: exact kernel and image digests, admitted
 descriptor, page-table walks, allocation/rollback records, supervisor-gate
 dispositions, physical zero readback, and terminal QEMU outcome. The
-post-Odin mutation test must first land as a Phase 1 seam regression, not be
-inferred from the ADR 0033 positive fixtures.
+post-Odin mutation test remains a separate Phase 1 regression, not a Gate 3 ISO.
+
+## Qualification receipts
+
+Each gate used one kernel across its own ISO matrix. Hosted QEMU 8.2.2
+ran the images; local QEMU 11.1.2 replayed the hosted images.
+
+| Gate and commit | Observation kernel SHA-256 | Hosted CI / lint / portability |
+| --- | --- | --- |
+| Handoff, `2551d58` | `be5e6517649c79c6bb90536a89ed648a864929338d978577d35f91a3ef8fa926` | [CI](https://github.com/irgordon/kozo/actions/runs/48153234412) / [lint](https://github.com/irgordon/kozo/actions/runs/48153247182) / [portability](https://github.com/irgordon/kozo/actions/runs/48153260790) |
+| Admission, `ef58f36` | `9c2e042fa063c7571fbc7a44fb55c68576a7f6827d9424cbd66cc72eb499d804` | [CI](https://github.com/irgordon/kozo/actions/runs/48161327997) / [lint](https://github.com/irgordon/kozo/actions/runs/48161345817) / [portability](https://github.com/irgordon/kozo/actions/runs/48161360571) |
+| Execution, `5945d0a` | `8541525a50dfadd6d6a5da5fb66b3e736a37b535d7932ddd4c736aa7c4ef190d` | [CI](https://github.com/irgordon/kozo/actions/runs/48174717661) / [lint](https://github.com/irgordon/kozo/actions/runs/48174740951) / [portability](https://github.com/irgordon/kozo/actions/runs/48174765764) |
+
+1. Handoff preserved A/B and B/A order. Missing input, wrong count, an
+   empty second module and an oversized second module staged no bytes.
+   A null module descriptor was not exercised by a live Limine boot.
+2. Five admission ISOs covered success, rejection and rollback without
+   executing an image. QMP read back all 3,584 arena qwords as zero at
+   `0x0ff2a000`, including after a bad entry and a mid-load frame shortage.
+3. Five execution ISOs covered A/B, B/A, fault then B, rollback then B
+   and missing handoff. Pool frame 0 changed from RX to RO+NX across reuse.
+   Generation 1 was denied while generation 2 stayed active. The application
+   root excluded PT[510] while the supervisor aperture was live. QMP read
+   back all 3,584 arena qwords as zero at `0x0ff1f000`.
 
 ## Consequences and authority
 
-This would establish only a bounded native two-image launch path. It would
-not supply a VFS, process scheduler, Linux ABI, general ELF loader, graphical
-surface, input protocol, or production-readiness claim. Acceptance would
-require updates to [architecture](../ARCHITECTURE.md),
+This decision does not provide general VFS or storage loading, dynamic linking,
+arbitrary ELF support, a process scheduler, a Linux ABI or a GUI. It does not
+change the published default kernel (`3f4a0a04…`) or probe page (`f0c3405f…`).
+[Architecture](../ARCHITECTURE.md) identifies the loader and resource owner;
 [invariants](../INVARIANTS.md), [contracts](../CONTRACTS.md),
-[security](../SECURITY_MODEL.md), and [validation](../VALIDATION.md) with
-the final image format, resource owner, admission limits and rollback rules.
+[security](../SECURITY_MODEL.md) and [validation](../VALIDATION.md) define
+the admission limits, cleanup rules, trust boundary and required evidence.

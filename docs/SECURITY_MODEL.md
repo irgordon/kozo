@@ -347,3 +347,19 @@ digest selects a continuation. Only Ring 0 phase, count, exact post-interrupt
 RIP, and retained shadows authorize the next step. Both resumed phases are
 ineligible for fixture recovery. The whole data page, stack page, and all
 transaction shadows require zero readback on safe revocation.
+
+## External images in the Phase 2 observation
+
+Boot delivery does not make a module trusted. Check both module lengths
+before copying either. Check ELF headers, segments and entry before CPL3
+launch. If a later check fails, remove partial mappings and scrub dirty
+frames before releasing them. A rejected image receives no grant.
+
+At generation 2's first service trap, the same service gate rejects the
+retired owner and generation before calling Odin or writing a response.
+The active grant and its physical response bytes stay unchanged. A user
+guard-page read fault can terminate the active incarnation only if its
+identity, root, hardware frame, guard address and admitted RX mapping match
+[ADR 0034](adr/0034-two-images-one-kernel.md). Reclaim its frames before
+launching the next module. This is not instruction recovery or a claim of
+containment for arbitrary native code.

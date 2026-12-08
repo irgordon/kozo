@@ -456,13 +456,13 @@ Detailed evidence ownership is defined in `docs/RELEASE_EVIDENCE.md`.
 * **Qualified native mechanism (Phase 1):** ADR 0033 proves bounded
   client-owned state and cleanup on exit or fault behind build selectors.
   The published v1.4.2 default boot does not launch that client. Its linked
-  code is intentionally not promoted into default boot ahead of Phase 2's
-  independently admitted images.
-* **Independent images and first Linux workload (Phases 2 and 3B):** image
-  validation, startup state, mappings and resource reclamation; then the
-  descriptor, memory and syscall behavior actually used by the selected
-  static x86-64 Linux binary. The mechanism/service split and personality
-  dispatch are ADR-gated, not selected here.
+  code stays outside default boot.
+* **Independent images (Phase 2, selector-qualified):** [ADR 0034](adr/0034-two-images-one-kernel.md)
+  admits and runs two external native ELF64 images in either order without
+  relinking the kernel. This is not a Linux ABI.
+* **First Linux workload (Phase 3B, not demonstrated):** qualify the
+  descriptor, memory and syscall behavior used by a selected static x86-64
+  Linux binary. Personality dispatch still requires a separate decision.
 * **Workload-driven only:** SMP, networking, a general VFS, GPU acceleration,
   window composition, dynamic linking and broader POSIX coverage require
   separate scope and evidence. Persistent storage and multiple recoverable

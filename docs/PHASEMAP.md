@@ -7,7 +7,9 @@ the v1.4.0 default kernel ELF and 54-marker boot. [ADR 0033](adr/0033-stateful-r
 accepts a stateful Rust client only behind explicit build selectors: it proves
 two dependent service calls, exit/fault cleanup and grant revocation, not an
 independently loadable application. Phase 1 remains selector-gated by design
-until an ADR-governed external-image loader replaces the linked client code.
+and is not the external-image loader. [ADR 0034](adr/0034-two-images-one-kernel.md)
+qualifies that loader under separate Phase 2 selectors; it is not part of
+the published v1.4.2 default boot.
 
 [ADR 0032](adr/0032-owned-syscall-service.md) qualifies fixed per-context
 request dispatch, response copy-out and consumption in an isolated fixture.
@@ -54,7 +56,7 @@ neither substitutes for the other.
 | --- | --- |
 | 0. Foundation (achieved) | Shipped v1.4.0: two wire-v3 sessions, six synchronous entries, one separate timer completion and 54 markers. Post-release fixtures 0028–0032 add context selection, isolated stacks, syscall return, return ownership and owned service data; none runs as an application in the release. |
 | 1. Supported native client | A compiled `no_std` Rust CPL3 client retains state across at least two service interactions. Normal exit and a separate fault case each revoke handles, mappings and other granted resources with verified cleanup. |
-| 2. Independently launchable images | Run two distinct application images against the same kernel binary without relinking it. Validate image, mappings, permissions, initial stack, arguments and entry. Reject a malformed image without leaving a runnable context or live grants. The Odin/Rust split for loading and lifetime orchestration requires an ADR. |
+| 2. Independently launchable images (selector-qualified) | ADR 0034: launch two external bounded-profile native ELF64 images in either order under one kernel hash. Roll back a partial load without minting a generation. A qualifying guard fault ends only the active image; a retired grant is denied while its successor runs. |
 | 3A. Native interactive GUI | Present an owned surface and verify displayed pixels from the host. Reject an out-of-bounds update with no displayed change. Deliver emulated hardware input to the intended client, observe the corresponding changed frame, and handle a second event without reboot. Surface submission and input-delivery protocols require an ADR. |
 | 3B. First Linux userspace ABI profile | Name and hash an unmodified static x86-64 Linux ELF. Run the same bytes on KOZO and reference Linux; compare output, exit and selected error cases. Publish the unsupported surface under the [compatibility ladder](COMPATIBILITY.md#future-linux-userspace-profile). Supervisor personality entry, bounded translation, or hybrid service dispatch is an open ADR decision. |
 | 4. Graphical workload convergence | Once both tracks pass, load the selected application, present verified output, deliver input, observe changed pixels, then exit and relaunch cleanly. A Linux GUI application claim requires the **unmodified Linux-target binary**. Choice of binary, toolkit and display protocol requires an ADR; a native port does not qualify. |

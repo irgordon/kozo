@@ -724,3 +724,19 @@ These are governance prerequisites, not implemented runtime claims. They do
 not authorize markers, a new interrupt or syscall, repeated sessions,
 processes, scheduling, dynamic memory, a public ABI, or hostile-code
 containment. Runtime implementation requires separate authorization.
+
+## Phase 2 external image lifetime
+
+In the [ADR 0034](adr/0034-two-images-one-kernel.md) observation, no admitted
+page is both writable and executable. Mint a generation only after checking
+the loaded image and entry. If admission fails after acquiring frames, roll
+back the entire slot: clear its user leaves, scrub and verify the acquired
+frames, and consume no generation.
+
+The application root must not expose PT[510], even while the governed copy
+aperture is present. Its entries are non-global (G=0); PCID is disabled.
+Switch back to the governed root before reclaiming frames. Revoke the
+incarnation and verify its frames are zero before reuse, even if the same
+frame changes from executable to read-only and non-executable. A qualifying
+CPL3 guard fault terminates only the active incarnation. Never resume the
+faulting instruction.

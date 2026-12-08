@@ -455,3 +455,28 @@ lifetimes and reviewed production page), `fixed_user_execution_context_contract.
 (three legal phase/count pairs), and `bounded_repeated_user_session_contract.v1.json`
 (two sessions, six total entries). Their predecessors retain authority for
 historical wire formats, not for the current transition budget.
+
+## Selector-gated native image contract
+
+[ADR 0034](adr/0034-two-images-one-kernel.md) admits little-endian ELF64
+`ET_EXEC`, `EM_X86_64`, with one to four program headers, all `PT_LOAD`.
+Within the first eight user pages at `0x400000000000`, segments may use at
+most four physical frames in total. Each segment owns whole pages with R,
+RX or RW permissions. File bytes must fit the memory span; the remaining
+bytes are zero. Entry must lie inside an admitted RX segment.
+
+The runtime window spans `0x400000010000..0x400000015fff`: PT[16], PT[18]
+and PT[20] hold private data, exchange data and stack. PT[17], PT[19] and
+PT[21] are unmapped. IRETQ starts at the admitted entry with RSP
+`0x0000400000014ff0`, RFLAGS 2 and all non-stack general registers zero.
+For SYSRETQ, RCX must be canonical and inside an exact admitted RX interval;
+a fresh walk must resolve to its expected user RX frame. Instructions vary
+in length: RCX need not be aligned. RSP must be eight-byte aligned in
+`0x400000014000..0x400000014ff8`, inclusive.
+
+Walk PT[18] before request copy-in and again after Odin, before the first
+response store. Both walks must match the active owner, generation, root
+and exchange frame; the second also requires write permission. The
+`KOZO_P2G1_*`, `KOZO_P2G2_*` and `KOZO_P2G3_*` observation records cover
+handoff, admission/rollback and live execution respectively. They are not
+a public application ABI.

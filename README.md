@@ -40,6 +40,9 @@ Follow **[Getting Started](docs/wiki/GETTING_STARTED.md)** to download and run i
 
 ADR 0033 also qualifies an opt-in stateful Rust client. The published default
 boot does not launch it; the kernel ELF remains byte-identical to v1.4.0.
+In a separate observation build, [ADR 0034](docs/adr/0034-two-images-one-kernel.md)
+qualifies two external native ELF64 test programs running in either order
+without relinking the kernel. This does not add Linux application support.
 
 ## Dive Deeper
 
