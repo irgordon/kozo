@@ -253,12 +253,22 @@ package_module_orders() {
 
 package_admission_pairs() {
   local dir="${KOZO_PHASE2_IMAGES:?}" pair lhs rhs
-  for pair in pos_and_hdr wx_and_overlap entry_and_valid budget_reclaim; do
+  local cases=(pos_and_hdr wx_and_overlap entry_and_valid budget_reclaim)
+  if [[ "${KOZO_PHASE2_INPUT_SET:-admission}" == external ]]; then
+    cases=(ab_reuse ba_reuse fault_then_relaunch rollback_then_launch)
+  elif [[ "${KOZO_PHASE2_INPUT_SET:-admission}" != admission ]]; then
+    fail "Unknown Gate 2 module pair set"
+  fi
+  for pair in "${cases[@]}"; do
     case "$pair" in
       pos_and_hdr) lhs=valid_multi_seg; rhs=early_bad_header ;;
       wx_and_overlap) lhs=rb_seg1_wx; rhs=rb_seg1_overlap ;;
       entry_and_valid) lhs=rb_bad_entry_rw; rhs=valid_multi_seg ;;
       budget_reclaim) lhs=rb_budget_mid_seg; rhs=valid_multi_seg ;;
+      ab_reuse) lhs=payload_a; rhs=payload_b ;;
+      ba_reuse) lhs=payload_b; rhs=payload_a ;;
+      fault_then_relaunch) lhs=payload_a_fault; rhs=payload_b ;;
+      rollback_then_launch) lhs=bad_entry_rw; rhs=payload_b ;;
     esac
     cp "$dir/$lhs.elf" "$IMAGE_ROOT/boot/kozo/a.elf"
     cp "$dir/$rhs.elf" "$IMAGE_ROOT/boot/kozo/b.elf"
