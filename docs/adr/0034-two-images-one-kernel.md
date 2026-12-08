@@ -41,6 +41,45 @@ in A must not prevent B's launch.
 
 ## Exit evidence
 
+### Qualification order
+
+Qualify each layer before enabling the next. At the starting commit
+(`38704ef5`), [the boot entry](../../boot/limine.conf) names only the
+kernel. [The image builder](../../scripts/build_boot_image.sh) copies that
+configuration into the ISO. The retained Limine request in
+[paging.asm](../../kernel/arch/x86_64/paging.asm) is
+`limine_executable_address_request`: its response describes the loaded
+kernel, not modules. The kernel image's VA-to-PA offset is not a translation
+rule for module buffers.
+
+1. **Module handoff, no launch.** Before adding a request, pin the request
+   and response layout for the tested bootloader, count and byte limits,
+   and the point at which the guest takes ownership of bounded input bytes.
+   Do not assume bootloader pointers remain mapped after switching CR3.
+   In an opt-in image, compare ordered module sizes and guest-observed byte
+   digests with independently hashed host inputs. Reverse A and B without
+   changing the kernel hash; reject missing or out-of-bounds input without
+   installing executable user mappings or minting a grant.
+2. **Guest ELF64 admission and rollback, no execution.** Derive segment
+   descriptors from those bytes in Ring 0. Check file and memory ranges
+   with overflow-safe arithmetic and reject overlaps at page granularity.
+   Verify the admitted mappings, permissions and zero-filled segment tails.
+   Distinguish rejection before allocation from rollback: exercise a
+   failure after at least one resource is acquired, then verify zero
+   residual grants, mappings, aperture entries and frame contents before
+   admitting a valid image.
+3. **Launch, revoke and reuse.** Run both module orders and fault-then-relaunch
+   through the admitted descriptors. Observe a payload-specific result, not
+   just a launch marker. Verify stale-A denial while B's grant is active,
+   with unchanged B state and counters, followed by B's successful completion.
+   Keep the post-Odin permission downgrade as a separate copy-out regression.
+
+Record the kernel and module hashes separately from ISO hashes: changing
+module order can change the ISO without changing the kernel. Across the
+final matrix require one qualifying kernel hash. Until separately authorized
+promotion, an unset build must preserve the v1.4.2 default ELF and legacy
+user-page pins and its 54-marker boot. No layer is qualified by this plan.
+
 | Case | Falsifiable result |
 |---|---|
 | A then B | One kernel hash; distinct admitted image hashes and entry points; A exits, frames clear, stale A grant rejects while B runs, B exits. |
