@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="docs/wiki/GETTING_STARTED.md"><strong>Get Started</strong></a> ·
-  <a href="https://github.com/irgordon/kozo/releases/tag/v1.4.0">Latest Release (v1.4.0)</a> ·
+  <a href="https://github.com/irgordon/kozo/releases/tag/v1.4.2">Latest Release (v1.4.2)</a> ·
   <a href="docs/wiki/WHY_KOZO.md">Why KOZO?</a> ·
   <a href="docs/wiki/README.md">Wiki</a> ·
   <a href="docs/ROADMAP.md">Roadmap</a>
@@ -32,11 +32,14 @@
 
 ## Try KOZO
 
-Boot the published **[KOZO v1.4.0](https://github.com/irgordon/kozo/releases/tag/v1.4.0)** image in QEMU in under a minute—no source build or disk install required.
+Boot the published **[KOZO v1.4.2](https://github.com/irgordon/kozo/releases/tag/v1.4.2)** image in QEMU in under a minute—no source build or disk install required.
 
 Follow **[Getting Started](docs/wiki/GETTING_STARTED.md)** to download and run it, or read the **[User Guide](docs/wiki/USER_GUIDE.md)** to see what happens under the hood.
 
 > KOZO is an early-stage operating system built in the open. Today’s release runs a self-contained runtime demonstration in QEMU; standalone applications and interactive graphics are ahead on the [Roadmap](docs/ROADMAP.md).
+
+ADR 0033 also qualifies an opt-in stateful Rust client. The published default
+boot does not launch it; the kernel ELF remains byte-identical to v1.4.0.
 
 ## Dive Deeper
 

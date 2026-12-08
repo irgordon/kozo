@@ -2,8 +2,8 @@
   "artifact_version": "1",
   "task_id": "kozo-product-front-door",
   "task_title": "Rewrite newcomer entry points around the published KOZO demonstration",
-  "plan_status": "complete",
-  "current_step_id": 122,
+  "plan_status": "approved",
+  "current_step_id": 123,
   "replan_required": false,
   "halted": false,
   "failure_state": {

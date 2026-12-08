@@ -453,9 +453,11 @@ Detailed evidence ownership is defined in `docs/RELEASE_EVIDENCE.md`.
 
 # 16. Dependencies and Deferrals
 
-* **Next native client (Phase 1):** a supported fixed launch path, bounded
-  service interactions, client-owned state and verified cleanup on exit or
-  fault. No general file loader or scheduler is needed for this test.
+* **Qualified native mechanism (Phase 1):** ADR 0033 proves bounded
+  client-owned state and cleanup on exit or fault behind build selectors.
+  The published v1.4.2 default boot does not launch that client. Its linked
+  code is intentionally not promoted into default boot ahead of Phase 2's
+  independently admitted images.
 * **Independent images and first Linux workload (Phases 2 and 3B):** image
   validation, startup state, mappings and resource reclamation; then the
   descriptor, memory and syscall behavior actually used by the selected

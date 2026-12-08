@@ -2,14 +2,14 @@
 
 You need QEMU with x86-64 system emulation and the KOZO release files. You **don't** need the KOZO source, Odin, or Rust. These instructions run a virtual machine, not an installer.
 
-## 1. Download v1.4.0
+## 1. Download v1.4.2
 
-Open the [v1.4.0 release](https://github.com/irgordon/kozo/releases/tag/v1.4.0) and download its six named assets into one empty folder. Ignore GitHub's automatic “Source code” downloads. Leave `kozo-v1.4.0.tar.xz` compressed: the boot image, `kozo.iso`, is already provided separately.
+Open the [v1.4.2 release](https://github.com/irgordon/kozo/releases/tag/v1.4.2) and download its six named assets into one empty folder. Ignore GitHub's automatic “Source code” downloads. Leave `kozo-v1.4.2.tar.xz` compressed: the boot image, `kozo.iso`, is already provided separately. This default image runs the same 54-marker demonstration as v1.4.0; ADR 0033's stateful client is selector-gated.
 
 Alternatively, open a terminal in that empty folder and use the GitHub CLI:
 
 ```sh
-gh release download v1.4.0 --repo irgordon/kozo
+gh release download v1.4.2 --repo irgordon/kozo
 ```
 
 ## 2. Verify the files

@@ -2,6 +2,13 @@
 
 ## Current milestone
 
+[v1.4.2](releases/v1.4.2.md) is the current published release. It preserves
+the v1.4.0 default kernel ELF and 54-marker boot. [ADR 0033](adr/0033-stateful-rust-client-lifetime.md)
+accepts a stateful Rust client only behind explicit build selectors: it proves
+two dependent service calls, exit/fault cleanup and grant revocation, not an
+independently loadable application. Phase 1 remains selector-gated by design
+until an ADR-governed external-image loader replaces the linked client code.
+
 [ADR 0032](adr/0032-owned-syscall-service.md) qualifies fixed per-context
 request dispatch, response copy-out and consumption in an isolated fixture.
 It neither changes normal boot nor supplies a graphical application.
@@ -19,7 +26,7 @@ ADR 0028 adds a fixture-only A-to-B-to-A timer frame-switch proof on
 post-v1.4.0 `main`. It is not part of the published release
 or normal 54-marker boot.
 
-* **Current published release:** [v1.4.0](https://github.com/irgordon/kozo/releases/tag/v1.4.0)
+* **Prior published release:** [v1.4.0](https://github.com/irgordon/kozo/releases/tag/v1.4.0)
   was published 2026-12-05 from `a44d663d` and packages the runtime at
   `3df51ec`. See the [v1.4.0 notes](releases/v1.4.0.md).
   [v1.3.0](releases/v1.3.0.md) was published 2026-12-04 from `ede190f`.
@@ -38,7 +45,9 @@ or normal 54-marker boot.
 ## Forward application phases
 
 This table governs planning order and exit evidence, not runtime authority.
-Only Phase 0 is achieved. Phases 3A and 3B follow Phase 2 independently;
+Only Phase 0 is achieved in the default boot. Phase 1 has a qualified
+selector-gated mechanism but not a supported default launch or external image.
+Phases 3A and 3B follow Phase 2 independently;
 neither substitutes for the other.
 
 | Phase | Workload and exit gate |
