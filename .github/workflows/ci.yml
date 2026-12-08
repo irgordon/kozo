@@ -229,6 +229,18 @@ jobs:
       - name: Qualify bounded boot module handoff
         run: python3 -O tests/run_phase2_handoff.py --output "$RUNNER_TEMP/phase2-handoff" --profile 8.2.2
 
+      - name: Qualify non-executing ELF admission and rollback
+        run: python3 -O tests/run_phase2_admission.py --output "$RUNNER_TEMP/phase2-admission" --profile 8.2.2
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phase2-module-admission
+          path: |
+            ${{ runner.temp }}/phase2-admission/boot_image/p2_g2_*.iso
+            ${{ runner.temp }}/phase2-admission/*.serial.log
+            ${{ runner.temp }}/phase2-admission/receipt.json
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v7
         with:
           name: phase2-module-handoff

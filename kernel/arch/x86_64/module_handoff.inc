@@ -265,6 +265,11 @@ p2_report:
     p2_text 'KOZO_P2G1_ISOLATION legacy_user_ok=1 module_user_leaf_count=0 staging_nx_sup_ok=1 app_root_created=0 grant_state=NONE'
     mov al,10
     call p2_char
+%ifdef KOZO_P2G2
+    cmp qword [rel p2_status],0
+    jne .fail
+    call p2_admission_pair
+%endif
     lea rdi,[rel p2_stage]
     mov rsi,rdi
     mov ecx,8192
@@ -292,3 +297,6 @@ p2_report:
 
 section .rodata
 p2_reasons: db 'OK',0,'REJECT_NO_RESPONSE',0,'REJECT_BAD_COUNT',0,'REJECT_NULL_DESC',0,'REJECT_EMPTY_MODULE',0,'REJECT_OVERSIZED_MODULE',0
+%ifdef KOZO_P2G2
+%include "kernel/arch/x86_64/module_admission.inc"
+%endif

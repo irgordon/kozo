@@ -91,6 +91,9 @@ SECTIONS
   .phase1_client_arena (NOLOAD) : {
     *(.phase1_client_arena)
   }
+  .phase2_arena (NOLOAD) : { *(.phase2_arena) }
+  ASSERT(SIZEOF(.phase2_arena) == 0 || SIZEOF(.phase2_arena) == 28K,
+         "invalid Phase 2 frame arena")
   __kernel_loaded_image_end = .;
   ASSERT(__kernel_loaded_image_end < 0xffffffff803fe000, "image overlaps reserved supervisor aperture")
   ASSERT((SIZEOF(.phase1_tables) == 0 && SIZEOF(.phase1_client_arena) == 0) ||

@@ -41,6 +41,15 @@ in A must not prevent B's launch.
 
 ## Exit evidence
 
+The opt-in `ADMISSION` build is a non-executing Gate 2 profile. It accepts
+little-endian ELF64 x86-64 ET_EXEC with 1..8 program headers, all PT_LOAD,
+within the first 16 user pages at 0x400000000000. Load permissions must be
+R, RX or RW, with no shared page between segments. Four physical frames
+bound image size; a further three back runtime pages at PT[16,18,20].
+The inactive root is walked, never loaded. Admission and rejection both
+return the pool to empty before the next staged module; neither mints a
+grant. These are not yet executable applications or general ELF support.
+
 ### Qualification order
 
 Qualify each layer before enabling the next. At the starting commit

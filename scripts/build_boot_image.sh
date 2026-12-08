@@ -82,10 +82,15 @@ prepare_directories() {
 build_kernel_objects() {
   local rust_options=() assembly_options=() paging_options=() odin_options=()
   if [[ -n "${KOZO_PHASE2_CONTROL:-}" ]]; then
-    [[ "$KOZO_PHASE2_CONTROL" == HANDOFF && -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Gate 1 requires isolated output"
+    [[ -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Phase 2 requires isolated output"
     [[ -z "${KOZO_PHASE1_CONTROL:-}${KOZO_PHASE1_CASE:-}${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}${KOZO_FAULT_MODE:-}" ]] || fail "Gate 1 is exclusive"
     paging_options=(-DKOZO_P2G1)
     assembly_options=(-DKOZO_P2G1)
+    case "$KOZO_PHASE2_CONTROL" in
+      HANDOFF) ;;
+      ADMISSION) paging_options+=(-DKOZO_P2G2); odin_options+=(-define:KOZO_P2G2=true) ;;
+      *) fail "Unknown Phase 2 selector" ;;
+    esac
   fi
   [[ -z "${KOZO_PHASE1_CASE:-}" || "${KOZO_PHASE1_CONTROL:-}" == APERTURE ]] || fail "Phase 1 case requires APERTURE control"
   if [[ -n "${KOZO_PHASE1_CONTROL:-}" ]]; then
@@ -244,6 +249,25 @@ package_module_orders() {
   stage_limine_config
   printf '    module_path: boot():/boot/kozo/%s.bin\n' a b >> "$config"
   cp "$BOOT_IMAGE_DIR/p2_g1_ab.iso" "$BOOT_ISO"
+}
+
+package_admission_pairs() {
+  local dir="${KOZO_PHASE2_IMAGES:?}" pair lhs rhs
+  for pair in pos_and_hdr wx_and_overlap entry_and_valid budget_reclaim; do
+    case "$pair" in
+      pos_and_hdr) lhs=valid_multi_seg; rhs=early_bad_header ;;
+      wx_and_overlap) lhs=rb_seg1_wx; rhs=rb_seg1_overlap ;;
+      entry_and_valid) lhs=rb_bad_entry_rw; rhs=valid_multi_seg ;;
+      budget_reclaim) lhs=rb_budget_mid_seg; rhs=valid_multi_seg ;;
+    esac
+    cp "$dir/$lhs.elf" "$IMAGE_ROOT/boot/kozo/a.elf"
+    cp "$dir/$rhs.elf" "$IMAGE_ROOT/boot/kozo/b.elf"
+    stage_limine_config
+    printf '    module_path: boot():/boot/kozo/%s.elf\n' a b >> "$IMAGE_ROOT/boot/limine/limine.conf"
+    create_bootable_iso
+    install_limine_bootloader
+    cp "$BOOT_ISO" "$BOOT_IMAGE_DIR/p2_g2_$pair.iso"
+  done
 }
 
 detect_iso_tooling() {
@@ -555,6 +579,8 @@ if [[ -z "$BLOCKER_CATEGORY" ]]; then
   stage_limine_artifacts
   if [[ "${KOZO_PHASE2_CONTROL:-}" == HANDOFF ]]; then
     package_module_orders
+  elif [[ "${KOZO_PHASE2_CONTROL:-}" == ADMISSION ]]; then
+    package_admission_pairs
   else
     create_bootable_iso
     install_limine_bootloader

@@ -19,6 +19,11 @@ def check(image, observation):
     symbols = {s["name"]: s["value"] for s in read_symbols(sections)}
     end = symbols["__kernel_loaded_image_end"]
     require(end < 0xffffffff803fe000, "image overlaps supervisor aperture")
+    if "__phase2_arena_start" in symbols:
+        pool = symbols["__phase2_arena_start"]
+        require(pool % 4096 == 0 and pool >= symbols["governed_page_tables_end"] and
+                symbols["__phase2_arena_end"] == end == pool + 7*4096, "Phase 2 arena bounds")
+        check_reservation(read_program_headers(image, read_elf_header(image)), pool, end)
     if not observation:
         require(not any(s["name"] == ".user_client_code" for s in sections)
                 and "p1_client_entry" not in symbols, "unexpected Phase 1 client")
