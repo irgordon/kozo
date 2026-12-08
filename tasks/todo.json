@@ -2,7 +2,7 @@
   "task_title": "Rewrite newcomer entry points around the published KOZO demonstration",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -4112,7 +4112,7 @@
     {
       "id": 123,
       "title": "Align v1.4.2 documentation and require a fresh client exchange walk",
-      "status": "pending",
+      "status": "done",
       "kind": "edit",
       "files_expected": ["README.md","docs/wiki/GETTING_STARTED.md","docs/PHASEMAP.md","docs/ROADMAP.md","docs/adr/0034-two-images-one-kernel.md","kernel/arch/x86_64/p1c_supervisor.inc","scripts/build_boot_image.sh",".github/workflows/ci.yml","tests/run_phase1_post_odin_downgrade.py","tasks/todo.json","tasks/runtime.json"],
       "verification_refs": ["verification.tests_run[190]"],
@@ -5156,7 +5156,7 @@
       {
         "tool": "Phase 1 exchange walk and v1.4.2 documentation alignment",
         "command": "python3 -m unittest discover -s tests; scripts/verify.sh; tests/run_phase1_post_odin_downgrade.py --profile <registered-version> --output <directory>",
-        "status": "Pending hosted qualification and main promotion. ADR 0034 remains proposed; no external loader, default client launch, or Linux ABI claim."
+        "status": "Promoted to main at f8a574ac7988fc84bb98d68b0bd09905f44e02d6. Branch CI 48138507513, lint 48138523814 and portability 48138539240 passed. Post-push main CI 48142906947, lint 48142906949 and portability 48142907156 passed on that SHA. Branch QEMU 8.2.2 and local 11.1.2 replay passed six lifecycle cases and the post-Odin exchange downgrade: one Odin call, zero copy-outs, unchanged response slot. The downloaded main bundle passed all five checksums and retained the published kernel ELF and 4,096-byte user-page pins. The walk is Phase 1-specific; ADR 0034 remains proposed."
       }
     ],
     "logs": [
