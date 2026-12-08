@@ -19,7 +19,7 @@ class ReleaseBundleTests(unittest.TestCase):
         self.script = SCRIPT_PATH.read_text()
 
     def test_version_authority_is_canonical(self):
-        self.assertEqual(VERSION_PATH.read_text(), "1.4.0\n")
+        self.assertEqual(VERSION_PATH.read_text(), "1.4.2\n")
 
     def test_manifest_destinations_are_explicit_and_unique(self):
         destinations = [
@@ -43,6 +43,7 @@ class ReleaseBundleTests(unittest.TestCase):
             "docs/releases/v1.2.0.md",
             "docs/releases/v1.3.0.md",
             "docs/releases/v1.4.0.md",
+            "docs/releases/v1.4.2.md",
             "docs/releases/v1.2.0-evidence.md",
         }
         self.assertTrue(required.issubset(sources))
@@ -152,7 +153,7 @@ class ReleaseBundleTests(unittest.TestCase):
         )
         self.assertIn('--version "$release_version"', ci)
         self.assertNotIn("--version 1.0.0-rc.1", ci)
-        self.assertIn("name: kozo-v1.4.0-dry-run", ci)
+        self.assertIn("name: kozo-v1.4.2-dry-run", ci)
 
 
 if __name__ == "__main__":

@@ -43,6 +43,11 @@
       "category": "release"
     },
     {
+      "source": "docs/releases/v1.4.2.md",
+      "destination": "docs/releases/v1.4.2.md",
+      "category": "release"
+    },
+    {
       "source": "docs/releases/v1.4.0.md",
       "destination": "docs/releases/v1.4.0.md",
       "category": "release"
