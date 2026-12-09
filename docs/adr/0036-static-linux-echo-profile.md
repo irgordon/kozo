@@ -181,6 +181,94 @@ exit_group. It added no syscall number. Keep fd 2 writable, stdin on
 /dev/null and extra fds closed in both reference runs. Capture capacities
 must also accommodate the longer /e/echo diagnostic.
 
+## Gate 2 probe contract
+
+Gate 2 qualifies mechanics, not Linux application compatibility. Build one
+selector-only kernel and two external static probe ELFs (RETURN and GUARD).
+Keep Gate 1's admission limits, stack and negative controls. Fit the probes
+to its admitted image geometry; never embed their digests or instruction
+offsets in dispatcher policy. Package one probe per ISO. Both profiles replay
+both hosted ISOs unchanged. Neither probe is the pinned Gate 3 echo workload.
+
+Start each boot with an active Linux grant, gen=1, fd 0 and 1 open read-only,
+fd 2 open writable, both output captures empty. IRETQ uses the admitted entry
+and an aligned startup RSP, IF=0, FS base=0. Set a probe-owned FS word in an
+admitted RW page. The valid SET_FS call must let user code store and reload a
+known nonzero value via FS:0; invalid calls must leave the installed base
+unchanged. Restore the saved supervisor FS base on entry *before* any
+FS-relative access or Odin code. Treat the actual incoming CR3 and hardware
+frame as evidence; never trust caller-provided identity or a saved user RSP
+as a kernel stack. Before SYSRETQ check return RIP against the admitted RX
+interval and its current executable PFN, validate user stack bounds, and
+restore the client FS base without leaking the supervisor base.
+
+**Probe matrix.** Each listed returning call gets exactly one CALL record in
+order. RAX is a signed result. Preserve RSP and all other GPRs except RCX
+and R11. The unsupported call supplies distinct nonzero register sentinels;
+for other calls use their actual argument values. Check RDI, RSI, RDX, R10,
+R8, R9, RBX, RBP and R12..R15 individually. RCX must target the instruction
+after SYSCALL; test controlled return flags separately from GPR equality.
+
+| Case | Ordered operations and expected results |
+| --- | --- |
+| RETURN: identity/TLS | Unknown nr 0xffff -> -38, then 158/SET_FS(valid) -> 0 and FS:0 witness. Repeat 158 with unsupported subcode, higher-half base, and noncanonical base -> -22 each. 218 -> positive profile TID 1, no retained clear-tid pointer. |
+| RETURN: descriptors | 16/TIOCGWINSZ on open fd 1 -> -25. 20 on read-only fd 1 with an unmapped vector -> -9, no aperture access. |
+| RETURN: validation | On writable fd 2, issue separate 20 calls with negative iovcnt, negative-sized length, and signed-total overflow -> -22 each. Then unmapped vector -> -14; mapped vector with a valid first slice and unmapped second slice -> -14. No rejected call appends bytes. |
+| RETURN: success/close | On fd 2, a valid two-entry iovec straddles a mapped page boundary; a nonempty payload also crosses a mapped boundary. Return the combined length and append exactly the two slices in order. Close fd 2 -> 0; repeat close, ioctl and writev on fd 2 -> -9 each. Finally 231(0x101) -> EXIT, status 1, no return. |
+| GUARD | 158/SET_FS(valid) -> 0, then the FS:0 witness. Read the non-present lower stack guard at 0x600000 from admitted RX code. Expect FAULT_PF (vector 14, EC=4), no return and no captured output. |
+
+Use 0x4097b8 for the valid FS base, 0xffff800000000000 and
+0x0000800000000000 for the two invalid bases (four-level paging).
+For the admitted writev, place the iovec at 0x601ff8 and its first
+four-byte slice at 0x408ffe. Supply ASCII ABCD then EF: expect rc=6,
+empty stdout and exactly ABCDEF on stderr. No earlier call captures data.
+RETURN has 18 returning CALLs and 19 syscall entries; GUARD has one of each.
+Neither TERM path may record a successful return from the terminal operation.
+
+For writev, check fd rights and signed count before any aperture open.
+Use bounded limits (2 iovecs, 256 capture bytes per stream suffice for
+this profile); reject out-of-profile sizes with -EINVAL. Check descriptor
+array arithmetic, snapshot its entries, validate lengths/checked total and
+remaining capacity, then validate every nonempty payload span. Walk all
+covered pages under the same live grant and root. Stage copied bytes before
+committing output; a late failure must preserve the previous length *and*
+bytes. Close PT[510] on every path. Gate 2 adds no native syscall numbers.
+
+**Wire schema.** Prefix every row with KOZO_P3B_G2_ and the tag below.
+Use ordered key=value fields, single spaces, LF and no trailing whitespace.
+Counters and flags are unsigned decimal; rc is signed decimal (no plus or
+leading zeros). Addresses and FS bases use 0x plus 16 lowercase hex digits;
+zero ORs/PTEs use 0x0. Only these records may occupy the post-timer scrub /
+pre-capability window; require the later KOZO_RUNTIME_RETURN_OK marker.
+
+| Tag | Ordered keys |
+| --- | --- |
+| LAUNCH | gen owner personality root_pa entry rsp orig_fs_base client_fs_base grant_state |
+| CALL | seq nr rc ret_rip ret_rsp client_fs_base kernel_fs_base opens_before opens_after stdout_bytes stderr_bytes aperture_pte |
+| TERM | gen kind status vector ec cr2 rip rsp incoming_cr3 kernel_fs_base grant_state |
+| RECLAIM | frames scrub_qwords scrub_or user_leaves_or tables_or aperture_pte capture_or client_fs_base fs_restored |
+| SUMMARY | launched exited faulted syscall_entries native_dispatches pool_qwords pool_or staging_qwords staging_or grant_state |
+
+Require LAUNCH(LINUX, ACTIVE), the ordered CALLs above, TERM(REVOKED),
+RECLAIM, SUMMARY. Count exit_group as an entry but not a returning CALL.
+On EXIT use the validated post-syscall RIP and zero fault fields. On FAULT_PF
+use status 0 and the original CPL3 frame RIP/RSP; require CS=0x23, SS=0x1b,
+active owner/gen/root, in-stack RSP and a fresh RX walk. Never resume that
+instruction. Require zero native dispatches, capture/shadow residue and
+saved client FS base, exact supervisor FS/MSR/vector/root restoration,
+12 reclaimed frames, 6144 pool and 8192 staging qwords verified zero.
+
+**Independent observations.** Derive syscall sites, faulting load and
+witness VA from the external binaries. Arm hardware stops at launch, syscall
+entry, governed dispatch, each actual user return, fault entry and teardown.
+Compare live register snapshots, FS bases, FS word, page-table walks and
+capture contents to host predictions, not guest success flags. Sample actual
+aperture-open counters around failures; check them unchanged for fd and
+invalid-count refusals. Inspect capture bytes before scrubbing; at halt
+read back the entire pool, staging, eight table pages and aperture. Require
+negative oracle tests for register corruption, wrong FS base, partial copy,
+resumed fault, leaked frames and reordered records in both Python modes.
+
 ## Qualification gates
 
 1. **Admission only.** Walk all ten image leaves and guarded stack, inspect the entry stack, and force a malformed or overlapping segment after acquisition. Verify rollback with zero generations minted, no mappings and QMP zero readback of the entire pool.
