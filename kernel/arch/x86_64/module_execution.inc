@@ -411,6 +411,9 @@ g3_launch:
     mov [rel g3_owner],rax
     mov qword [rel g3_count],0
     call g3_arm
+%ifdef KOZO_P3A_INTERACTIVE
+    call interactive_launch
+%endif
     g3_field 'KOZO_P2G3_LAUNCH slot=',rbx,p2_decimal
     g3_field ' gen=',[rel g3_gen],p2_decimal
     g3_field ' owner=',[rel g3_owner],p2_hex64
@@ -569,6 +572,10 @@ g3_sc_dispatch:
     cld
     call g3_origin
 %ifdef KOZO_P3A_SURFACE
+%ifdef KOZO_P3A_INTERACTIVE
+    cmp rax,4
+    je g2_syscall
+%endif
     cmp rax,3
     je g2_syscall
 %endif
@@ -721,6 +728,16 @@ g3_reclaim_record:
 g3_summary:
     call g3_disarm
     call g3_check_kernel_segments
+%ifdef KOZO_P3A_INTERACTIVE
+    g3_field 'KOZO_P3A_G3_SUMMARY launched=',[rel g3_gen],p2_decimal
+    g3_field ' exited=',[rel g3_exits],p2_decimal
+    g3_field ' delivered=',[rel ikey_events],p2_decimal
+    g3_field ' stale_denials=',[rel g2_rejects],p2_decimal
+    g3_field ' client_fb_writes=',[rel g2_client_writes],p2_decimal
+    g3_field ' supervisor_clear_writes=',[rel g2_supervisor_clears],p2_decimal
+    p2_text ' arena_qwords=3584 arena_or=0x0 staging_qwords=8192 staging_or=0x0 fb_unmapped=1 aperture_pte=0x0 final_grant_state=REVOKED'
+    g3_nl
+%endif
     jmp g3_emit_summary
 g3_check_kernel_segments:
     mov ax,ss
@@ -789,6 +806,9 @@ g2_start:
     test eax,eax
     jnz p2_invariant_failure
     call g2_backdrop
+%ifdef KOZO_P3A_INTERACTIVE
+    jmp interactive_start
+%endif
     p2_text 'KOZO_P3A_G2_READY step=0 phase=BASELINE client_fb_writes=0'
     g3_nl
 g2_stop0:
@@ -865,6 +885,9 @@ g2_gate:
     jne .reject
     mov rax,[rel g2_surface_pa]
     call p2_open_ro
+%ifdef KOZO_P3A_INTERACTIVE
+    inc qword [rel interactive_opens]
+%endif
     mov rdi,[rel g3_transition_data+80]
     mov rsi,[rel g3_transition_data+144]
     mov rdx,[rel g3_transition_data+152]
@@ -894,6 +917,10 @@ g2_syscall:
     mov rax,[rel G3_RSP]
     test al,7
     jnz p2_invariant_failure
+%ifdef KOZO_P3A_INTERACTIVE
+    cmp qword [rel g3_transition_data+72],4
+    je interactive_poll
+%endif
     mov rdi,[rel g3_owner]
     mov rsi,[rel g3_gen]
     call g2_gate
@@ -901,6 +928,10 @@ g2_syscall:
     test eax,eax
     jnz g2_sc_rejected
     inc qword [rel g2_valid_calls]
+%ifdef KOZO_P3A_INTERACTIVE
+    call interactive_presented
+    jmp g2_sc_return
+%endif
     cmp qword [rel g2_valid_calls],2
     jne g2_sc_return
     cmp qword [rel g2_client_writes],193
@@ -971,6 +1002,10 @@ g2_after_scrub:
     add rsp,8
     cmp rax,1024
     jne p2_invariant_failure
+%ifdef KOZO_P3A_INTERACTIVE
+    add [rel g2_supervisor_clears],rax
+    jmp interactive_cleared
+%endif
     mov [rel g2_supervisor_clears],rax
     p2_text 'KOZO_P3A_G2_READY step=4 phase=CLEARED client_fb_writes=193 supervisor_clear_writes=1024 ram_surface_scrub_or=0x0'
     g3_nl
@@ -979,6 +1014,9 @@ g2_stop4:
     ret
 
 g2_finish:
+%ifdef KOZO_P3A_INTERACTIVE
+    jmp interactive_finish
+%endif
     cmp qword [rel g2_client_writes],193
     jne p2_invariant_failure
     cmp qword [rel g2_supervisor_clears],1024
@@ -991,4 +1029,7 @@ g2_finish:
     p2_text 'KOZO_P3A_G2_SUMMARY client_fb_writes=193 supervisor_clear_writes=1024 fb_rejects=3 fb_unmapped=1 aperture_pte=0x0 grant_state=REVOKED'
     g3_nl
     ret
+%ifdef KOZO_P3A_INTERACTIVE
+%include "kernel/arch/x86_64/interactive_surface.inc"
+%endif
 %endif

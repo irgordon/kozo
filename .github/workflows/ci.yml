@@ -245,6 +245,22 @@ jobs:
           python3 -O -m unittest tests.test_phase3a_surface_fixture
           python3 -O tests/run_phase3a_surface.py --output "$RUNNER_TEMP/phase3a-surface" --profile 8.2.2
 
+      - name: Qualify two keyboard orders and surface relaunch
+        run: |
+          python3 -O -m unittest tests.test_phase3a_gate3_oracle
+          python3 -O tests/run_phase3a_interactive.py --output "$RUNNER_TEMP/phase3a-interactive" --profile 8.2.2
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phase3a-interactive
+          path: |
+            ${{ runner.temp }}/phase3a-interactive/modules/
+            ${{ runner.temp }}/phase3a-interactive/boot_image/kozo.iso
+            ${{ runner.temp }}/phase3a-interactive/*/*.ppm
+            ${{ runner.temp }}/phase3a-interactive/*/serial.log
+            ${{ runner.temp }}/phase3a-interactive/receipt.json
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v7
         with:
           name: phase3a-surface

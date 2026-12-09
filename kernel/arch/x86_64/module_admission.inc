@@ -241,7 +241,9 @@ p2_admission_pair:
 %ifdef KOZO_P2G3
     call g3_launch
 %ifdef KOZO_P3A_SURFACE
+%ifndef KOZO_P3A_INTERACTIVE
     call g2_after_exit
+%endif
 %endif
 %endif
 .reclaim:
@@ -294,8 +296,10 @@ p2_admission_pair:
     jne p2_invariant_failure
     p2_zeros p2_user_pt,0,512
 %ifdef KOZO_P3A_SURFACE
+%ifndef KOZO_P3A_INTERACTIVE
     test ebx,ebx
     jnz .skip_surface_clear
+%endif
     call g2_after_scrub
 .skip_surface_clear:
 %endif
