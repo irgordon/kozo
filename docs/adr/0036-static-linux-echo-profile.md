@@ -75,6 +75,81 @@ Set entry RSP to stack_top minus 208. The larger measured depth then leaves
 8 KiB is a bounded design margin, not a measured minimum or a bound on
 other workloads. The Ring 0 exception and IRETQ frames do not use this budget.
 
+## Gate 1 layout and receipts
+
+Gate 1 admits but never executes. Use one external module per boot and the
+same observation kernel for all cases. Allocate three separate page-aligned
+regions: 16 supervisor RW+NX staging pages (65,536 bytes); 12 client frames
+(49,152 bytes, no permanent supervisor alias); and eight supervisor page-table
+pages (32,768 bytes). The five lower-side tables include the root itself:
+PML4[0] -> PDPT[0] -> PD, with PD[2] -> image PT and PD[3] -> stack PT.
+The other three tables form a dedicated PDPT/PD/PT under PML4[511]; they
+do not share the governed leaf table. Mirror only the audited transition
+leaves, not xAPIC or PT[510]. All other PML4 entries, including 128, are
+zero in this root. The native and default roots keep their existing layout.
+
+| Stack PT index | Half-open VA interval | Backing |
+| --- | --- | --- |
+| 0 | [0x600000,0x601000) | Lower guard, entry exactly zero |
+| 1, 2 | [0x601000,0x603000) | Pool frames 10, 11; user RW+NX, G=0 |
+| 3 | [0x603000,0x604000) | Upper guard, entry exactly zero |
+
+Allocate image frames 0..9 in LOAD and page order. Other user leaves are
+exactly zero. Entry RSP is `0x602f30`. In the 208-byte block there, put
+the five prefix qwords at offsets 0..39 and the eight auxv pairs, in the
+order above, at 40..167. Put seed bytes 00..0f at 176..191, then
+`echo\0hello\0` at 192..202. Use guest VAs for all pointers and zero every
+padding byte. The stack page below this block starts zero and is not staging.
+
+**Matrix.** Build once; vary only module bytes. Verify the positive module
+hash on the host. Negative fixtures use the same in-guest structural checks,
+not an early hash mismatch or a fixture-specific rejection branch.
+
+| Host case | Input change | Required outcome (dirty frames acquired) |
+| --- | --- | --- |
+| echo | None | Admit ten image and two stack frames (12); inspect, then reclaim |
+| oversized | Pad module to 65,537 bytes | HANDOFF / OVERSIZE (0); copy no bytes |
+| interp | Replace a NOTE with PT_INTERP | EHDR / INTERP (0); scan for interpreter before allocation |
+| overlap | Move LOAD[1] back one page to overlap LOAD[0] | PHDR / OVERLAP (1) |
+| wx | Add PF_W to LOAD[1] | PHDR / WX (1) |
+| budget | Extend final LOAD memsz by 4096, requiring an eleventh image page | PHDR / IMAGE_BUDGET (10); reject before allocating page eleven |
+
+**Wire contract.** Emit contiguous `KOZO_P3B_G1_` records between
+`KOZO_POST_SESSION_TIMER_SCRUBBED` and `KOZO_CAPABILITY_DISPATCH_ENTER`,
+then reach `KOZO_RUNTIME_RETURN_OK`. Each row below names a tag followed by
+its exact ordered keys. Use single ASCII spaces, key=value, LF, no trailing
+space. Addresses/PTEs: 0x plus 16 lowercase hex digits; 12-bit masks:
+0x plus three digits; OR results: minimal lowercase hex. Counts and flags
+are unsigned decimal without leading zeros. The host supplies expectations.
+
+| Tag | Ordered keys |
+| --- | --- |
+| HANDOFF | status modules module_bytes staged_bytes limine_ptrs_zero |
+| ADMIT | phdrs image_frames stack_frames alloc_mask root_pa pool_pa entry entry_pte rsp guard_lo_pte guard_hi_pte wx_ok transition_ok app_aperture_absent |
+| STACK | argc envc aux_pairs stack_bytes argv_ok auxv_ok seed_ok padding_or |
+| REJECT | stage reason phdr acquired_before_fail |
+| RECLAIM | acquired reclaimed scrub_qwords scrub_or alloc_mask_after user_leaves_or aperture_pte |
+| SUMMARY | admitted rejected gens_minted cr3_activations executed pool_qwords pool_or staging_qwords staging_or grant_state |
+
+Success: HANDOFF(OK), ADMIT(9 headers, 10+2 frames, mask 0xfff), STACK
+(2,0,8,208,1,1,1,0x0), RECLAIM, SUMMARY. Failure: HANDOFF, REJECT,
+RECLAIM, SUMMARY; only oversize reports HANDOFF(OVERSIZE) and staged_bytes=0.
+HANDOFF always reports the observed module count/length. REJECT uses the
+matrix stage/reason; phdr is the zero-based failing index for PHDR, else 0.
+RECLAIM must release exactly the acquired frames and verify 512 qwords per
+frame. End with zero allocation mask, both user leaf tables clear, and the
+governed aperture unmapped. SUMMARY counts one outcome, no generation,
+no application CR3 activation and no execution; grant_state=NONE.
+
+At a host-armed pre-reclaim stop independently walk the inactive root,
+compare every image byte (including zero fill) and all startup bytes with
+the host ELF/layout; prove app PT[510] absent while the governed aperture
+is live. For post-acquisition failures observe the allocated frames and
+copied data before cleanup. At halt inspect all 6,144 pool qwords and all
+8,192 staging qwords for zero in every case, including early rejection.
+Static page-table pages are not reclaimed payload. Require hosted 8.2.2
+and unchanged-ISO local 11.1.2 replay plus preserved unset default pins.
+
 ## Personality and lifetime
 
 Select the personality at admission, not by guessing from syscall numbers.
