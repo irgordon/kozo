@@ -2,9 +2,9 @@
 
 ## Status
 
-Proposed. The exit claim is **one owned native surface, two hardware-delivered
+Accepted. The selector-qualified exit claim is **one owned native surface, two hardware-delivered
 input events, verified pixels, and clean relaunch** on the two tested QEMU
-profiles. None of the gates below is a qualification receipt.
+profiles. The published v1.4.2 default boot is unchanged.
 
 ## Context
 
@@ -85,7 +85,7 @@ quiesces injection during teardown. This is polling, not an IRQ wakeup.
 
 ## Gate 3 qualification contract
 
-This is a test contract, not a Gate 3 receipt. Boot **one ISO** twice per
+Boot **one ISO** twice per
 QEMU profile. Only the host injection order changes. The kernel must not
 receive an order flag. Both modules have one RX page and one full RW surface
 page. They use the same display box and reclaimed physical pool, but distinct
@@ -164,11 +164,28 @@ REVOKED. At halt independently check the physical pool, user leaves and both
 empty device page tables. Compare ISO/kernel/module hashes and every paused
 PPM across the two emulator profiles; preserve the unset v1.4.2 pins.
 
+## Qualification receipts
+
+Each ISO below was built by hosted CI, booted on QEMU 8.2.2 and replayed
+unchanged on QEMU 11.1.2. The three selectors are separate observations.
+
+| Gate | Commit | Hosted ISO SHA-256 | CI / lint / portability |
+| --- | --- | --- | --- |
+| Devices | `6562ddd` | `0e37371687d69470e08db7bfde18ee72e4ad0ebf0f4fda487328434415f8cfc5` | 48191834311 / 48191843742 / 48191856762 |
+| Surface | `b0df0b6` | `d1665125a1f637a68234d50225f49370cda58ae2e3721670d366eb21bbe5a90e` | 48207418599 / 48207429515 / 48207438719 |
+| Interactive | `e012724` | `d336defb9ac7c63e035cb1b01a1975bccd9cc023e288ac36ae770bb51966c063` | [48211913224](https://github.com/irgordon/kozo/actions/runs/48211913224) / [48211922331](https://github.com/irgordon/kozo/actions/runs/48211922331) / [48211932114](https://github.com/irgordon/kozo/actions/runs/48211932114) |
+
+All 16 Gate 3 captures matched the host's full-screen predictions and the
+other emulator's captures. The drain consumed 1e/9e before gen 2 polled
+EMPTY. The stale probe left surface-aperture opens at 3 and client writes
+at 3,072. Gen 2's presentation brought client writes to 4,096; supervisor
+clears totaled 2,048. QMP found the arena zero at both clear stops and at
+halt. The framebuffer page tables were empty at halt, not at the first clear.
+
 ## Consequences
 
-Keep the v1.4.2 default ELF and probe-page pins unchanged. This proposes no
-compositor, arbitrary device access, scheduler, general input stack or Linux
-ABI. No ADR is superseded. Before acceptance, record the native service
-contract, ownership and teardown invariants, and dual-profile evidence in
-the governing documents. A future Linux profile starts with a measured
+Keep the v1.4.2 default ELF and probe-page pins unchanged. This decision
+does not provide direct CPL3 MMIO, a permanent HHDM, a compositor, IRQ-driven
+input wakeup, a general GUI stack or a Linux ABI. No ADR is superseded.
+A future Linux profile starts with a measured
 unmodified binary, not a preselected loader expansion.

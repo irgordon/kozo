@@ -397,3 +397,14 @@ terminal preflight to recovery. The kernel validates the fixed supervisor
 continuation, commits the lifecycle failure once, and verifies revocation
 before using that continuation. Odin observes the failure; the ordinary
 session success path and the faulting instruction are never resumed.
+
+## Native surface observation
+
+[ADR 0035](adr/0035-owned-native-surface.md) adds a selector-only device path.
+Before the CR3 switch, Ring 0 derives the framebuffer physical span from
+Limine's framebuffer and transient HHDM responses. It retains validated
+geometry, not a bootstrap pointer. Only the governed root maps scanout as
+supervisor RW+NX, uncached and non-global. This mapping is separate from
+PT[510], which gives the supervisor temporary access to owned RAM frames.
+The client paints a RAM surface; Odin copies admitted pixels to scanout.
+Keyboard input comes from bounded polling of the emulated i8042.

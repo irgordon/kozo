@@ -480,3 +480,14 @@ and exchange frame; the second also requires write permission. The
 `KOZO_P2G1_*`, `KOZO_P2G2_*` and `KOZO_P2G3_*` observation records cover
 handoff, admission/rollback and live execution respectively. They are not
 a public application ABI.
+
+## Selector-gated surface and input
+
+[ADR 0035](adr/0035-owned-native-surface.md) binds one 32 x 32 surface to an
+owner, generation, root, image VA, backing frame and assigned display box.
+A present requires a nonempty rectangle entirely inside both source and
+destination and a fresh walk to the expected user RW+NX page. No clipping
+or partial copy is permitted. A rejected request opens no surface aperture
+and performs no device store. POLL_EVENT is bounded and nonblocking: EMPTY
+means no complete eligible key event; delivery requires a normalized make
+and matching break. These observation operations are not a public GUI ABI.

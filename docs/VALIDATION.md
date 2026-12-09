@@ -601,3 +601,17 @@ Run the oracle tests under both `python3 -m unittest` and
 `python3 -O -m unittest`. Independently verify the unset hosted default
 ELF SHA-256 (`3f4a0a043e1eebd89e8f1f21081b279065d4835cdb42da46c37e603541ffdb97`)
 and its 4,096-byte `.user_probe_code` (`f0c3405f9a52d6a2cbcc5160d73f29f4d8fcecae3be0022b42441c0aca956b23`).
+
+## Phase 3A selector qualification
+
+Run `tests/run_phase3a_devices.py`, `tests/run_phase3a_surface.py` and
+`tests/run_phase3a_interactive.py` for the three [ADR 0035 gates](adr/0035-owned-native-surface.md#qualification-receipts).
+Replay each hosted QEMU 8.2.2 ISO unchanged on QEMU 11.1.2. Gate 1 checks
+full-screen RGB values, keyboard delivery and timeout cleanup. Gate 2 checks
+five paused rasters, rejected requests, separate write counters and physical
+RAM readback. Gate 3 boots one ISO in both key orders per profile. Compare
+all eight captures per boot against independent pixel predictions; verify
+the two-byte drain, successor EMPTY, live stale denial and the 3,584-qword
+arena sweep. At the clear stops check the backdrop and zero RAM; at halt
+also check both device page tables are empty. Require unchanged unset pins
+and the normal 54-marker boot independently of the observation receipts.

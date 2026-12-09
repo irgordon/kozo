@@ -2,7 +2,7 @@
   "task_title": "Rewrite newcomer entry points around the published KOZO demonstration",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "complete",
+  "plan_status": "approved",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -4126,6 +4126,15 @@
       "files_expected": ["docs/adr/0034-two-images-one-kernel.md","docs/ARCHITECTURE.md","docs/INVARIANTS.md","docs/CONTRACTS.md","docs/SECURITY_MODEL.md","docs/VALIDATION.md","docs/PHASEMAP.md","docs/ROADMAP.md","README.md","tasks/todo.json","tasks/runtime.json"],
       "verification_refs": ["verification.tests_run[191]"],
       "failure_count": 0
+    },
+    {
+      "id": 125,
+      "title": "Qualify and promote ADR 0035: one owned native surface, two hardware-delivered input events, verified pixels and clean relaunch",
+      "status": "pending",
+      "kind": "docs",
+      "files_expected": ["docs/adr/0035-owned-native-surface.md","docs/ARCHITECTURE.md","docs/INVARIANTS.md","docs/CONTRACTS.md","docs/SECURITY_MODEL.md","docs/VALIDATION.md","docs/PHASEMAP.md","docs/ROADMAP.md","README.md","tasks/todo.json","tasks/runtime.json"],
+      "verification_refs": ["verification.tests_run[192]"],
+      "failure_count": 0
     }
   ],
   "expected_outputs": [
@@ -5171,6 +5180,11 @@
         "tool": "Phase 2 external image qualification",
         "command": "python3 -O tests/run_phase2_execution.py --profile <registered-version> --output <directory>",
         "status": "At 5945d0a, branch CI 48174717661 passed all five Gate 3 ISOs on QEMU 8.2.2; QEMU 11.1.2 replayed the hosted ISOs. ADR 0034 was promoted to main at 7d132496bc1353c8d4defc81d1d5cb9aac933b08. Post-push main CI 48185431780, lint 48185431761 and portability 48185431760 passed on that SHA. All five checksums in the downloaded main CI bundle passed. The unset kernel ELF and 4,096-byte .user_probe_code matched the published v1.4.2 pins. The observation branch was retired."
+      },
+      {
+        "tool": "Phase 3A selector qualification",
+        "command": "python3 -O tests/run_phase3a_interactive.py --output <directory> --profile <registered-version>",
+        "status": "Branch e012724 passed CI 48211913224, lint 48211922331 and portability 48211932114. The hosted ISO replayed unchanged on QEMU 11.1.2 with all 16 captures matching hosted QEMU 8.2.2. Main promotion and post-push verification remain pending."
       }
     ],
     "logs": [

@@ -740,3 +740,14 @@ incarnation and verify its frames are zero before reuse, even if the same
 frame changes from executable to read-only and non-executable. A qualifying
 CPL3 guard fault terminates only the active incarnation. Never resume the
 faulting instruction.
+
+## Surface lifetime
+
+The selector-gated surface occupies one aligned RW+NX `.bss` image page,
+not an extra arena frame. Device memory must be absent from the client root.
+Check the active incarnation, whole rectangle and expected user PFN before
+opening the RAM aperture. Reject the entire request on any violation.
+Count client pixel stores separately from supervisor clear stores. Before
+reuse, revoke authority, scrub and verify RAM, restore the entire owned
+display box to the backdrop, and drain the keyboard and reset decoder state.
+Remove the supervisor device mappings before returning to governed boot.

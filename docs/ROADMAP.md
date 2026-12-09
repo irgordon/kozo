@@ -460,6 +460,9 @@ Detailed evidence ownership is defined in `docs/RELEASE_EVIDENCE.md`.
 * **Independent images (Phase 2, selector-qualified):** [ADR 0034](adr/0034-two-images-one-kernel.md)
   admits and runs two external native ELF64 images in either order without
   relinking the kernel. This is not a Linux ABI.
+* **Owned native surface (Phase 3A, selector-qualified):** [ADR 0035](adr/0035-owned-native-surface.md)
+  verifies displayed pixels, two keyboard events and clean relaunch. This
+  does not enable graphics in the v1.4.2 default boot.
 * **First Linux workload (Phase 3B, not demonstrated):** qualify the
   descriptor, memory and syscall behavior used by a selected static x86-64
   Linux binary. Personality dispatch still requires a separate decision.

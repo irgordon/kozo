@@ -43,6 +43,9 @@ boot does not launch it; the kernel ELF remains byte-identical to v1.4.0.
 In a separate observation build, [ADR 0034](docs/adr/0034-two-images-one-kernel.md)
 qualifies two external native ELF64 test programs running in either order
 without relinking the kernel. This does not add Linux application support.
+[ADR 0035](docs/adr/0035-owned-native-surface.md) separately qualifies a
+native client that draws an owned surface and responds to two key events.
+This observation is not part of the published image or a general GUI stack.
 
 ## Dive Deeper
 

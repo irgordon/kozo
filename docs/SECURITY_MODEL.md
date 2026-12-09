@@ -363,3 +363,13 @@ identity, root, hardware frame, guard address and admitted RX mapping match
 [ADR 0034](adr/0034-two-images-one-kernel.md). Reclaim its frames before
 launching the next module. This is not instruction recovery or a claim of
 containment for arbitrary native code.
+
+## Display and keyboard isolation
+
+A client has no direct MMIO mapping and cannot choose a physical address
+or display origin. A retired grant fails the same pre-write check as a live
+request, even while its successor is active. Scrubbing the RAM surface is
+not evidence of erasing visible pixels. The supervisor separately clears
+the retired display box and drains pending i8042 bytes before admitting the
+successor. The qualified drain uses a queued make/break pair, not an idle
+controller. This does not establish a general trusted display or input stack.
