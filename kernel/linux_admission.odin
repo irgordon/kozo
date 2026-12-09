@@ -132,7 +132,9 @@ when #config(KOZO_P3B_G1,false) {
 	}
 	@(export)
 	b_admission :: proc "c" (p:[^]u8,n:u64,t:[^]u64,pool,root:u64,inventory:[^]u64) {
-		when #config(KOZO_P3B_G2,false) {
+		when #config(KOZO_P3B_G3,false) {
+			ld_pair(p,n,t,root,pool,inventory)
+		} else when #config(KOZO_P3B_G2,false) {
 			b_links(t,root,inventory)
 			r:=b_image(p,n,t,pool)
 			if r.reason!="" || r.frames!=10 { b_panic() }

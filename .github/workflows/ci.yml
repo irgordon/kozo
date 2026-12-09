@@ -234,7 +234,8 @@ jobs:
 
       - name: Qualify inactive Linux echo admission and rollback
         run: |
-          bash scripts/measure_linux_echo.sh "$RUNNER_TEMP/echo-build" --build-only
+          command -v strace >/dev/null || sudo apt-get install -y strace
+          bash scripts/measure_linux_echo.sh "$RUNNER_TEMP/echo-build" --build-and-trace
           python3 -O -m unittest tests.test_linux_admission
           python3 -O tests/run_linux_admission.py --reference "$RUNNER_TEMP/echo-build/echo" --output "$RUNNER_TEMP/linux-admission" --profile 8.2.2
           cp "$RUNNER_TEMP/echo-build/"{sbase-LICENSE,musl-COPYRIGHT} "$RUNNER_TEMP/linux-admission/"
@@ -243,6 +244,25 @@ jobs:
         run: |
           python3 -O -m unittest tests.test_linux_mechanics
           python3 -O tests/run_linux_mechanics.py --output "$RUNNER_TEMP/linux-mechanics" --profile 8.2.2
+
+      - name: Compare sequential echo slots to the native runner
+        run: |
+          d="$RUNNER_TEMP/linux-differential"
+          src="$RUNNER_TEMP/echo-build"
+          mkdir -p "$d/native"
+          cp "$src/"{linux_ref.json,kernel.txt,packages.txt,sbase-LICENSE,musl-COPYRIGHT,echo.*.trace,echo.*.stdout,echo.*.stderr,echo.*.exit} "$d/native/"
+          python3 -O -m unittest tests.test_linux_differential
+          python3 -O tests/run_linux_differential.py --output "$d" --native "$d/native/linux_ref.json" --echo "$src/echo" --profile 8.2.2
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-echo-differential
+          path: |
+            ${{ runner.temp }}/linux-differential/native/
+            ${{ runner.temp }}/linux-differential/boot_image/p3b_*.iso
+            ${{ runner.temp }}/linux-differential/*.log
+            ${{ runner.temp }}/linux-differential/receipt.json
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
         with:

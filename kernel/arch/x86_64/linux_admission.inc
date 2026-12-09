@@ -7,6 +7,10 @@ b_tables: resq 8*512
 b_stack: resb 4096
 b_scratch: resb 4096
 b_length: resq 1
+%ifdef KOZO_P3B_G3
+global b_ro_first
+b_ro_first: resq 1
+%endif
 section .phase3b_arena nobits alloc write noexec align=4096
 b_pool: resb 12*4096
 section .text
@@ -24,6 +28,23 @@ b_capture:
     test rdx,rdx
     jz .bad
     mov rcx,[rdx+16]
+%ifdef KOZO_P3B_G3
+    mov rsi,[rdx+32]
+    test rsi,rsi
+    jz .bad
+    cmp dword [rsi],'WR_R'
+    jne .reverse
+    cmp word [rsi+4],'O'
+    jne .bad
+    jmp .order_ok
+.reverse:
+    cmp dword [rsi],'RO_W'
+    jne .bad
+    cmp word [rsi+4],'R'
+    jne .bad
+    mov qword [rel b_ro_first],1
+.order_ok:
+%endif
     mov [rel b_length],rcx
     mov rsi,[rdx+8]
     test rsi,rsi
@@ -113,6 +134,16 @@ b_unmap:
     ret
 b_stop:
     ret
+%ifdef KOZO_P3B_G3
+global g1_legacy_check
+g1_legacy_check: jmp validate_fixed_user_mapping_policy
+%assign i 1
+%rep 4
+global b_checkpoint%[i]
+b_checkpoint%[i]: ret
+%assign i i+1
+%endrep
+%endif
 b_panic:
     cli
     hlt

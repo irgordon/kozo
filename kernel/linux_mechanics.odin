@@ -45,7 +45,11 @@ when #config(KOZO_P3B_G2,false) {
 		return true
 	}
 	lx_writev :: proc "contextless" (fd,va,count:u64) -> i64 {
-		if fd!=2 || !lx.open[2] { return -9 }
+		when #config(KOZO_P3B_G3,false) {
+			if fd>=3 || !lx.open[fd] || !ld_writable[fd] { return -9 }
+		} else {
+			if fd!=2 || !lx.open[2] { return -9 }
+		}
 		if count>2 { return -22 }
 		iov:[4]u64
 		defer b_clear(([^]u64)(&iov),4)
@@ -56,7 +60,9 @@ when #config(KOZO_P3B_G2,false) {
 			if n>u64(max(i64))-total { return -22 }
 			total+=n
 		}
-		if total>256-lx_bytes { return -22 }
+		used:=lx_bytes
+		when #config(KOZO_P3B_G3,false) { if fd==1 { used=ld_out_len } }
+		if total>256-used { return -22 }
 		for i in 0..<count {
 			if !lx_span(iov[2*i],iov[2*i+1],nil) { return -14 }
 		}
@@ -65,6 +71,12 @@ when #config(KOZO_P3B_G2,false) {
 		for i in 0..<count {
 			if !lx_span(iov[2*i],iov[2*i+1],([^]u8)(&lx_tmp)[at:]) { return -14 }
 			at+=iov[2*i+1]
+		}
+		when #config(KOZO_P3B_G3,false) {
+			if fd==1 {
+				for i in 0..<total { ld_out[ld_out_len+i]=lx_tmp[i] }
+				ld_out_len+=total; return i64(total)
+			}
 		}
 		for i in 0..<total { lx_capture[lx_bytes+i]=lx_tmp[i] }
 		lx_bytes+=total
@@ -96,6 +108,10 @@ when #config(KOZO_P3B_G2,false) {
 		if fault==0 { lx.seq+=1 }
 		if fault!=0 || nr==231 {
 			lx.active=false
+			when #config(KOZO_P3B_G3,false) {
+				if fault!=0 { b_panic() }
+				ld_exit=r[1];ld_term_fs=r[20];return 1
+			}
 			g1_text("KOZO_P3B_G2_TERM gen=1 kind=")
 			if fault!=0 {
 				if fault!=0x600000 || b_walk(lx.t,lx.root,fault)!=0 { b_panic() }
@@ -110,6 +126,10 @@ when #config(KOZO_P3B_G2,false) {
 		before:=b_opens
 		rc:=lx_call(r)
 		r[0]=transmute(u64)rc; r[15]=(r[15]&0x8d5)|2
+		when #config(KOZO_P3B_G3,false) {
+			ld_call(nr,r,rc,b_opens-before)
+			return 0
+		}
 		g1_field("KOZO_P3B_G2_CALL seq=",lx.seq);g1_field(" nr=",nr);g1_text(" rc=")
 		if rc<0 { g1_text("-");g1_num(u64(-rc)) } else { g1_num(u64(rc)) }
 		b_hex(" ret_rip=",rip);b_hex(" ret_rsp=",rsp);b_hex(" client_fs_base=",r[20])

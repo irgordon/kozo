@@ -85,9 +85,13 @@ build_kernel_objects() {
     paging_options=(-DKOZO_P3B_G1)
     assembly_options=(-DKOZO_P3B_G1)
     odin_options=(-define:KOZO_P3B_G1=true)
-    if [[ "$KOZO_PHASE3B_CONTROL" == MECHANICS ]]; then
+    if [[ "$KOZO_PHASE3B_CONTROL" == MECHANICS || "$KOZO_PHASE3B_CONTROL" == DIFFERENTIAL ]]; then
       paging_options+=(-DKOZO_P3B_G2)
       odin_options+=(-define:KOZO_P3B_G2=true)
+      if [[ "$KOZO_PHASE3B_CONTROL" == DIFFERENTIAL ]]; then
+        paging_options+=(-DKOZO_P3B_G3)
+        odin_options+=(-define:KOZO_P3B_G3=true)
+      fi
     fi
   fi
   if [[ -n "${KOZO_PHASE3A_CONTROL:-}" ]]; then
@@ -625,7 +629,7 @@ if [[ -n "${KOZO_PHASE3A_CONTROL:-}" ]]; then
   [[ -z "${KOZO_PHASE2_CONTROL:-}${KOZO_PHASE1_CONTROL:-}${KOZO_PHASE1_CASE:-}${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}${KOZO_FAULT_MODE:-}" ]] || fail "Phase 3A DEVICES is exclusive"
 fi
 if [[ -n "${KOZO_PHASE3B_CONTROL:-}" ]]; then
-  [[ ( "$KOZO_PHASE3B_CONTROL" == ADMISSION || "$KOZO_PHASE3B_CONTROL" == MECHANICS ) && -n "${KOZO_RUNTIME_OUTPUT:-}" && -d "${KOZO_PHASE3B_IMAGES:-}" ]] || fail "Phase 3B requires isolated output and modules"
+  [[ ( "$KOZO_PHASE3B_CONTROL" == ADMISSION || "$KOZO_PHASE3B_CONTROL" == MECHANICS || "$KOZO_PHASE3B_CONTROL" == DIFFERENTIAL ) && -n "${KOZO_RUNTIME_OUTPUT:-}" && -d "${KOZO_PHASE3B_IMAGES:-}" ]] || fail "Phase 3B requires isolated output and modules"
   [[ -z "${KOZO_PHASE3A_CONTROL:-}${KOZO_PHASE2_CONTROL:-}${KOZO_PHASE1_CONTROL:-}${KOZO_PHASE1_CASE:-}${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}${KOZO_FAULT_MODE:-}" ]] || fail "Phase 3B is exclusive"
 fi
 prepare_directories
@@ -640,7 +644,16 @@ stage_limine_config
 detect_iso_tooling
 if [[ -z "$BLOCKER_CATEGORY" ]]; then
   stage_limine_artifacts
-  if [[ -n "${KOZO_PHASE3B_CONTROL:-}" ]]; then
+  if [[ "${KOZO_PHASE3B_CONTROL:-}" == DIFFERENTIAL ]]; then
+    cp "$KOZO_PHASE3B_IMAGES/echo" "$IMAGE_ROOT/boot/kozo/input.elf"
+    for order in WR_RO RO_WR; do
+      stage_limine_config
+      printf '    module_path: boot():/boot/kozo/input.elf\n    module_string: %s\n' "$order" >> "$IMAGE_ROOT/boot/limine/limine.conf"
+      create_bootable_iso
+      install_limine_bootloader
+      cp "$BOOT_ISO" "$BOOT_IMAGE_DIR/p3b_$order.iso"
+    done
+  elif [[ -n "${KOZO_PHASE3B_CONTROL:-}" ]]; then
     printf '    module_path: boot():/boot/kozo/input.elf\n' >> "$IMAGE_ROOT/boot/limine/limine.conf"
     cases=(oversized interp overlap wx budget echo)
     if [[ "$KOZO_PHASE3B_CONTROL" == MECHANICS ]]; then cases=(RETURN GUARD); fi
