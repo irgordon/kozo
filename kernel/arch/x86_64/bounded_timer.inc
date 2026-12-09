@@ -92,11 +92,13 @@ execute_post_session_timer:
     call enter_post_session_timer
 .returned:
 %ifdef KOZO_P3A_DEVICES
+%ifndef KOZO_P3A_SURFACE
     test eax,eax
     jnz .device_done
     extern g1_devices
     jmp g1_devices
 .device_done:
+%endif
 %endif
 %ifdef KOZO_P2G1
     test eax,eax

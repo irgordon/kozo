@@ -393,6 +393,9 @@ g3_launch:
     mov [rel g3_saved_sp],rsp
     mov [rel g3_slot],rbx
     call g3_transition_setup
+%ifdef KOZO_P3A_SURFACE
+    call g2_bind
+%endif
     imul r13,rbx,SLOT_BYTES
     lea rax,[rel p2_stage]
     add r13,rax
@@ -565,6 +568,10 @@ g3_origin:
 g3_sc_dispatch:
     cld
     call g3_origin
+%ifdef KOZO_P3A_SURFACE
+    cmp rax,3
+    je g2_syscall
+%endif
     cmp rax,2
     je .exit
     cmp rax,1
@@ -760,3 +767,228 @@ g3_transition_panic:
     p2_text 'KOZO_PHASE2_TRANSITION_PANIC'
     g3_nl
     jmp p2_invariant_failure
+%ifdef KOZO_P3A_SURFACE
+; Gate 2 uses the existing client root and supervisor framebuffer window.
+extern g2_backdrop,g2_copy_rect,g2_clear_rect
+global g2_stop0,g2_stop1,g2_stop2,g2_stop3,g2_stop4
+section .bss
+alignb 8
+g2_surface_pa: resq 1
+g2_client_writes: resq 1
+g2_supervisor_clears: resq 1
+g2_rejects: resq 1
+g2_valid_calls: resq 1
+
+section .text
+g2_start:
+    cmp qword [rel g1_frame+8],96
+    jb p2_invariant_failure
+    cmp qword [rel g1_frame+16],80
+    jb p2_invariant_failure
+    call g1_open_window
+    test eax,eax
+    jnz p2_invariant_failure
+    call g2_backdrop
+    p2_text 'KOZO_P3A_G2_READY step=0 phase=BASELINE client_fb_writes=0'
+    g3_nl
+g2_stop0:
+    nop
+    ret
+
+g2_bind:
+    ; The admitted surface is exactly one image frame at user PT[1].
+    mov edi,1
+    call p2_frame_pa
+    mov [rel g2_surface_pa],rax
+    bts rax,63
+    or rax,7
+    mov rcx,[rel p2_user_pt+8]
+    and rcx,~0x60
+    cmp rcx,rax
+    jne p2_invariant_failure
+    cmp qword [rel g3_kd+2*8],0
+    jne p2_invariant_failure
+    cmp qword [rel g3_kd+3*8],0
+    jne p2_invariant_failure
+    ret
+
+; rdi=presented owner, rsi=presented generation. No aperture on rejection.
+g2_gate:
+    test rdi,rdi
+    jz .reject
+    cmp rdi,[rel g3_owner]
+    jne .reject
+    cmp rsi,[rel g3_gen]
+    jne .reject
+    mov rax,cr3
+    cmp rax,[rel G3_SUP]
+    jne p2_invariant_failure
+    mov rax,[rel G3_INCOMING]
+    cmp rax,[rel G3_ROOT]
+    jne p2_invariant_failure
+    mov rax,[rel G3_RSP] ; stack belongs to the current active incarnation
+    mov rcx,G3_BASE+20*PAGE_SIZE
+    sub rax,rcx
+    cmp rax,0xff8
+    ja .reject
+    mov rax,[rel g3_transition_data+168]
+    mov rcx,G3_BASE+PAGE_SIZE
+    cmp rax,rcx
+    jne .reject
+    mov r8,[rel g3_transition_data+80]  ; x
+    mov r9,[rel g3_transition_data+144] ; y
+    mov r10,[rel g3_transition_data+152] ; width
+    mov r11,[rel g3_transition_data+160] ; height
+    cmp r8,32
+    jae .reject
+    cmp r9,32
+    jae .reject
+    test r10,r10
+    jz .reject
+    test r11,r11
+    jz .reject
+    mov rax,32
+    sub rax,r8
+    cmp r10,rax
+    ja .reject
+    mov rax,32
+    sub rax,r9
+    cmp r11,rax
+    ja .reject
+    call g3_user_chain
+    mov rcx,[rel p2_user_pt+8]
+    and rcx,~0x60
+    mov rax,[rel g2_surface_pa]
+    bts rax,63
+    or rax,7
+    cmp rcx,rax
+    jne .reject
+    mov rax,[rel g2_surface_pa]
+    call p2_open_ro
+    mov rdi,[rel g3_transition_data+80]
+    mov rsi,[rel g3_transition_data+144]
+    mov rdx,[rel g3_transition_data+152]
+    mov rcx,[rel g3_transition_data+160]
+    sub rsp,8
+    call g2_copy_rect
+    add rsp,8
+    add [rel g2_client_writes],rax
+    call p2_close_frame
+    xor eax,eax
+    ret
+.reject:
+    cmp qword [rel governed_kernel_pt+510*8],0
+    jne p2_invariant_failure
+    inc qword [rel g2_rejects]
+    mov eax,1
+    ret
+
+g2_syscall:
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    call g3_rx_check
+    mov rax,[rel G3_RSP]
+    test al,7
+    jnz p2_invariant_failure
+    mov rdi,[rel g3_owner]
+    mov rsi,[rel g3_gen]
+    call g2_gate
+    mov [rel g3_transition_data+184],rax
+    test eax,eax
+    jnz g2_sc_rejected
+    inc qword [rel g2_valid_calls]
+    cmp qword [rel g2_valid_calls],2
+    jne g2_sc_return
+    cmp qword [rel g2_client_writes],193
+    jne p2_invariant_failure
+    p2_text 'KOZO_P3A_G2_READY step=1 phase=VALID client_fb_writes=193'
+    g3_nl
+g2_stop1:
+    nop
+    jmp g2_sc_return
+g2_sc_rejected:
+    cmp qword [rel g2_rejects],2
+    jne g2_sc_return
+    cmp qword [rel g2_client_writes],193
+    jne p2_invariant_failure
+    p2_text 'KOZO_P3A_G2_READY step=2 phase=OOB client_fb_writes=193 aperture_pte=0x0'
+    g3_nl
+g2_stop2:
+    nop
+g2_sc_return:
+    cmp qword [rel governed_kernel_pt+510*8],0
+    jne p2_invariant_failure
+    call g3_rx_check
+    mov rax,[rel G3_RSP0]
+    mov [rel governed_tss+4],rax
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    jmp g3_sysret
+
+g2_after_exit:
+    cmp qword [rel g2_rejects],2
+    jne p2_invariant_failure
+    cmp qword [rel g2_client_writes],193
+    jne p2_invariant_failure
+    mov rdi,[rel g3_retired]
+    mov rsi,[rel g3_retired+8]
+    call g2_gate
+    cmp eax,1
+    jne p2_invariant_failure
+    p2_text 'KOZO_P3A_G2_READY step=3 phase=RETIRED client_fb_writes=193 aperture_pte=0x0'
+    g3_nl
+g2_stop3:
+    nop
+    ret
+
+g2_after_scrub:
+    cmp qword [rel p2_alloc_mask],0
+    jne p2_invariant_failure
+    cmp qword [rel p2_user_pt+8],0
+    jne p2_invariant_failure
+    mov rax,[rel g2_surface_pa]
+    call p2_open_ro
+    mov rsi,P2_WINDOW
+    mov ecx,512
+    xor edx,edx
+.read:
+    or rdx,[rsi]
+    add rsi,8
+    loop .read
+    call p2_close_frame
+    test rdx,rdx
+    jnz p2_invariant_failure
+    sub rsp,8
+    call g2_clear_rect
+    add rsp,8
+    cmp rax,1024
+    jne p2_invariant_failure
+    mov [rel g2_supervisor_clears],rax
+    p2_text 'KOZO_P3A_G2_READY step=4 phase=CLEARED client_fb_writes=193 supervisor_clear_writes=1024 ram_surface_scrub_or=0x0'
+    g3_nl
+g2_stop4:
+    nop
+    ret
+
+g2_finish:
+    cmp qword [rel g2_client_writes],193
+    jne p2_invariant_failure
+    cmp qword [rel g2_supervisor_clears],1024
+    jne p2_invariant_failure
+    cmp qword [rel g2_rejects],3
+    jne p2_invariant_failure
+    call g1_close_window
+    test eax,eax
+    jnz p2_invariant_failure
+    p2_text 'KOZO_P3A_G2_SUMMARY client_fb_writes=193 supervisor_clear_writes=1024 fb_rejects=3 fb_unmapped=1 aperture_pte=0x0 grant_state=REVOKED'
+    g3_nl
+    ret
+%endif

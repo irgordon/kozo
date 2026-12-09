@@ -240,6 +240,9 @@ p2_admission_pair:
     call p2_check_guards
 %ifdef KOZO_P2G3
     call g3_launch
+%ifdef KOZO_P3A_SURFACE
+    call g2_after_exit
+%endif
 %endif
 .reclaim:
     lea rdi,[rel p2_user_pt]
@@ -290,6 +293,12 @@ p2_admission_pair:
     cmp qword [rel governed_kernel_pt+510*8],0
     jne p2_invariant_failure
     p2_zeros p2_user_pt,0,512
+%ifdef KOZO_P3A_SURFACE
+    test ebx,ebx
+    jnz .skip_surface_clear
+    call g2_after_scrub
+.skip_surface_clear:
+%endif
 %ifdef KOZO_P2G3
     call g3_clear_descriptor
 %endif

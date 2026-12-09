@@ -34,6 +34,11 @@ client_entry:
     mov qword [r12+32],16
     mov qword [r12+40],12
     mov eax,3
+    mov edi,4
+    mov esi,4
+    mov edx,16
+    mov r10d,12
+    mov r8,r13
 present_interior:
     syscall
     test eax,eax
@@ -43,6 +48,11 @@ present_interior:
     mov qword [r12+32],1
     mov qword [r12+40],1
     mov eax,3
+    mov edi,31
+    mov esi,31
+    mov edx,1
+    mov r10d,1
+    mov r8,r13
 present_corner:
     syscall
     test eax,eax
@@ -52,6 +62,11 @@ present_corner:
     mov dword [r13+4*1023],0x00ffffff
     mov qword [r12+32],2
     mov eax,3
+    mov edi,31
+    mov esi,31
+    mov edx,2
+    mov r10d,1
+    mov r8,r13
 reject_right:
     syscall
     test eax,eax
@@ -59,6 +74,11 @@ reject_right:
     mov qword [r12+32],1
     mov qword [r12+40],2
     mov eax,3
+    mov edi,31
+    mov esi,31
+    mov edx,1
+    mov r10d,2
+    mov r8,r13
 reject_bottom:
     syscall
     test eax,eax

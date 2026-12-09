@@ -158,6 +158,32 @@ when #config(KOZO_P3A_DEVICES, false) {
 		if make == 0x30 { return "B" }
 		return "NONE"
 	}
+	when #config(KOZO_P3A_SURFACE,false) {
+		@(export)
+		g2_backdrop :: proc "c" () {
+			n: u64
+			g1_paint(0,0,g1_frame.width,g1_frame.height,0x102030,&n)
+			g1_fence()
+		}
+		@(export)
+		g2_copy_rect :: proc "c" (x,y,w,h: u64) -> u64 {
+			for row in y..<y+h {
+				for col in x..<x+w {
+					rgb := intrinsics.volatile_load((^u32)(uintptr(0xffffffff803fe000)+uintptr(4*(row*32+col))))
+					intrinsics.volatile_store(g1_pixel(64+col,48+row),g1_pack(rgb))
+				}
+			}
+			g1_fence()
+			return w*h
+		}
+		@(export)
+		g2_clear_rect :: proc "c" () -> u64 {
+			n: u64
+			g1_paint(64,48,32,32,0x102030,&n)
+			g1_fence()
+			return n
+		}
+	}
 	@(export)
 	g1_devices :: proc "c" () -> u32 {
 		if g1_legacy() != 0 || g1_open_window() != 0 { return 1 }

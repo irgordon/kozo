@@ -40,6 +40,12 @@ g3_lstar:
     mov [rel T+48],r11
     mov [rel T+72],rax
     mov [rel T+80],rdi
+%ifdef KOZO_P3A_SURFACE
+    mov [rel T+144],rsi
+    mov [rel T+152],rdx
+    mov [rel T+160],r10
+    mov [rel T+168],r8
+%endif
     mov [rel T+88],rbx
     mov [rel T+96],rbp
     mov [rel T+104],r12
@@ -76,7 +82,11 @@ g3_sysret:
     mov r13,[rel T+112]
     mov r14,[rel T+120]
     mov r15,[rel T+128]
+%ifdef KOZO_P3A_SURFACE
+    mov rax,[rel T+184]
+%else
     xor eax,eax
+%endif
     xor edi,edi
     xor esi,esi
     xor edx,edx

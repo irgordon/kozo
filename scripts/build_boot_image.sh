@@ -85,6 +85,11 @@ build_kernel_objects() {
     paging_options=(-DKOZO_P3A_DEVICES)
     assembly_options=(-DKOZO_P3A_DEVICES)
     odin_options=(-define:KOZO_P3A_DEVICES=true)
+    if [[ "$KOZO_PHASE3A_CONTROL" == SURFACE ]]; then
+      paging_options+=(-DKOZO_P2G1 -DKOZO_P2G2 -DKOZO_P2G3 -DKOZO_P3A_SURFACE)
+      assembly_options+=(-DKOZO_P2G1 -DKOZO_P3A_SURFACE)
+      odin_options+=(-define:KOZO_P2G2=true -define:KOZO_P2G3=true -define:KOZO_P3A_SURFACE=true)
+    fi
   fi
   if [[ -n "${KOZO_PHASE2_CONTROL:-}" ]]; then
     [[ -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Phase 2 requires isolated output"
@@ -187,8 +192,12 @@ build_kernel_objects() {
   # NASM records its source argument verbatim in the ELF symbol table.
   (
     cd "$ROOT"
-    if [[ "${KOZO_PHASE2_CONTROL:-}" == EXECUTION ]]; then
-      nasm -DKOZO_P2G3 -f elf64 kernel/arch/x86_64/boot.asm -o "$WORK_DIR/boot.o"
+    if [[ "${KOZO_PHASE2_CONTROL:-}" == EXECUTION || "${KOZO_PHASE3A_CONTROL:-}" == SURFACE ]]; then
+      if [[ "${KOZO_PHASE3A_CONTROL:-}" == SURFACE ]]; then
+        nasm -DKOZO_P2G3 -DKOZO_P3A_SURFACE -f elf64 kernel/arch/x86_64/boot.asm -o "$WORK_DIR/boot.o"
+      else
+        nasm -DKOZO_P2G3 -f elf64 kernel/arch/x86_64/boot.asm -o "$WORK_DIR/boot.o"
+      fi
     else
       nasm -f elf64 kernel/arch/x86_64/boot.asm -o "$WORK_DIR/boot.o"
     fi
@@ -229,7 +238,7 @@ link_kernel_elf() {
 
 stage_limine_config() {
   cp "$ROOT/boot/limine.conf" "$IMAGE_ROOT/boot/limine/limine.conf"
-  if [[ "${KOZO_PHASE3A_CONTROL:-}" == DEVICES ]]; then
+  if [[ -n "${KOZO_PHASE3A_CONTROL:-}" ]]; then
     printf '    resolution: 640x480x32\n' >> "$IMAGE_ROOT/boot/limine/limine.conf"
   fi
 }
@@ -600,7 +609,7 @@ need_file "$ROOT/linker/kernel.ld"
 need_file "$ROOT/boot/limine.conf"
 
 if [[ -n "${KOZO_PHASE3A_CONTROL:-}" ]]; then
-  [[ "$KOZO_PHASE3A_CONTROL" == DEVICES && -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Phase 3A DEVICES requires isolated output"
+  [[ ( "$KOZO_PHASE3A_CONTROL" == DEVICES || "$KOZO_PHASE3A_CONTROL" == SURFACE ) && -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Phase 3A requires isolated output"
   [[ -z "${KOZO_PHASE2_CONTROL:-}${KOZO_PHASE1_CONTROL:-}${KOZO_PHASE1_CASE:-}${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}${KOZO_FAULT_MODE:-}" ]] || fail "Phase 3A DEVICES is exclusive"
 fi
 prepare_directories
@@ -617,6 +626,13 @@ if [[ -z "$BLOCKER_CATEGORY" ]]; then
   stage_limine_artifacts
   if [[ "${KOZO_PHASE2_CONTROL:-}" == HANDOFF ]]; then
     package_module_orders
+  elif [[ "${KOZO_PHASE3A_CONTROL:-}" == SURFACE ]]; then
+    cp "${KOZO_PHASE3A_IMAGE:?}" "$IMAGE_ROOT/boot/kozo/a.elf"
+    cp "${KOZO_PHASE3A_BAD_IMAGE:?}" "$IMAGE_ROOT/boot/kozo/b.elf"
+    stage_limine_config
+    printf '    module_path: boot():/boot/kozo/%s.elf\n' a b >> "$IMAGE_ROOT/boot/limine/limine.conf"
+    create_bootable_iso
+    install_limine_bootloader
   elif [[ "${KOZO_PHASE2_CONTROL:-}" == ADMISSION || "${KOZO_PHASE2_CONTROL:-}" == EXECUTION ]]; then
     package_admission_pairs
   else

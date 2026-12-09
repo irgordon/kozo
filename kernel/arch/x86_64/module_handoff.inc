@@ -285,7 +285,13 @@ p2_report:
 %ifdef KOZO_P2G2
     cmp qword [rel p2_status],0
     jne .stage_scrub
+%ifdef KOZO_P3A_SURFACE
+    call g2_start
+%endif
     call p2_admission_pair
+%ifdef KOZO_P3A_SURFACE
+    call g2_finish
+%endif
 .stage_scrub:
 %endif
     lea rdi,[rel p2_stage]

@@ -112,3 +112,64 @@ def verify_gate1_boot(serial, ppm_bytes, expected_keys=("A","B")):
     _match(rows[-1],"SUMMARY",f"fb_status=OK scanout_ok=1 events={len(expected_keys)} key1={k1} key2={k2} "
            "final_empty=1 fb_unmapped=1 hhdm_ptrs_zero=1 legacy_user_ok=1 app_root_created=0 grant_state=NONE")
     return dict(fb_pa=pa,width=w,height=h,pitch=pitch,rgb_sha256=digest,keys=list(expected_keys))
+
+"""Independent full-screen Gate 2 oracle; no guest field supplies an expectation."""
+G2_PREFIX = "KOZO_P3A_G2_"
+BG = bytes((0x10,0x20,0x30))
+
+
+def predicted_frame(width,height,step):
+    require(width >= 96 and height >= 80 and width*height*4 <= 4*1024*1024,"screen geometry")
+    pixels = bytearray(BG*(width*height))
+    if step in (1,2,3):
+        for y in range(4,16):
+            for x in range(4,20):
+                at=3*((y+48)*width+x+64)
+                pixels[at:at+3]=bytes((0xf0,0x40,0x20))
+        at=3*((31+48)*width+31+64)
+        pixels[at:at+3]=bytes((0x10,0xc0,0xf0))
+    return bytes(pixels)
+
+
+def verify_frames(ppms, counters, surface, arena):
+    require(len(ppms)==5 and len(counters)==5,"five captures required")
+    dims=None
+    digests=[]
+    for step,blob in enumerate(ppms):
+        width,height,rgb=parse_ppm_p6(blob)
+        require(dims is None or dims==(width,height),"screen changed geometry")
+        dims=(width,height)
+        expected=predicted_frame(width,height,step)
+        if rgb!=expected:
+            pos=next(i for i,(a,b) in enumerate(zip(rgb,expected)) if a!=b)//3
+            raise OracleError(f"frame {step} pixel mismatch at ({pos%width}, {pos//width})")
+        digests.append(hashlib.sha256(rgb).hexdigest())
+    require(digests[0]==digests[4] and digests[1]==digests[2]==digests[3]
+            and digests[0]!=digests[1],"display transition identity")
+    require([c["client"] for c in counters]==[0,193,193,193,193],"client write counts")
+    require([c["clear"] for c in counters]==[0,0,0,0,1024],"supervisor clear counts")
+    require([c["reject"] for c in counters]==[0,0,2,3,3],"rejection counts")
+    require(len(surface)==4096 and not any(surface),"surface PFN was not scrubbed")
+    require(len(arena)==7*4096 and not any(arena),"arena was not scrubbed")
+    return dict(width=dims[0],height=dims[1],rgb_sha256=digests,
+                ram_surface_scrub_or=0,arena_qwords=3584,arena_or=0)
+
+
+def verify_serial(serial):
+    lines=[line.removesuffix("\r") for line in serial.split("\n")]
+    bounds=("KOZO_POST_SESSION_TIMER_SCRUBBED","KOZO_CAPABILITY_DISPATCH_ENTER","KOZO_RUNTIME_RETURN_OK")
+    require(all(lines.count(v)==1 for v in bounds),"missing boot marker")
+    a,b,c=map(lines.index,bounds)
+    require(a<b<c,"bad boot order")
+    records=[v for v in lines if v.startswith(G2_PREFIX)]
+    expected=[
+        "KOZO_P3A_G2_READY step=0 phase=BASELINE client_fb_writes=0",
+        "KOZO_P3A_G2_READY step=1 phase=VALID client_fb_writes=193",
+        "KOZO_P3A_G2_READY step=2 phase=OOB client_fb_writes=193 aperture_pte=0x0",
+        "KOZO_P3A_G2_READY step=3 phase=RETIRED client_fb_writes=193 aperture_pte=0x0",
+        "KOZO_P3A_G2_READY step=4 phase=CLEARED client_fb_writes=193 supervisor_clear_writes=1024 ram_surface_scrub_or=0x0",
+        "KOZO_P3A_G2_SUMMARY client_fb_writes=193 supervisor_clear_writes=1024 fb_rejects=3 fb_unmapped=1 aperture_pte=0x0 grant_state=REVOKED",
+    ]
+    require(records==expected and all(v in lines[a+1:b] for v in records),"Gate 2 records or order")
+    require(lines.index(expected[2])==lines.index(expected[1])+1,
+            "unexpected record between valid presentation and OOB refusal")
