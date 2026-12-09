@@ -269,6 +269,92 @@ read back the entire pool, staging, eight table pages and aperture. Require
 negative oracle tests for register corruption, wrong FS base, partial copy,
 resumed fault, leaked frames and reordered records in both Python modes.
 
+## Gate 3 differential contract
+
+This is a qualification plan, not an execution receipt. Build one observation
+kernel and stage one external copy of the pinned 34,496-byte ELF before
+switching CR3. Retain the 64 KiB staging buffer across the first reclaim.
+Package two ISOs differing only in the boot order configuration, never kernel
+or module bytes. In both slots use argc=2, argv=["echo","hello"], empty envp,
+the eight-tag vector and SEED0 (bytes 00..0f). Keep fd 0 open read-only,
+fd 2 open writable and all fds above 2 closed.
+
+| Order | Slot 0 / gen 1 | Slot 1 / gen 2 |
+| --- | --- | --- |
+| WR_RO | WR: writable fd 1, exit 0 | RO: open read-only fd 1, exit 1 |
+| RO_WR | RO: open read-only fd 1, exit 1 | WR: writable fd 1, exit 0 |
+
+**Live reference.** In the *same hosted CI job* as QEMU 8.2.2, hash-check
+the exact ELF and run both fd setups natively on ubuntu-24.04 x86-64.
+Retain a machine-readable `linux_ref.json` with kernel identity, ELF hash,
+argv/envp, fd modes, output bytes and hashes, exit status, and the ordered
+post-execve syscall numbers and signed results. Keep its source traces.
+Local QEMU 11.1.2 replays both hosted ISOs against that downloaded receipt;
+it does not rebuild or generate a second expected result from KOZO.
+
+WR must yield stdout hex 68656c6c6f0a, empty stderr, exit 0. RO must yield
+empty stdout, stderr `echo: ferror <stdout>: Bad file descriptor\n` (43 bytes
+including LF), exit 1. Compare each slot to its native mode and the other
+boot's slot of the same mode. WR has five returning calls (158,218,16,20,3);
+RO has ten (the failed writev on fd 1 plus five writev calls on fd 2).
+The final 231 never returns. Match numbers, order and signed results exactly,
+except that native 218 must return a positive TID and KOZO must return 1.
+Do not equate ASLR-dependent pointer values across Linux and KOZO. Verify
+the KOZO arguments against its own mappings; require SET_FS(0x4097b8)
+in each slot. The RO -EBADF writev must have zero aperture opens.
+
+**Wire grammar.** Only the following `KOZO_P3B_G3_` records may occupy the
+window after KOZO_POST_SESSION_TIMER_SCRUBBED and before
+KOZO_CAPABILITY_DISPATCH_ENTER, followed by KOZO_RUNTIME_RETURN_OK.
+One ASCII line per record, LF only, single spaces and ordered key=value
+fields. No extra fields or records. Use unsigned decimal without leading
+zeros for counts, slot/gen, syscall numbers and statuses; ret is signed
+decimal. Addresses, a0..a2 and FS bases are lowercase 0x plus 16 hex digits,
+except fs_base_init=0x0. Absent PTEs and zero ORs are 0x0. CAPTURE hex is
+lowercase, unprefixed, two digits per byte, or NONE for zero bytes.
+
+| Tag | Exact ordered fields |
+| --- | --- |
+| ORDER | order mod_bytes staging_pages pool_frames pt_pages seed orig_fs_base |
+| LAUNCH | slot gen fd1_mode entry rsp cr3 fs_base_init image_frames stack_frames pt_pages client_pt510 |
+| CALL | slot gen seq nr a0 a1 a2 ret apt_opens_delta fs_base stdout_len stderr_len |
+| TERM | slot gen reason nr raw_status exit_code calls client_fs_base sup_fs_restored cr3_restored pt510 stdout_len stderr_len |
+| CAPTURE | slot gen stdout_len stdout_hex stderr_len stderr_hex |
+| STOP | stop phase slot gen pt510 |
+| RECLAIM | slot gen revoked pool_scrub_or pt_scrub_or capture_scrub_or staging_scrubbed staging_scrub_or fs_base_restored fd_table_reset pt510 |
+| SUMMARY | order slots gen1_mode gen1_exit gen1_stdout_len gen1_stderr_len gen2_mode gen2_exit gen2_stdout_len gen2_stderr_len inter_slot_clean final_clean staging_scrubbed pt510 fs_base_restored legacy_user_ok |
+
+Require ORDER(34496,16,12,8,SEED0 and actual supervisor FS base), then
+exactly two blocks: LAUNCH, CALLs numbered from 1, TERM(EXIT_GROUP,231),
+CAPTURE, dirty STOP, RECLAIM, clean STOP. TERM.calls counts returning
+CALLs; exit_code is raw_status & 255. LAUNCH names entry 0x4010d5, RSP
+0x602f30 and the re-admitted root. Verify each *actual* CPL3 entry with
+FS base zero, reset capture lengths and a fresh fd table for that order.
+SUMMARY must match the two observed mode/status/length tuples; its four
+verification flags and staging_scrubbed are 1, and pt510 is 0x0.
+
+**Independent checkpoints.** Arm hardware debugger stops before resuming;
+the marker alone is not a barrier. At all four stops require governed CR3,
+original supervisor FS base and PT[510] absent. Use kernel symbols and the
+observed physical base to locate RAM independently of serial claims.
+
+| Stop / phase | QMP proof |
+| --- | --- |
+| 1 SLOT0_DIRTY | After revocation and before clearing, inspect all 12 allocated frames, the used initial stack and FS witness/state, and both capture buffers including unused tails. Output must equal CAPTURE and the native reference. |
+| 2 INTER_SLOT_CLEAN | Before readmission: all 6,144 pool and 4,096 table qwords zero, both captures (lengths and bytes), saved client FS and descriptor state clear. Verify the staged prefix against the pinned SHA-256 and all remaining staging bytes zero. RECLAIM staging_scrubbed=0, staging_scrub_or=NA. |
+| 3 SLOT1_DIRTY | Repeat stop 1 for gen 2 in the reclaimed pool with the opposite rights; verify no stale output. |
+| 4 FINAL_CLEAN | Repeat the pool, table, capture, fd and FS checks. Also require all 8,192 staging qwords zero. RECLAIM staging_scrubbed=1, staging_scrub_or=0x0. |
+
+Allocation is not proof of use: check nonzero image data, the constructed
+stack and actual output before scrub, but do not require dirt in an untouched
+lower stack page. Require byte-identical Gate 3 wire streams and matching
+QMP verdicts across emulator profiles for each order. The host oracle must
+fail under both normal and optimized Python on output tamper, swapped modes,
+extra/missing syscalls, an EBADF aperture open, leaked FS, dirty clean-stop
+memory, damaged retained staging, or incomplete terminal scrub. Reject CR
+in Gate 3 lines, misplaced stops and non-monotonic slot/gen/seq. Preserve the
+unset v1.4.2 pins and the 54-marker boot. No general Linux ABI claim follows.
+
 ## Qualification gates
 
 1. **Admission only.** Walk all ten image leaves and guarded stack, inspect the entry stack, and force a malformed or overlapping segment after acquisition. Verify rollback with zero generations minted, no mappings and QMP zero readback of the entire pool.
