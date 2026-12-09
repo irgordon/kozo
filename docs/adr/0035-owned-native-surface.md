@@ -83,6 +83,87 @@ quiesces injection during teardown. This is polling, not an IRQ wakeup.
    (`fb_teardown_clear_ok=1`). Require input EMPTY and stale-handle denial,
    then observe the second client present in the same boot.
 
+## Gate 3 qualification contract
+
+This is a test contract, not a Gate 3 receipt. Boot **one ISO** twice per
+QEMU profile. Only the host injection order changes. The kernel must not
+receive an order flag. Both modules have one RX page and one full RW surface
+page. They use the same display box and reclaimed physical pool, but distinct
+owners and generations. Gate 2's input-free rejection controls still stand.
+
+Use eight full-screen captures: baseline, INIT, key 1, key 2, clear 1,
+stale denial, CLIENT2, clear 2. The backdrop is RGB 102030. Every present
+writes all 1,024 pixels of the box at (64,48); no pixel outside it changes.
+For each image, use the following two RGB colors (left 16 columns / right
+16 columns): INIT 505050/707070, A e41820/f4c018, B 1434f0/14d82c,
+CLIENT2 f0f0f0/381048. Neither event number nor slot number is an input
+to the interactive client's color selection. The host predicts every RGB byte.
+
+**Wire format.** Each row below is one `KOZO_P3A_G3_<tag>` line followed
+by the listed fields as ordered, single-space-separated `key=value` tokens
+and LF. No extra keys, records, leading zeros on decimal numbers, or trailing
+spaces. Addresses and owners use `0x` plus 16 lowercase hex digits; raw key
+bytes use two hex digits after `0x`; zero OR results and aperture PTEs use
+`0x0`. Other numbers are unsigned decimal. The oracle matches the exact
+Gate 3 subsequence inside the post-timer/pre-capability window, rejects
+out-of-window Gate 3 records, and requires the subsequent runtime return.
+Existing ADR 0034 lifecycle records are not Gate 3 records.
+
+| Tag | Fields in wire order |
+| --- | --- |
+| LAUNCH | slot gen owner root_pa surface_va surface_pa |
+| EMPTY | slot gen next_event result |
+| KEY | slot gen event make break key |
+| READY | stop phase gen client_fb_writes supervisor_clear_writes aperture_pte |
+| RECLAIM | slot gen reclaimed_frames scrub_qwords ram_surface_scrub_or scrub_or user_leaves_or grant_state |
+| DRAIN | retired_gen drained_bytes make break result |
+| STALE_DENY | active_gen probe_owner probe_gen decision opens_before opens_after writes_before writes_after active_grant_state |
+| SUMMARY | launched exited delivered stale_denials client_fb_writes supervisor_clear_writes arena_qwords arena_or staging_qwords staging_or fb_unmapped aperture_pte final_grant_state |
+
+**Exact order.** Slot numbers are 0 and 1; only successful admission mints
+gen 1 and 2. Each READY is followed by a selector-only hardware debugger stop
+in the governed root with PT[510] zero. The host arms the next stop *before*
+resuming. READY does not by itself stop execution.
+
+| Stop / phase | Records since previous READY, in order | READY gen / client writes / supervisor clears |
+| --- | --- | --- |
+| 0 BASELINE | none | 0 / 0 / 0 |
+| 1 INIT | LAUNCH(0,1), EMPTY(0,1,next_event=1) | 1 / 1024 / 0 |
+| 2 EVENT1 | KEY(0,1,event=1), EMPTY(0,1,next_event=2) | 1 / 2048 / 0 |
+| 3 EVENT2 | KEY(0,1,event=2) | 1 / 3072 / 0 |
+| 4 CLEAR1 | RECLAIM(0,1) | 1 / 3072 / 1024 |
+| 5 STALE | DRAIN(retired_gen=1), LAUNCH(1,2), EMPTY(1,2,next_event=0), STALE_DENY | 2 / 3072 / 1024 |
+| 6 CLIENT2 | none | 2 / 4096 / 1024 |
+| 7 CLEAR2 | RECLAIM(1,2) | 2 / 4096 / 2048 |
+
+EMPTY is a genuine client POLL_EVENT returning EMPTY, not a supervisor
+observation. Each call does bounded work and preserves partial decoder state;
+empty retries while waiting emit no additional wire records. KEY reports
+actual A (1e/9e) or B (30/b0) make and matching break. After stops 1 and 2,
+resume and inject one QMP press/release pair. No injection precedes that
+step's EMPTY. Require AB[2] == BA[3], AB[3] == BA[2], and all four image
+rasters distinct. Equality alone is insufficient: compare to predicted pixels.
+
+After stop 3 resume and inject an extra A press/release in both boots. Slot 0
+must never poll again. A bounded observation handshake waits for controller
+output-full without consuming it. After revocation, RAM scrub and display
+clear, drain the actual queued 1e/9e pair, count two bytes, reset the decoder
+and confirm EMPTY before slot 1 admission. An absent or incomplete pair,
+timeout, or exhausted drain fails qualification; host timing is not evidence.
+At stop 4 QMP must already see zero in the surface PFN and all seven frames.
+
+RECLAIM requires 5 reclaimed frames, 2560 scrub qwords, all ORs zero and
+REVOKED. Compare both launched surface PFNs to the independently located
+pool[1]. STALE_DENY must present the recorded retired owner/gen to the real
+gate, return REJECT_REVOKED_GRANT and leave gen 2 ACTIVE. Sample actual
+surface-aperture open and client store counters before/after: both unchanged.
+SUMMARY follows stop 7 and device unmapping: 2 launches/exits, 2 delivered
+events, 1 stale denial, 4096 client writes, 2048 clear stores, 3584 arena
+and 8192 staging qwords with zero ORs, fb_unmapped=1, zero aperture and
+REVOKED. At halt independently check the physical pool, user leaves and both
+empty device page tables. Compare ISO/kernel/module hashes and every paused
+PPM across the two emulator profiles; preserve the unset v1.4.2 pins.
+
 ## Consequences
 
 Keep the v1.4.2 default ELF and probe-page pins unchanged. This proposes no
