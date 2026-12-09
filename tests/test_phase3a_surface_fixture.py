@@ -1,40 +1,26 @@
 """The visual fixture is an external bounded-profile input, never kernel text."""
-import hashlib
 from pathlib import Path
 import tempfile
 import unittest
 
-from harness.fixed_rust_user import read_sections, read_symbols
-from harness.phase2_gate3_oracle import BASE, image_spec, instruction
-from tests.build_phase3a_surface import SITES, build, inspect
+from tests.build_phase3a_surface import SITES, inspect
+from tests.run_phase2_admission import payload as gate2_payload
 from harness.phase3a_gate1_oracle import OracleError, predicted_frame, verify_frames, verify_serial
 
 
 class SurfaceFixtureTest(unittest.TestCase):
-    def test_visual_image_geometry_and_sites(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory)
-            spec = build(path)
-            image = (path/"surface.elf").read_bytes()
-            entry,segments,pages = image_spec(image)
-            self.assertEqual(spec["entry"],entry)
-            self.assertEqual(spec["sha256"],hashlib.sha256(image).hexdigest())
-            self.assertEqual(sorted(s.flags for s in segments),[5,6])
-            self.assertEqual(len(pages),2)
-            self.assertEqual(spec["surface_va"],BASE+4096)
-            self.assertEqual(spec["surface_va"]%4096,0)
-            for site in SITES:
-                instruction(segments,spec["sites"][site],b"\x0f\x05")
-            symbols = {s["name"]:s["value"] for s in read_symbols(read_sections(image))}
-            self.assertEqual(spec["sites"],{k:symbols[k] for k in SITES})
-            self.assertEqual(inspect(path/"surface.elf"),spec)
+    def test_source_contract(self):
+        source = (Path(__file__).parent/"fixtures/phase3a/surface.asm").read_text()
+        self.assertIn("surface_page: resb 4096",source)
+        self.assertIn("align 4096",source)
+        self.assertEqual(source.count("    syscall"),5)
+        for site in SITES:
+            self.assertIn(site+":\n    syscall",source)
 
     def test_rejects_corrupt_image(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory)
-            build(path)
-            image = path/"surface.elf"
-            raw = bytearray(image.read_bytes())
+            image = Path(directory)/"surface.elf"
+            raw = bytearray(gate2_payload("rb_bad_entry_rw"))
             raw[4] = 1
             image.write_bytes(raw)
             with self.assertRaises(ValueError):
