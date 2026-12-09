@@ -239,6 +239,20 @@ jobs:
           python3 -O tests/run_linux_admission.py --reference "$RUNNER_TEMP/echo-build/echo" --output "$RUNNER_TEMP/linux-admission" --profile 8.2.2
           cp "$RUNNER_TEMP/echo-build/"{sbase-LICENSE,musl-COPYRIGHT} "$RUNNER_TEMP/linux-admission/"
 
+      - name: Qualify Linux ABI mechanics and controlled guard fault
+        run: |
+          python3 -O -m unittest tests.test_linux_mechanics
+          python3 -O tests/run_linux_mechanics.py --output "$RUNNER_TEMP/linux-mechanics" --profile 8.2.2
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-abi-mechanics
+          path: |
+            ${{ runner.temp }}/linux-mechanics/boot_image/p3b_*.iso
+            ${{ runner.temp }}/linux-mechanics/*.log
+            ${{ runner.temp }}/linux-mechanics/receipt.json
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v7
         with:
           name: linux-echo-admission

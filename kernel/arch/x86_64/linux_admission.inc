@@ -78,6 +78,9 @@ b_report:
     leave
     ret
 b_window:
+%ifdef KOZO_P3B_G2
+    inc qword [rel b_opens]
+%endif
     cmp edi,12
     jae b_panic
     mov rax,cr3
@@ -116,8 +119,12 @@ b_panic:
     jmp b_panic
 section .text.b_transition progbits alloc exec nowrite align=4096
 b_transition:
+%ifdef KOZO_P3B_G2
+%include "kernel/arch/x86_64/linux_transition.inc"
+%else
     ud2 ; reserved RX page, not a launch or syscall entry
     times 4096-($-$$) db 0xcc
+%endif
 section .rodata
 b_inventory: dq b_transition,1,governed_gdt,PTE_NX|1,governed_idt,PTE_NX|1
     dq governed_tss,PTE_NX|1,governed_tss+103,PTE_NX|1

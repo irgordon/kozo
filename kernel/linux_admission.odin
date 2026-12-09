@@ -98,6 +98,7 @@ when #config(KOZO_P3B_G1,false) {
 		shifts:=[3]u32{39,30,21}
 		for shift in shifts {
 			e:=t[page*512+((va>>shift)&511)]
+			when #config(KOZO_P3B_G2,false) { e &= ~u64(0x60) }
 			if e==0 { return 0 }
 			want:=u64(7); if va>>63!=0 { want=3 }
 			if e&4095!=want || e<root || e-root>=8*4096 { b_panic() }
@@ -131,6 +132,14 @@ when #config(KOZO_P3B_G1,false) {
 	}
 	@(export)
 	b_admission :: proc "c" (p:[^]u8,n:u64,t:[^]u64,pool,root:u64,inventory:[^]u64) {
+		when #config(KOZO_P3B_G2,false) {
+			b_links(t,root,inventory)
+			r:=b_image(p,n,t,pool)
+			if r.reason!="" || r.frames!=10 { b_panic() }
+			b_stack_image(t,pool)
+			linux_run(p,t,root,pool)
+			return
+		} else {
 		g1_text("KOZO_P3B_G1_HANDOFF status=")
 		if n>65536 { g1_text("OVERSIZE") } else { g1_text("OK") }
 		g1_field(" modules=1 module_bytes=",n)
@@ -175,5 +184,6 @@ when #config(KOZO_P3B_G1,false) {
 		if b_clear(([^]u64)(p),8192)!=0 { b_panic() }
 		g1_field("KOZO_P3B_G1_SUMMARY admitted=",u64(ok));g1_field(" rejected=",u64(!ok))
 		g1_text(" gens_minted=0 cr3_activations=0 executed=0 pool_qwords=6144 pool_or=0x0 staging_qwords=8192 staging_or=0x0 grant_state=NONE\n")
+		}
 	}
 }

@@ -85,6 +85,10 @@ build_kernel_objects() {
     paging_options=(-DKOZO_P3B_G1)
     assembly_options=(-DKOZO_P3B_G1)
     odin_options=(-define:KOZO_P3B_G1=true)
+    if [[ "$KOZO_PHASE3B_CONTROL" == MECHANICS ]]; then
+      paging_options+=(-DKOZO_P3B_G2)
+      odin_options+=(-define:KOZO_P3B_G2=true)
+    fi
   fi
   if [[ -n "${KOZO_PHASE3A_CONTROL:-}" ]]; then
     paging_options=(-DKOZO_P3A_DEVICES)
@@ -621,7 +625,7 @@ if [[ -n "${KOZO_PHASE3A_CONTROL:-}" ]]; then
   [[ -z "${KOZO_PHASE2_CONTROL:-}${KOZO_PHASE1_CONTROL:-}${KOZO_PHASE1_CASE:-}${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}${KOZO_FAULT_MODE:-}" ]] || fail "Phase 3A DEVICES is exclusive"
 fi
 if [[ -n "${KOZO_PHASE3B_CONTROL:-}" ]]; then
-  [[ "$KOZO_PHASE3B_CONTROL" == ADMISSION && -n "${KOZO_RUNTIME_OUTPUT:-}" && -d "${KOZO_PHASE3B_IMAGES:-}" ]] || fail "Phase 3B requires isolated output and modules"
+  [[ ( "$KOZO_PHASE3B_CONTROL" == ADMISSION || "$KOZO_PHASE3B_CONTROL" == MECHANICS ) && -n "${KOZO_RUNTIME_OUTPUT:-}" && -d "${KOZO_PHASE3B_IMAGES:-}" ]] || fail "Phase 3B requires isolated output and modules"
   [[ -z "${KOZO_PHASE3A_CONTROL:-}${KOZO_PHASE2_CONTROL:-}${KOZO_PHASE1_CONTROL:-}${KOZO_PHASE1_CASE:-}${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}${KOZO_FAULT_MODE:-}" ]] || fail "Phase 3B is exclusive"
 fi
 prepare_directories
@@ -636,9 +640,11 @@ stage_limine_config
 detect_iso_tooling
 if [[ -z "$BLOCKER_CATEGORY" ]]; then
   stage_limine_artifacts
-  if [[ "${KOZO_PHASE3B_CONTROL:-}" == ADMISSION ]]; then
+  if [[ -n "${KOZO_PHASE3B_CONTROL:-}" ]]; then
     printf '    module_path: boot():/boot/kozo/input.elf\n' >> "$IMAGE_ROOT/boot/limine/limine.conf"
-    for case_name in oversized interp overlap wx budget echo; do
+    cases=(oversized interp overlap wx budget echo)
+    if [[ "$KOZO_PHASE3B_CONTROL" == MECHANICS ]]; then cases=(RETURN GUARD); fi
+    for case_name in "${cases[@]}"; do
       cp "$KOZO_PHASE3B_IMAGES/$case_name" "$IMAGE_ROOT/boot/kozo/input.elf"
       create_bootable_iso
       install_limine_bootloader
