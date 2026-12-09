@@ -35,9 +35,11 @@ The disjoint, page-rounded user ranges are:
 
 The last segment starts at `0x408fb0`, not its page boundary. Use PML4[0],
 PDPT[0], PD[2] for the image; do not replace ADR 0034's native PML4[128] path.
-Allocate ten image frames **plus** a bounded RW+NX stack; guards on both
-sides must be non-present and consume no frames. Size the stack before Gate 1;
-an initial RSP observation is not a stack high-water measurement. Enforce W^X
+Allocate ten image frames **plus two contiguous virtual RW+NX stack pages**.
+Leave one non-present guard page on each side. The pool therefore needs 12
+client frames (48 KiB), excluding staging and page tables; neither guard
+consumes a frame. Gate 1 must walk both stack leaves and both absent guards,
+then verify zero across all 6,144 client-pool qwords after reclamation. Enforce W^X
 and G=0. PML4[511] contains only the audited supervisor transition subtree
 (at most seven leaves), never the governed PT[510] aperture.
 
@@ -47,11 +49,31 @@ a null argv terminator, a null envp terminator and tag/value pairs:
 `AT_PHDR=0x400040`, `AT_PHENT=56`, `AT_PHNUM=9`, `AT_PAGESZ=4096`,
 `AT_ENTRY=0x4010d5`, `AT_SECURE=0`, `AT_RANDOM` pointing to 16 readable
 stack bytes, and `AT_NULL=0`. This vector was **sufficient**, not proven
-minimal. Do not compare random bytes or stack addresses across boots. A fixed
-fixture seed requires a Linux control with two distinct explicit 16-byte
-seeds and identical outputs/status in both fd modes; run 48234770568 did
-not perform that control. Do not claim that canary initialization is the
-only use of those bytes.
+minimal. Do not compare random bytes or stack addresses across boots. The
+local two-seed control below supports using a fixed seed for this fixture
+only; hosted run 48234770568 retained Linux's random bytes. Neither test
+establishes that canary initialization is the only use of those bytes.
+
+**Stack sizing evidence.** On Alpine x86-64 Linux 6.12.115 under QEMU 11.1.2,
+the pinned ELF ran with the reduced auxv, empty envp, both argv[0] spellings,
+and seeds 00..0f and ff..f0. All eight runs matched the expected output and
+exit status. A tracer sampled RSP at each user instruction boundary and filled
+16 KiB below entry RSP with 0xa5 before execution. The last column reports
+the lowest byte differing from that sentinel immediately before exit_group;
+it cannot detect a same-value store or a subsequently restored byte.
+
+| fd 1 | Deepest syscall-stop RSP | Deepest instruction-stop RSP | Deepest observed write |
+| --- | ---: | ---: | ---: |
+| Writable | 424 B | 464 B | 456 B |
+| Read-only (EBADF) | 1,088 B | 1,240 B | 1,240 B |
+
+For KOZO's compact startup layout, reserve 208 bytes at the stack top:
+40 for argc/pointers/terminators, 128 for auxv, 16 for AT_RANDOM, and
+11 or 14 for both NUL-terminated strings, rounding up to 16-byte alignment.
+Set entry RSP to stack_top minus 208. The larger measured depth then leaves
+6,744 bytes below the observed low point. One page would fit these samples;
+8 KiB is a bounded design margin, not a measured minimum or a bound on
+other workloads. The Ring 0 exception and IRETQ frames do not use this budget.
 
 ## Personality and lifetime
 
