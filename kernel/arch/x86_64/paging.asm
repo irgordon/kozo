@@ -159,6 +159,11 @@ section .text
 
 ; Coordinates fixed table construction. Returns one exact USER_MAPPING status.
 initialize_fixed_user_mapping_tables:
+%ifdef KOZO_P3B_G1
+    call b_capture
+    test eax,eax
+    jnz .done
+%endif
 %ifdef KOZO_P3A_DEVICES
     call g1_capture
     test eax,eax
@@ -716,6 +721,9 @@ run_fixed_user_mapping_survival_probe:
 
 %ifdef KOZO_P2G1
 %include "kernel/arch/x86_64/module_handoff.inc"
+%endif
+%ifdef KOZO_P3B_G1
+%include "kernel/arch/x86_64/linux_admission.inc"
 %endif
 %ifdef KOZO_P3A_DEVICES
 %include "kernel/arch/x86_64/device_window.inc"

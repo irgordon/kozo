@@ -81,6 +81,11 @@ prepare_directories() {
 
 build_kernel_objects() {
   local rust_options=() assembly_options=() paging_options=() odin_options=()
+  if [[ -n "${KOZO_PHASE3B_CONTROL:-}" ]]; then
+    paging_options=(-DKOZO_P3B_G1)
+    assembly_options=(-DKOZO_P3B_G1)
+    odin_options=(-define:KOZO_P3B_G1=true)
+  fi
   if [[ -n "${KOZO_PHASE3A_CONTROL:-}" ]]; then
     paging_options=(-DKOZO_P3A_DEVICES)
     assembly_options=(-DKOZO_P3A_DEVICES)
@@ -615,6 +620,10 @@ if [[ -n "${KOZO_PHASE3A_CONTROL:-}" ]]; then
   [[ ( "$KOZO_PHASE3A_CONTROL" == DEVICES || ( "$KOZO_PHASE3A_CONTROL" == SURFACE || "$KOZO_PHASE3A_CONTROL" == INTERACTIVE ) ) && -n "${KOZO_RUNTIME_OUTPUT:-}" ]] || fail "Phase 3A requires isolated output"
   [[ -z "${KOZO_PHASE2_CONTROL:-}${KOZO_PHASE1_CONTROL:-}${KOZO_PHASE1_CASE:-}${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}${KOZO_FAULT_MODE:-}" ]] || fail "Phase 3A DEVICES is exclusive"
 fi
+if [[ -n "${KOZO_PHASE3B_CONTROL:-}" ]]; then
+  [[ "$KOZO_PHASE3B_CONTROL" == ADMISSION && -n "${KOZO_RUNTIME_OUTPUT:-}" && -d "${KOZO_PHASE3B_IMAGES:-}" ]] || fail "Phase 3B requires isolated output and modules"
+  [[ -z "${KOZO_PHASE3A_CONTROL:-}${KOZO_PHASE2_CONTROL:-}${KOZO_PHASE1_CONTROL:-}${KOZO_PHASE1_CASE:-}${KOZO_SYSCALL_CONTROL:-}${KOZO_TIMER_CONTROL:-}${KOZO_FAULT_SESSION:-}${KOZO_CHAIN_CONTROL:-}${KOZO_PF_CONTROL:-}${KOZO_TERMINAL_CONTROL:-}${KOZO_FAULT_MODE:-}" ]] || fail "Phase 3B is exclusive"
+fi
 prepare_directories
 build_kernel_objects
 link_kernel_elf
@@ -627,7 +636,15 @@ stage_limine_config
 detect_iso_tooling
 if [[ -z "$BLOCKER_CATEGORY" ]]; then
   stage_limine_artifacts
-  if [[ "${KOZO_PHASE2_CONTROL:-}" == HANDOFF ]]; then
+  if [[ "${KOZO_PHASE3B_CONTROL:-}" == ADMISSION ]]; then
+    printf '    module_path: boot():/boot/kozo/input.elf\n' >> "$IMAGE_ROOT/boot/limine/limine.conf"
+    for case_name in oversized interp overlap wx budget echo; do
+      cp "$KOZO_PHASE3B_IMAGES/$case_name" "$IMAGE_ROOT/boot/kozo/input.elf"
+      create_bootable_iso
+      install_limine_bootloader
+      cp "$BOOT_ISO" "$BOOT_IMAGE_DIR/p3b_$case_name.iso"
+    done
+  elif [[ "${KOZO_PHASE2_CONTROL:-}" == HANDOFF ]]; then
     package_module_orders
   elif [[ ( "${KOZO_PHASE3A_CONTROL:-}" == SURFACE || "${KOZO_PHASE3A_CONTROL:-}" == INTERACTIVE ) ]]; then
     cp "${KOZO_PHASE3A_IMAGE:?}" "$IMAGE_ROOT/boot/kozo/a.elf"

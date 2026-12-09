@@ -12,6 +12,13 @@ image=$(docker import root.tar.gz)
 docker run --rm -v "$PWD:/out" "$image" /bin/sh -ec 'apk add gcc=14.2.0-r6 musl-dev=1.2.5-r13 binutils=2.44-r3 make=4.4.1-r3; apk info -v >/out/packages.txt; cd /; tar xzf /out/source.tgz; cd sbase-0.1; make -j2 CC="gcc -static -s" CFLAGS=-Os echo; cp echo /out/echo' > build.log
 sha=7494fc2896b3c2718414d92bf93ce755e80b7536c7cae07494c663919098cd65
 echo "$sha  echo" | sha256sum -c -
+if [[ "${2:-}" == --build-only ]]; then
+  tar -xOzf source.tgz sbase-0.1/LICENSE > sbase-LICENSE
+  curl -fsSL --max-time 60 https://distfiles.alpinelinux.org/distfiles/v3.22/musl-1.2.5.tar.gz -o musl.tgz
+  echo 'a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4  musl.tgz' | sha256sum -c -
+  tar -xOzf musl.tgz musl-1.2.5/COPYRIGHT > musl-COPYRIGHT
+  exit 0
+fi
 rm root.tar.gz source.tgz
 readelf -hlWS echo > elf.txt
 for prefix in echo /e/echo; do

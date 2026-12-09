@@ -98,6 +98,8 @@ when #config(KOZO_P3A_DEVICES, false) {
 		return n,ok
 	}
 
+}
+when #config(KOZO_P3A_DEVICES,false) || #config(KOZO_P3B_G1,false) {
 	g1_put :: proc "contextless" (c: u8) {
 		for x86.inb(0x3fd)&0x20 == 0 {}
 		x86.outb(0x3f8,c)
@@ -126,6 +128,8 @@ when #config(KOZO_P3A_DEVICES, false) {
 		g1_num(value)
 	}
 
+}
+when #config(KOZO_P3A_DEVICES,false) {
 	g1_drain :: proc "contextless" () -> (n: u64, empty: bool) {
 		for n < 64 && x86.inb(0x64)&1 != 0 {
 			_ = x86.inb(0x60)
