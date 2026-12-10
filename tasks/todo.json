@@ -2,7 +2,7 @@
   "task_title": "Rewrite newcomer entry points around the published KOZO demonstration",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -4139,7 +4139,7 @@
     {
       "id": 126,
       "title": "Qualify and promote ADR 0036 for the pinned static Linux echo workload",
-      "status": "pending",
+      "status": "done",
       "kind": "docs",
       "files_expected": ["docs/adr/0036-static-linux-echo-profile.md","docs/ARCHITECTURE.md","docs/INVARIANTS.md","docs/CONTRACTS.md","docs/SECURITY_MODEL.md","docs/VALIDATION.md","docs/COMPATIBILITY.md","docs/PHASEMAP.md","docs/ROADMAP.md","README.md","tasks/todo.json","tasks/runtime.json"],
       "verification_refs": ["verification.tests_run[193]"],
@@ -5198,7 +5198,7 @@
       {
         "tool": "Phase 3B pinned echo differential",
         "command": "python3 -O tests/run_linux_differential.py --output <directory> --native <linux_ref.json> --profile <registered-version> --replay <hosted-iso-directory>",
-        "status": "Branch 720740a passed CI 48257503702, lint 48257514012 and portability 48257524926. Both hosted ISOs replayed unchanged on QEMU 11.1.2 against the native Ubuntu receipt. Main promotion and post-push verification are pending."
+        "status": "Branch 720740a passed CI 48257503702, lint 48257514012 and portability 48257524926. Both hosted ISOs replayed unchanged on QEMU 11.1.2 against the native Ubuntu receipt. ADR 0036 was promoted to main at 88741369cf4768899a272aa580cb389a7b28c925. Post-push main CI 48653532786, lint 48653532631 and portability 48653532647 passed on that SHA. All five downloaded default bundle checksums passed; the kernel ELF and 4,096-byte .user_probe_code matched the published v1.4.2 pins. The observation branch was retired."
       }
     ],
     "logs": [
