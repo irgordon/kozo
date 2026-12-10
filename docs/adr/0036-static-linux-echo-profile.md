@@ -2,8 +2,10 @@
 
 ## Status
 
-Proposed. The Linux reference is measured; none of the three KOZO gates below
-is qualified. This proposal does not change the default boot or the native ABI.
+Accepted for the pinned static x86-64 sbase 0.1 `echo` workload only.
+Qualification covers `argv=["echo","hello"]`, empty envp and the two fd 1
+modes below. Neither the published v1.4.2 default boot nor the native ABI
+changes. This is not a claim about other Linux binaries or libc generally.
 
 ## Reference decision
 
@@ -271,7 +273,7 @@ resumed fault, leaked frames and reordered records in both Python modes.
 
 ## Gate 3 differential contract
 
-This is a qualification plan, not an execution receipt. Build one observation
+Build one observation
 kernel and stage one external copy of the pinned 34,496-byte ELF before
 switching CR3. Retain the 64 KiB staging buffer across the first reclaim.
 Package two ISOs differing only in the boot order configuration, never kernel
@@ -359,8 +361,26 @@ unset v1.4.2 pins and the 54-marker boot. No general Linux ABI claim follows.
 
 1. **Admission only.** Walk all ten image leaves and guarded stack, inspect the entry stack, and force a malformed or overlapping segment after acquisition. Verify rollback with zero generations minted, no mappings and QMP zero readback of the entire pool.
 2. **Mechanics.** Test preserved registers, FS base on entry/return/fault/teardown, unsupported calls and guard-fault termination. An unmapped iovec or late invalid slice must produce -EFAULT and no output; a read-only fd must reject before reading the iovec.
-3. **Differential.** Use the same kernel and pinned module for success then failure and the reverse order. Reset fd rights and capture buffers on each launch. Run native Ubuntu in the same CI job, then replay the hosted KOZO ISO on QEMU 8.2.2 and 11.1.2. Compare exact stdout, stderr, exit and ordered post-execve syscalls/results. Normalize only the positive native TID to profile TID 1; treat exit_group as non-returning. Success writes `hello\n`, no stderr, exit 0. Read-only fd 1 gives -EBADF, empty stdout, `echo: ferror <stdout>: Bad file descriptor\n` on fd 2 and exit 1. Repeat with argv[0]=`/e/echo` to test the changed diagnostic prefix. Require terminal physical zero readback and the unchanged v1.4.2 default ELF and probe-page pins.
+3. **Differential.** Use the same kernel and pinned module for success then failure and the reverse order. Reset fd rights and capture buffers on each launch. Run native Ubuntu in the same CI job, then replay the hosted KOZO ISO on QEMU 8.2.2 and 11.1.2. Compare exact stdout, stderr, exit and ordered post-execve syscalls/results. Normalize only the positive native TID to profile TID 1; treat exit_group as non-returning. Success writes `hello\n`, no stderr, exit 0. Read-only fd 1 gives -EBADF, empty stdout, `echo: ferror <stdout>: Bad file descriptor\n` on fd 2 and exit 1. Use native argv[0]=`/e/echo` as a separate diagnostic-prefix control. Require terminal physical zero readback and the unchanged v1.4.2 default ELF and probe-page pins.
 
 This supersedes no ADR and claims no general Linux ABI, POSIX, VFS or GUI
 support. [Compatibility policy](../COMPATIBILITY.md#future-linux-userspace-profile)
 governs any later claim.
+
+## Qualification receipts
+
+| Gate | Commit and hosted evidence | Result on QEMU 8.2.2 and unchanged-ISO replay on 11.1.2 |
+| --- | --- | --- |
+| Admission | [CI at `fd1e5c7`](https://github.com/irgordon/kozo/actions/runs/48248964252) | Six ISOs, no execution. The five rejections held 0, 0, 1, 1 and 10 frames; QMP inspected copied bytes before reclaim and zero bytes afterward. |
+| Mechanics | [CI at `3c6cdaf`](https://github.com/irgordon/kozo/actions/runs/48253042762) | The controlled RETURN and GUARD probes checked real register returns, atomic writev refusal, FS-base restoration, guard-fault termination and reclamation. These negative cases were not attributed to echo. |
+| Differential | [CI at `720740a`](https://github.com/irgordon/kozo/actions/runs/48257503702), [lint](https://github.com/irgordon/kozo/actions/runs/48257514012), [portability](https://github.com/irgordon/kozo/actions/runs/48257524926) | Both slot orders matched native Ubuntu in the same job on output bytes, exit status and ordered results, normalizing only the positive TID. |
+
+Gate 3 observation kernel SHA-256: `e4d77e5459a79561a5525f7b4f83babd7a07cd055067f843ab9f250c7534fc91`.
+The WR_RO ISO was `5af1027dda3d1822acf7807529c072c505c621f1d62b0285f49c200117356e6f`;
+RO_WR was `5859daa6260c888404c8080a3c7b6050b05022b2d67e188479181f30e73d0a5a`.
+The live native receipt hashed to `c6e66af4dfbe5ea7ec7856252539a857b523b5fa9ea308ceb628a3f5cf2424ef`.
+KOZO qualified five returning calls on WR and ten on RO, each followed by
+exit_group. The alternate `/e/echo` diagnostic prefix was a native reference
+control, not an additional qualified KOZO invocation. Staging retained the
+pinned bytes between slots and was zero at halt; the client pool and page
+tables were zero at both clean stops.

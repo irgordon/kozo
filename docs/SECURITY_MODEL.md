@@ -373,3 +373,13 @@ not evidence of erasing visible pixels. The supervisor separately clears
 the retired display box and drains pending i8042 bytes before admitting the
 successor. The qualified drain uses a queued make/break pair, not an idle
 controller. This does not establish a general trusted display or input stack.
+
+## Linux echo observation boundary
+
+A Linux syscall number is not authority to enter native dispatch. Require
+the active incarnation and root. Validate descriptor rights before opening
+PT[510], check the entire vector and its user spans, and commit no partial
+output on failure. Restore the supervisor FS base and root on exit or fault;
+a stack-guard fault terminates rather than resuming the faulting instruction.
+The two-slot echo differential checks reuse for this fixture only, not
+containment for arbitrary Linux programs.

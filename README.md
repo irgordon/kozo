@@ -46,6 +46,9 @@ without relinking the kernel. This does not add Linux application support.
 [ADR 0035](docs/adr/0035-owned-native-surface.md) separately qualifies a
 native client that draws an owned surface and responds to two key events.
 This observation is not part of the published image or a general GUI stack.
+[ADR 0036](docs/adr/0036-static-linux-echo-profile.md) qualifies a separate
+observation build for one unmodified static Linux program: sbase `echo hello`,
+with stdout writable or read-only. The published release remains v1.4.2.
 
 ## Dive Deeper
 

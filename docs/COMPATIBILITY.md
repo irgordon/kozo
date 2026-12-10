@@ -96,7 +96,10 @@ KOZO validates the current x86_64 heartbeat/debug syscall boundary through scrip
 
 ## Future Linux userspace profile
 
-No Linux binary ABI or POSIX compatibility claim is supported today. The
+Only the selector-gated [ADR 0036 echo profile](adr/0036-static-linux-echo-profile.md)
+has qualified: one hashed static x86-64 ELF, one argument vector and two
+descriptor setups. It does not establish general Linux or POSIX compatibility,
+dynamic linking, filesystem support, or a Linux graphical workload. The
 native ABI in `contracts/kozo_abi.h` and `contracts/syscall_catalog.v0.json`
 is separate: ID 0 is KOZO nop, whereas Linux x86-64 uses 0 for read. Native
 numbers will not be renumbered to match Linux. A SYSCALL/SYSRET fixture or

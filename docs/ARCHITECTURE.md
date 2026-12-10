@@ -408,3 +408,13 @@ supervisor RW+NX, uncached and non-global. This mapping is separate from
 PT[510], which gives the supervisor temporary access to owned RAM frames.
 The client paints a RAM surface; Odin copies admitted pixels to scanout.
 Keyboard input comes from bounded polling of the emulated i8042.
+
+## Pinned Linux echo observation
+
+[ADR 0036](adr/0036-static-linux-echo-profile.md) selects a Linux syscall
+personality at admission, separate from native dispatch. Ring 0 stages the
+external ELF once and constructs a PML4[0] image and guarded SysV stack for
+each slot. It runs the same bytes twice, reclaiming the first incarnation
+before assigning the successor's descriptor rights. Staging survives this
+boundary, not final teardown. Neither the published boot nor its syscall
+catalog selects this personality.

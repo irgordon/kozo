@@ -751,3 +751,12 @@ Count client pixel stores separately from supervisor clear stores. Before
 reuse, revoke authority, scrub and verify RAM, restore the entire owned
 display box to the backdrop, and drain the keyboard and reset decoder state.
 Remove the supervisor device mappings before returning to governed boot.
+
+## Linux echo incarnation
+
+In the ADR 0036 selector, generation advances only after admission. Each
+launch starts with FS base zero, fresh descriptor rights and empty captures.
+Switch to the supervisor FS base on kernel entry. Preserve user GPRs other
+than RAX, RCX and R11 across a returning Linux syscall. Revoke before reuse;
+verify all 12 client frames, eight table pages and capture buffers zero at
+both clean stops. Clear the 16 staging pages after the final slot only.

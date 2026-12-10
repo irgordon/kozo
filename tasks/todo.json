@@ -2,7 +2,7 @@
   "task_title": "Rewrite newcomer entry points around the published KOZO demonstration",
   "task_kind": "non_trivial",
   "created_at": "2026-03-15T09:00:00Z",
-  "plan_status": "complete",
+  "plan_status": "approved",
   "replan_number": 0,
   "approval": {
     "status": "approved"
@@ -4135,6 +4135,15 @@
       "files_expected": ["docs/adr/0035-owned-native-surface.md","docs/ARCHITECTURE.md","docs/INVARIANTS.md","docs/CONTRACTS.md","docs/SECURITY_MODEL.md","docs/VALIDATION.md","docs/PHASEMAP.md","docs/ROADMAP.md","README.md","tasks/todo.json","tasks/runtime.json"],
       "verification_refs": ["verification.tests_run[192]"],
       "failure_count": 0
+    },
+    {
+      "id": 126,
+      "title": "Qualify and promote ADR 0036 for the pinned static Linux echo workload",
+      "status": "pending",
+      "kind": "docs",
+      "files_expected": ["docs/adr/0036-static-linux-echo-profile.md","docs/ARCHITECTURE.md","docs/INVARIANTS.md","docs/CONTRACTS.md","docs/SECURITY_MODEL.md","docs/VALIDATION.md","docs/COMPATIBILITY.md","docs/PHASEMAP.md","docs/ROADMAP.md","README.md","tasks/todo.json","tasks/runtime.json"],
+      "verification_refs": ["verification.tests_run[193]"],
+      "failure_count": 0
     }
   ],
   "expected_outputs": [
@@ -5185,6 +5194,11 @@
         "tool": "Phase 3A selector qualification",
         "command": "python3 -O tests/run_phase3a_interactive.py --output <directory> --profile <registered-version>",
         "status": "Branch e012724 passed CI 48211913224, lint 48211922331 and portability 48211932114. The hosted ISO replayed unchanged on QEMU 11.1.2 with all 16 captures matching hosted QEMU 8.2.2. ADR 0035 was promoted to main at 8fee7ed594e99008d61d3b0f6bf22574593d5fe4. Post-push main CI 48218970400, lint 48218970496 and portability 48218970405 passed on that SHA. All five downloaded default bundle checksums passed; the kernel ELF and 4,096-byte .user_probe_code matched the published v1.4.2 pins. The observation branch was retired."
+      },
+      {
+        "tool": "Phase 3B pinned echo differential",
+        "command": "python3 -O tests/run_linux_differential.py --output <directory> --native <linux_ref.json> --profile <registered-version> --replay <hosted-iso-directory>",
+        "status": "Branch 720740a passed CI 48257503702, lint 48257514012 and portability 48257524926. Both hosted ISOs replayed unchanged on QEMU 11.1.2 against the native Ubuntu receipt. Main promotion and post-push verification are pending."
       }
     ],
     "logs": [

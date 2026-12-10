@@ -615,3 +615,14 @@ the two-byte drain, successor EMPTY, live stale denial and the 3,584-qword
 arena sweep. At the clear stops check the backdrop and zero RAM; at halt
 also check both device page tables are empty. Require unchanged unset pins
 and the normal 54-marker boot independently of the observation receipts.
+
+## Pinned Linux echo qualification
+
+The [ADR 0036 receipts](adr/0036-static-linux-echo-profile.md#qualification-receipts)
+separate admission and rollback, controlled syscall/fault probes, and the
+unmodified echo differential. Run the exact ELF natively on hosted Ubuntu
+in the same job as the two KOZO slot orders. Compare output bytes, exit
+status and ordered post-execve results; normalize only the positive native
+TID. Replay both hosted ISOs unchanged on QEMU 11.1.2 against that job's
+native receipt. Inspect dirty captures before reclaim and physical zeroes
+afterward. Verify the unset v1.4.2 ELF and probe-page pins separately.

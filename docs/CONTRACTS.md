@@ -491,3 +491,13 @@ or partial copy is permitted. A rejected request opens no surface aperture
 and performs no device store. POLL_EVENT is bounded and nonblocking: EMPTY
 means no complete eligible key event; delivery requires a normalized make
 and matching break. These observation operations are not a public GUI ABI.
+
+## Bounded Linux echo profile
+
+[ADR 0036](adr/0036-static-linux-echo-profile.md) specifies the admitted
+ELF hash, entry stack, sufficient auxv and limits for Linux numbers 158,
+218, 16, 20, 3 and 231. Other numbers return -ENOSYS in this personality.
+The three descriptor slots are per incarnation; read-only fd 1 is open,
+not closed. Refuse its writev with -EBADF before reading any user iovec.
+A successful writev appends validated bytes in order to a bounded supervisor
+capture, not to a file. No Linux number is added to the native catalog.

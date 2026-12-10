@@ -463,9 +463,9 @@ Detailed evidence ownership is defined in `docs/RELEASE_EVIDENCE.md`.
 * **Owned native surface (Phase 3A, selector-qualified):** [ADR 0035](adr/0035-owned-native-surface.md)
   verifies displayed pixels, two keyboard events and clean relaunch. This
   does not enable graphics in the v1.4.2 default boot.
-* **First Linux workload (Phase 3B, not demonstrated):** qualify the
-  descriptor, memory and syscall behavior used by a selected static x86-64
-  Linux binary. Personality dispatch still requires a separate decision.
+* **First Linux workload (Phase 3B, selector-qualified):** [ADR 0036](adr/0036-static-linux-echo-profile.md)
+  qualifies one pinned static echo binary, not a general Linux personality.
+  Running a Linux graphical workload remains a separate, unproven phase.
 * **Workload-driven only:** SMP, networking, a general VFS, GPU acceleration,
   window composition, dynamic linking and broader POSIX coverage require
   separate scope and evidence. Persistent storage and multiple recoverable
